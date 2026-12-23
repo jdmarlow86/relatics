@@ -870,3 +870,34 @@ Well-formedness does not imply preservation; preservation under one profile does
 6. How do representation profiles interact with transformations and identity continuity?
 
 **Current conclusion:** Relatica now has a provisional distinction between model context, level-indexed representation, preservation, approximation, and purpose-relative adequacy. A universal category-theoretic or model-theoretic foundation has not yet been selected.
+
+
+## 17. Dimensional types and unit consistency (prototype)
+
+The finite dimensional-analysis prototype is documented in [Dimensional Consistency and Units](dimensional-analysis.md), implemented in `src/relatica_units.py`, and tested in `tests/test_dimensional_consistency.py`.
+
+A physical dimension is represented by an exponent vector over SI base dimensions. In the current prototype:
+
+\[
+\mathbf d=(M,L,T).
+\]
+
+A quantity is represented by a finite SI scalar and a dimension:
+
+\[
+q=(v_{SI},\mathbf d).
+\]
+
+Addition and subtraction require equal dimensions; multiplication adds exponent vectors; division subtracts them; integer powers multiply exponents. Unit conversion changes scale but preserves dimension.
+
+The candidate dimensional type constructor is:
+
+\[
+\operatorname{Quantity}(\mathbf d).
+\]
+
+This is presently a runtime prototype, not an integrated static typing rule. Radians and degrees are treated as dimensionless SI quantities, and the current design does not yet distinguish angle-kind from other dimensionless values. The unit registry and base dimensions are intentionally finite.
+
+The pendulum checks establish that \(g/L\) has angular-acceleration dimension when angle is dimensionless, and that both terms in the ideal mechanical-energy expression have energy dimension.
+
+Open work includes a larger SI base-dimension system, derived-unit parsing, affine units, uncertainty, static typing integration, and a decision about semantic quantity kinds such as angle.
