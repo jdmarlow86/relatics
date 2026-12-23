@@ -1,0 +1,113 @@
+# Research Roadmap
+
+**Status:** Active planning document  
+**Version:** 0.1
+
+## Research philosophy
+
+Relatica should advance through formal definitions and testable demonstrations, not through notation alone. Each milestone should produce an artifact that can be reviewed, challenged, and revised.
+
+## Milestone 1 — Foundational specification
+
+**Current phase**
+
+- [x] State the universal research objective.
+- [x] Adopt entities, relations, and transformations as co-fundamental.
+- [x] Identify six initial element types.
+- [x] Draft initial notation and operator vocabulary.
+- [x] Record provisional axiom candidates.
+- [ ] Define a precise model/signature distinction.
+- [ ] Specify identity and model context.
+
+**Exit criterion:** A small, unambiguous formal signature and at least one satisfiable model.
+
+## Milestone 2 — Type system and grammar
+
+- Define sorts, contexts, declarations, and typing judgments.
+- Specify identifiers, grouping, operator precedence, and binding.
+- Define relation arity and transformation signatures.
+- Define well-formed configuration expressions.
+- Specify syntax errors and type errors.
+
+**Exit criterion:** A parser or a fully specified grammar with examples of valid and invalid expressions.
+
+## Milestone 3 — Semantics and logic
+
+- Choose a logical foundation.
+- Define what expressions denote.
+- Define satisfaction and entailment.
+- Specify quantifiers, equality, equivalence, and negation.
+- Examine consistency and independence of the proposed axioms.
+
+**Exit criterion:** A model-theoretic account and a sound inference system.
+
+## Milestone 4 — Operations and dynamics
+
+- Define relation composition.
+- Define transformation composition and identity.
+- Define configuration comparison and change.
+- Define invariants and constraint satisfaction.
+- Investigate transformations of rules and constraints.
+
+**Exit criterion:** At least one nontrivial derivation in a small dynamic model.
+
+## Milestone 5 — Demonstration models
+
+Start with systems that have well-understood conventional descriptions:
+
+1. A finite graph or network.
+2. A simple pendulum.
+3. A chemical or molecular structure.
+4. A thermodynamic system.
+5. A selected quantum or relativistic example, only after the simpler models are sound.
+
+For each model, document:
+- The Relatica representation.
+- The conventional representation.
+- A translation between them.
+- What Relatica expresses clearly or poorly.
+- Any genuine advantage, if one is demonstrated.
+
+## Milestone 6 — Computational implementation
+
+- Define a machine-readable representation.
+- Build a parser and type checker.
+- Add model validation.
+- Implement selected operations.
+- Create tests for valid and invalid expressions.
+- Preserve reproducible examples.
+
+A software implementation can help expose ambiguities, but successful parsing does not establish mathematical consistency.
+
+## Core research questions
+
+### Identity
+When does an entity remain the same through transformation? How do identity, similarity, and observational indistinguishability differ?
+
+### Emergence
+Can a system-level property be defined relative to a decomposition and a restricted component description?
+
+### Causality
+How can the language distinguish correlation, structural dependence, logical implication, and causal influence?
+
+### Time
+Can temporal order or duration be derived from transformations, or must time be included as a primitive in some models?
+
+### Universality
+What is the smallest common formal foundation that can express the intended domains without flattening their important differences?
+
+## Validation discipline
+
+For every proposed construct, record:
+
+| Question | Required evidence |
+|---|---|
+| Is it well-defined? | Explicit definition and type |
+| Is it consistent? | Satisfiable model or consistency argument |
+| Is it useful? | Worked example |
+| Is it distinct? | Comparison with existing formalisms |
+| Is it advantageous? | Demonstrated improvement on a stated task |
+
+## Research status
+
+Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consistency, completeness, or superiority has yet been established. Those are research goals, not current results.
