@@ -83,6 +83,22 @@ Relatica should advance through formal definitions and testable demonstrations, 
 
 **Status:** Proposed operation documented; no monoid or category structure is claimed.
 
+
+## Milestone 4B — Explicit composition interfaces (proposal added)
+
+**Draft specification:** [Configuration Composition](composition.md), sections 12–17.
+
+- [x] Select explicit interfaces as the foundational interaction mechanism.
+- [x] Separate exposed ports, identity declarations, cross-system interactions, guards, validation obligations, and context.
+- [x] Distinguish relations, exchanges, operations, and execution events.
+- [x] Distinguish interface validity, state-dependent permission, well-formedness, and admissibility.
+- [ ] Finalize interface and port grammar.
+- [ ] Define formal interface typing and guard semantics.
+- [ ] Build finite test cases for valid, incompatible, blocked, undetermined, and inadmissible outcomes.
+- [ ] Establish provenance and associativity/coherence conditions.
+
+**Status:** Interaction principles documented; formal semantics and validation remain open.
+
 ## Milestone 5 — Demonstration models
 
 Start with systems that have well-understood conventional descriptions:
