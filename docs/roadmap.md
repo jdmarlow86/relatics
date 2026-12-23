@@ -178,3 +178,16 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
 
 **Status:** A graph-specific prototype now includes a separate global identity-plan validator. Passing example tests does not establish general correctness or a complete composition semantics.
+
+
+## Milestone 1 — Finite model demonstration
+
+**Demonstration:** [Pendulum across three model levels](pendulum-model.md).
+
+- [x] Define a finite physical-system input and explicit idealization assumptions.
+- [x] Define the nonlinear mathematical pendulum model.
+- [x] Implement a finite RK4 computational representation.
+- [x] Declare preservation and omission obligations for both representation steps.
+- [x] Add tests for parameter validation, initial-state preservation, equilibrium, finite sampling, and a case-specific energy-drift bound.
+
+**Status:** A finite executable demonstration is present. It provides evidence that the proposed distinctions can be used together in one small example; it does not prove general cross-level semantics or overall Relatica soundness.
