@@ -191,3 +191,19 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [x] Add tests for parameter validation, initial-state preservation, equilibrium, finite sampling, and a case-specific energy-drift bound.
 
 **Status:** A finite executable demonstration is present. It provides evidence that the proposed distinctions can be used together in one small example; it does not prove general cross-level semantics or overall Relatica soundness.
+
+
+## Dimensional consistency — finite prototype
+
+**Specification:** [Dimensional Analysis](dimensional-analysis.md).
+
+- [x] Represent dimensions as SI exponent vectors for mass, length, and time.
+- [x] Separate unit scale from physical dimension.
+- [x] Implement compatible addition/subtraction and dimension-combining multiplication/division.
+- [x] Check pendulum angular acceleration and mechanical-energy dimensions.
+- [x] Test unit conversion, trigonometric arguments, and incompatible operations.
+- [ ] Integrate dimensional types into the Relatica static type system.
+- [ ] Decide whether angle requires a semantic quantity-kind distinct from generic dimensionless values.
+- [ ] Extend units, derived-unit parsing, affine conversions, and measurement uncertainty.
+
+**Status:** Finite runtime prototype added; static typing and general unit semantics remain open.
