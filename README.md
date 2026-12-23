@@ -17,6 +17,7 @@ This repository includes a responsive, searchable document-library website and i
 - [Provisional axioms](docs/axioms.md)
 - [States and configurations](docs/configurations.md)
 - [Configuration composition](docs/composition.md)
+- [Interface evolution and tests](docs/interface-evolution-tests.md)
 - [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
 
