@@ -112,16 +112,18 @@ class IdentityMember:
 
 @dataclass(frozen=True)
 class IdentityEquation:
-    """An intended identity between two globally addressable entities."""
+    """An intended identity, with its declaring interface recorded."""
     left: str
     right: str
+    declared_by: str = "unspecified"
 
 
 @dataclass(frozen=True)
 class DistinctnessConstraint:
-    """A requirement that two entities remain distinct after identity closure."""
+    """A separation requirement, with its declaring interface recorded."""
     left: str
     right: str
+    declared_by: str = "unspecified"
 
 
 @dataclass(frozen=True)
@@ -183,7 +185,7 @@ def validate_global_identity_plan(plan: GlobalIdentityPlan) -> tuple[Diagnostic,
         if find(requirement.left) == find(requirement.right):
             diagnostics.append(Diagnostic(
                 "global_identity_separation_conflict",
-                f"{requirement.left} and {requirement.right} are required to be distinct but belong to the same identity class."
+                f"{requirement.left} and {requirement.right} are required to be distinct by {requirement.declared_by} but belong to the same identity class."
             ))
 
     return tuple(diagnostics)
