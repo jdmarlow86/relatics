@@ -159,3 +159,20 @@ For every proposed construct, record:
 ## Research status
 
 Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consistency, completeness, or superiority has yet been established. Those are research goals, not current results.
+
+## Milestone 4C — Executable finite composition model (prototype added)
+
+**Implementation:** [Executable Reference Model](reference-model.md), with source in `src/relatica_reference.py` and tests in `tests/test_reference_model.py`.
+
+- [x] Implement finite typed graph configurations.
+- [x] Implement immutable interface-version values and exact version references.
+- [x] Implement explicit ports, identity identifications, and cross-edges.
+- [x] Preserve tagged identity and edge provenance through composition.
+- [x] Distinguish false and unknown guards.
+- [x] Preserve constraints and report well-formed but inadmissible results.
+- [x] Add six finite example tests.
+- [ ] Execute the test suite in a reproducible Python environment and record the result.
+- [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
+- [ ] Test three-way composition and formulate associativity coherence conditions.
+
+**Status:** Initial source and tests committed. The test suite has not yet been executed in this development environment; passing tests must not be claimed until run. The implementation is a graph-specific prototype, not a complete interpreter.
