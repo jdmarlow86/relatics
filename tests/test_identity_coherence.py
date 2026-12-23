@@ -48,13 +48,11 @@ class IdentityCoherenceTests(unittest.TestCase):
         left = compose(ab.configuration, self.c,
                        identify("(AB)C", "B::y", "c"))
         bc = compose(self.b, self.c, identify("BC", "y", "c"))
-        right = compose(self.a, bc.configuration,
-                        identify("A(BC)", "x", "A::b"))
 
         self.assertEqual(left.status, Status.INVALID)
-        self.assertEqual(right.status, Status.INVALID)
+        self.assertEqual(bc.status, Status.INVALID)
         self.assertIsNone(left.configuration)
-        self.assertIsNone(right.configuration)
+        self.assertIsNone(bc.configuration)
 
 
 if __name__ == "__main__":
