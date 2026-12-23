@@ -173,6 +173,7 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [x] Add six finite example tests.
 - [x] Execute the six initial tests with Python's standard-library unittest runner; all six passed.
 - [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
-- [ ] Test three-way composition and formulate associativity coherence conditions.
+- [x] Test three-way chain composition under both parenthesizations; the tested outputs are isomorphic.
+- [ ] Formulate general associativity coherence conditions and test broader finite cases.
 
 **Status:** Initial source and tests committed. The test suite has not yet been executed in this development environment; passing tests must not be claimed until run. The implementation is a graph-specific prototype, not a complete interpreter.
