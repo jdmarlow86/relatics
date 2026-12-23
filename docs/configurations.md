@@ -257,3 +257,14 @@ For a transition \(\mathfrak S\xrightarrow{t}\mathfrak S'\), a partial injective
 Property change does not by itself break identity, and shared properties do not establish identity. A split or merge is lineage, not automatic identity. The policy is attached to the exact transition and transformation version.
 
 The full provisional definition, consistency conditions, history composition, and open questions are in [the Type System specification](type-system.md#15-identity-through-transformation).
+
+
+## 11. Model context and representation across levels
+
+A configuration receives meaning within a model context. The type-system specification provisionally defines that context using a level identifier, signature, theory, optional model, local context, and assumptions.
+
+Representations between levels are typed mappings or relations with explicit preservation profiles. They are not identity claims. A representation profile records signature translation, preserved structure or observations, approximation, and validation obligations.
+
+For example, a physical pendulum, its mathematical model, and a numerical simulation occupy distinct representational contexts. Each mapping has its own assumptions and preservation obligations; neither mapping makes the represented objects identical.
+
+See [Model context and representation across levels](type-system.md#16-model-context-and-representation-across-levels) for the provisional definitions and open questions.
