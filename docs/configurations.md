@@ -202,7 +202,7 @@ This distinction avoids confusing the rule with its execution. It also allows a 
 
 A transformation schema may itself be represented as an entity in a higher-level model, using the explicit representation discipline established in the type-system document. This does not identify its role as a transformation with its higher-level representation as an entity.
 
-### 9.4 Identity and structural equivalence
+### 9.4 Identity and structural equivalence\n\nThe type-system specification now distinguishes literal object identity, signature-relative structural isomorphism, and equivalence relative to an explicit observation profile. These distinctions refine the working statements below; they do not yet settle identity across model levels or transformations.
 
 Having the same entities is not sufficient for two configurations to be identical:
 
