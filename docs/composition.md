@@ -251,3 +251,193 @@ The proposed composition operator is a **typed, interface-dependent, potentially
 This is a working mathematical design. It is not yet a proven monoid, category, or other familiar algebraic structure. Those classifications can only be made after the operation and its laws are fully specified.
 
 The next practical step is to define a small finite Relatica model and calculate a composition by hand, including one successful interface and one incompatible interface.
+
+
+## 12. Explicit composition interfaces
+
+**Decision:** Explicit interfaces are the foundational interaction mechanism. No cross-configuration interaction is inferred solely from compatible types.
+
+Introduce an interface:
+
+$$
+\chi_{AB}=(D,I,X,G,V,K)
+$$
+
+where:
+
+- $D$ declares exposed ports and their types.
+- $I$ declares intentional identity identifications.
+- $X$ declares permitted cross-system relations, exchanges, or operations.
+- $G$ declares guards governing when specified interactions are permitted.
+- $V$ declares structural and semantic validation obligations.
+- $K$ declares the context and interpretation in which the interface is meaningful.
+
+This is a conceptual record type; the concrete grammar and semantics remain under development.
+
+### 12.1 Ports and exposure
+
+A port is a named, typed boundary reference to a component or value in a configuration. Exposure does not reveal or merge the entire internal configuration.
+
+A future port declaration should include at least:
+
+$$
+p=(\text{name},\text{type},\text{mode},\text{scope})
+$$
+
+where mode distinguishes read, write, invoke, or another explicitly defined capability. Directionality belongs to the port or operation contract; it must not be inferred from the mere order in which configurations are written.
+
+### 12.2 Identifications
+
+The interface may declare selected references to denote one shared component. Such identification is stronger than similarity or equality of observed values.
+
+An identification is valid only if the declared types, levels, identity policies, and context mappings permit it. The quotient construction must preserve well-defined incidence and must not silently merge incompatible properties, observations, constraints, or histories. Any reconciliation policy must be explicit.
+
+### 12.3 Cross-system interactions
+
+The interface declares each cross-system structure it introduces. Distinguish:
+
+- **Relation:** a structural association between participants.
+- **Exchange:** a permitted transfer or communication governed by a contract.
+- **Operation:** an invoked transformation with a typed input/output profile.
+- **Event:** a particular execution or occurrence of an operation or exchange.
+
+A relation declaration does not itself execute an operation. An exposed output does not imply that a receiver automatically consumes it. A symmetric physical interaction, such as mutual gravitational coupling, should be represented by a relation or law with its own semantics, not forced into a misleading one-way source/target form.
+
+### 12.4 Guards
+
+A guard is a proposition evaluated in a declared logical profile and context. It determines whether a particular interaction is permitted in a given configuration or state.
+
+Separate interface validity from state-dependent permission:
+
+$$
+\operatorname{ValidInterface}(\chi_{AB})
+$$
+
+$$
+\operatorname{Permitted}(x,\chi_{AB},s)
+$$
+
+A well-formed interface may have a guard that is false in the current state. That does not invalidate the interface; it means the guarded interaction is not currently permitted. If a guard is undecidable or unknown under the selected logic, the interface policy must specify whether the outcome is blocked, deferred, or represented as unknown. It must not silently treat unknown as true.
+
+### 12.5 Validation obligations
+
+The interface records required checks, including:
+
+- port and operation type compatibility;
+- relation arity and participant roles;
+- explicit model-level representation maps;
+- units, dimensions, and coordinate transformations where applicable;
+- logical profile and assumption compatibility;
+- constraint and resource policies;
+- transformation domains and codomains;
+- identity and provenance preservation.
+
+A conversion is never implicit. A declared conversion must itself be typed and have stated semantic properties.
+
+### 12.6 Context
+
+The interface context specifies the signature, model level, interpretation, and logical profile under which declarations are understood. Where contexts differ, explicit mappings or translations are required. A mapping must state what it preserves; matching names alone do not establish semantic compatibility.
+
+## 13. Composition lifecycle and judgments
+
+Composition proceeds through explicit stages:
+
+1. **Declaration:** identify exposed ports, identifications, interactions, guards, and context.
+2. **Resolution:** resolve every reference and verify its scope.
+3. **Type checking:** check port types, operation signatures, arities, and levels.
+4. **Compatibility checking:** check context mappings, units, logical assumptions, and declared validation obligations.
+5. **Assembly:** construct the amalgamated configuration and its new incidence structure.
+6. **Admissibility analysis:** evaluate applicable constraints on the resulting configuration.
+7. **Execution:** only if an operation is separately invoked and its guard is satisfied, record an execution event.
+
+The first six stages do not imply execution of any transformation.
+
+A useful distinction is:
+
+$$
+\operatorname{ValidInterface}(\chi_{AB})
+$$
+
+$$
+\operatorname{WF}(\mathfrak S_A\oplus_{\chi_{AB}}\mathfrak S_B)
+$$
+
+$$
+\operatorname{Adm}_{\mathcal M}(\mathfrak S_A\oplus_{\chi_{AB}}\mathfrak S_B)
+$$
+
+These are different claims. A valid interface can assemble a well-formed configuration that is nevertheless inadmissible under a particular model.
+
+Type or reference failures make composition undefined and should produce diagnostics. Constraint violations should, by default, be reported as inadmissibility rather than erased or silently repaired. Any repair must be a separately declared transformation.
+
+## 14. Provisional interface syntax
+
+The following is illustrative syntax, not a finalized grammar:
+
+```text
+interface StellarCoupling {
+    expose Star.mass       : Mass       as read
+    expose Star.position   : Position   as read
+    expose Planet.mass     : Mass       as read
+    expose Planet.position : Position   as read
+
+    relate gravitationalCoupling {
+        participants: Star, Planet
+        law: NewtonianGravity
+    }
+
+    guard gravitationalCoupling {
+        distance(Star.position, Planet.position) > 0
+    }
+
+    validate {
+        dimensions: compatible
+        context: NewtonianModel
+    }
+}
+
+compose Star with Planet
+    through StellarCoupling
+as CombinedSystem
+```
+
+The gravitational relation is not a directed data transfer and does not itself calculate or execute a force. Its law supplies the interpretation. This syntax is a design sketch; keywords and exact grammar may change.
+
+## 15. Interaction principles
+
+The foundational rules are:
+
+1. **Explicitness:** no cross-system structure is created merely because components appear compatible.
+2. **Type preservation:** every port, participant, and operation satisfies its declared type and arity.
+3. **Identity discipline:** shared identity requires an explicit, compatible identification and reconciliation policy.
+4. **Constraint preservation:** input constraints remain represented; context translation must be explicit.
+5. **No implicit execution:** declaring an interaction or capability does not execute it.
+6. **Guard enforcement:** a guarded interaction is permitted only when its guard is satisfied under its declared logic and context.
+7. **Traceability:** every cross-system component records the interface declaration that introduced or authorized it.
+8. **No silent conversion:** unit, coordinate, type, level, or logical translations must be declared and characterized.
+
+## 16. Failure and unknown outcomes
+
+Interface processing should distinguish at least:
+
+- **Invalid:** malformed declarations, unresolved references, or type/level errors.
+- **Incompatible:** well-formed declarations whose required contexts or contracts cannot be reconciled.
+- **Blocked:** a valid guarded interaction whose guard is false.
+- **Undetermined:** the selected logic or available information does not establish the guard.
+- **Well-formed but inadmissible:** assembly succeeds structurally but violates model constraints.
+- **Valid and admissible:** all required structural and model-relative checks succeed.
+
+These outcomes must not be collapsed into a single Boolean. In particular, false and unknown are distinct, and inadmissibility does not necessarily mean that composition itself is undefined.
+
+## 17. Research obligations
+
+1. Define the port and interface grammar.
+2. Define interface typing and reference resolution judgments.
+3. Define semantics for relation, exchange, operation, and event declarations.
+4. Specify guard evaluation for each supported logical profile, including unknown results.
+5. Define reconciliation rules for identified components.
+6. Define provenance and traceability in the assembled incidence structure.
+7. Test finite examples with valid, incompatible, blocked, and inadmissible outcomes.
+8. Determine conditions under which interface composition is associative up to isomorphism.
+
+**Current conclusion:** explicit, typed interfaces are the sole foundational mechanism for introducing cross-configuration interactions. Automatic discovery may later suggest candidate interfaces, but a suggestion has no mathematical effect until explicitly accepted and validated.
