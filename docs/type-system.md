@@ -436,3 +436,57 @@ They must remain orthogonal. For example, a higher-level model may reason tempor
 6. Which translations between logical profiles are sound, complete, or merely useful?
 
 These questions are research obligations, not settled results.
+
+
+## 14. Unified configuration as a typed structure
+
+The configuration proposal is refined in [States & Configurations](configurations.md). Its provisional constructor is:
+
+$$
+\operatorname{Cfg}(E,R,T,C,P,O,\mathcal I,\mathcal K)
+$$
+
+This is a structured type constructor, not an untyped tuple. Its arguments must carry declared component types, incidence information, and context.
+
+A configuration term $s$ is admitted only when its component declarations and incidence data satisfy the formation rules of its signature. We write:
+
+$$
+\Gamma\vdash_{\Sigma}s:
+\operatorname{Cfg}(E,R,T,C,P,O,\mathcal I,\mathcal K)
+$$
+
+This judgment establishes well-typedness, not constraint satisfaction or physical realizability.
+
+### 14.1 Two distinct judgments
+
+Structural well-formedness:
+
+$$
+\operatorname{WF}_{\Sigma,\mathcal K}(s)
+$$
+
+Model-relative admissibility:
+
+$$
+\mathcal M\models\operatorname{Adm}(s)
+$$
+
+The intended discipline is that admissibility is defined only for well-formed configurations. A well-formed configuration may nevertheless violate a model's constraints.
+
+### 14.2 Transformation schemas and events
+
+A transformation schema belongs to the represented dynamics of a configuration. Its application is a transition event:
+
+$$
+t:A\rightharpoonup B
+\qquad
+s_A\xrightarrow{t}s_B
+$$
+
+The schema and the event are distinct typed notions. The schema may be represented as an entity in a higher-level model only through an explicit level-changing representation map.
+
+### 14.3 Identity is not entity-set equality
+
+Two configurations with the same entity collection need not be identical. Relations, properties, constraints, transformation schemas, observations, and incidence structure can differ.
+
+Relatica should eventually distinguish literal identity, structural isomorphism, and equivalence relative to a declared observational purpose. These are separate relations and require separate definitions.
