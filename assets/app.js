@@ -19,7 +19,7 @@ function renderMarkdownWithMath(markdown) {
 
   // Keep fenced code untouched while protecting mathematics from Markdown parsing.
   markdown = markdown.replace(/(^|\n)(```[\s\S]*?```|~~~[\s\S]*?~~~)/g, (match) => {
-    const token = `RELATICA_CODE_BLOCK_${codeBlocks.length}_END`;
+    const token = `<!--RELATICA_CODE_BLOCK_${codeBlocks.length}-->`;
     codeBlocks.push(match.trim());
     return `\n${token}\n`;
   });
@@ -55,10 +55,10 @@ function renderMarkdownWithMath(markdown) {
     html = html.replace(`RELATICA_INLINE_MATH_${i}_END`, value);
   });
   inlineCode.forEach((value, i) => {
-    html = html.replace(`RELATICA_INLINE_CODE_${i}_END`, value);
+    html = html.replace(`RELATICA_INLINE_CODE_${i}_END`, `<code>${escapeHtml(value.slice(1, -1))}</code>`);
   });
   codeBlocks.forEach((value, i) => {
-    html = html.replace(`<p>RELATICA_CODE_BLOCK_${i}_END</p>`, value);
+    html = html.replace(`<!--RELATICA_CODE_BLOCK_${i}-->`, marked.parse(value));
   });
 
   return html;
