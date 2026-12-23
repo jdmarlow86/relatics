@@ -740,3 +740,133 @@ The changed load does not negate identity continuity. If the transformation inst
 6. Which properties are preserved by representation maps between model levels, and does identity ever transfer across such maps?
 
 **Current conclusion:** Relatica now has a provisional distinction between strict identity continuation and broader lineage across transformations. It does not yet provide a universal metaphysical criterion for deciding when an entity persists. Such criteria may be domain-dependent and must be represented explicitly.
+
+
+## 16. Model context and representation across levels
+
+**Status:** Provisional semantic framework; not yet a complete semantics of representation.
+
+### 16.1 Model context
+
+A model context is the declared setting in which an expression or configuration receives meaning:
+
+\[
+\mathcal K_i=(i,\Sigma_i,\mathcal T_i,\mathcal M_i,\Gamma_i,\mathcal A_i)
+\]
+
+Here \(i\) is a level identifier; \(\Sigma_i\) a signature; \(\mathcal T_i\) a theory; \(\mathcal M_i\) an optional interpreting model; \(\Gamma_i\) a local typing/reference context; and \(\mathcal A_i\) the assumptions, scope, and interpretation conditions. A model may be absent while a specification is being developed.
+
+A level is an organizational and semantic index, not an intrinsic ranking of reality, complexity, truth, or importance. Levels may form a graph rather than a total hierarchy: one source may have multiple representations for different purposes.
+
+### 16.2 Representation is not identity
+
+For an object \(x\) in source context \(\mathcal K_i\), a representation in target context \(\mathcal K_j\) is:
+
+\[
+\rho_{i\to j}(x)=r.
+\]
+
+The mapping is typed by its source and target contexts. It does not assert \(x=r\). Representation is distinct from literal identity, structural isomorphism, observational equivalence, causal influence, and physical interaction.
+
+### 16.3 Representation profile
+
+A provisional profile is:
+
+\[
+\mathcal R_{i\to j}=(\rho,\tau,\mathcal O,\epsilon,\mathcal V)
+\]
+
+where \(\rho\) maps source structures to target representations; \(\tau\) translates relevant source vocabulary into target vocabulary; \(\mathcal O\) declares required preservation obligations; \(\epsilon\) specifies permitted approximation, if any; and \(\mathcal V\) declares validation obligations and evidence.
+
+The profile is purpose-relative. A representation can be adequate for one observation profile and inadequate for another. Exact representation is the special case in which all selected preservation conditions hold without approximation.
+
+### 16.4 Preservation conditions
+
+If a source operation \(f:A\to B\) is represented by \(f':A'\to B'\), a profile may require:
+
+\[
+\rho_B(f^{\mathcal M_i}(x))
+=
+(f')^{\mathcal M_j}(\rho_A(x)).
+\]
+
+This is a homomorphism-style preservation condition. It is not imposed automatically on every representation. For relations, a profile must specify preservation, reflection, or both. A lossy abstraction may preserve only selected operations, relations, or observations.
+
+### 16.5 Partial and approximate representation
+
+A representation may be partial:
+
+\[
+\rho:D\rightharpoonup D'.
+\]
+
+Approximation requires a declared comparison structure, such as a metric, tolerance, error bound, or probabilistic criterion. Omitted information is not automatically an error, but it must not be treated as preserved or inferable without additional assumptions.
+
+### 16.6 Interpretation and concretization
+
+The reverse relationship need not be a function. A target description may be compatible with multiple source structures. Represent this possibility with a relation:
+
+\[
+\kappa_{j\to i}\subseteq D_j\times D_i.
+\]
+
+This relation is not presumed to be the inverse of \(\rho\); its compatibility semantics must be declared.
+
+### 16.7 Composition of representations
+
+For mappings across three contexts,
+
+\[
+\mathcal K_i\xrightarrow{\rho_{i\to j}}\mathcal K_j
+\xrightarrow{\rho_{j\to k}}\mathcal K_k,
+\]
+
+the composite mapping is \(\rho_{j\to k}\circ\rho_{i\to j}\), where defined. It is a valid representation only if signature translations and preservation obligations compose. Approximation errors may accumulate, partial domains may shrink, and omitted information cannot be presumed recoverable.
+
+### 16.8 Example: physical pendulum, mathematical model, simulation
+
+Let \(\mathcal M_0\) describe a physical pendulum, \(\mathcal M_1\) its mathematical model, and \(\mathcal M_2\) a numerical simulation. The first mapping may assume a point mass, fixed length, and negligible air resistance. The second introduces numerical discretization and error. Neither mapping identifies the pendulum with its equations or the equations with the simulation.
+
+### 16.9 Three distinct judgments
+
+\[
+\operatorname{WF}_{\mathcal K_i,\mathcal K_j}(\mathcal R_{i\to j})
+\]
+
+The representation declaration is well-formed and typed.
+
+\[
+\operatorname{Preserves}_{\mathcal O}(\mathcal R_{i\to j})
+\]
+
+The selected preservation obligations hold.
+
+\[
+\operatorname{Adequate}_{p}(\mathcal R_{i\to j})
+\]
+
+The representation is fit for declared purpose \(p\), given assumptions, evidence, and permitted error.
+
+Well-formedness does not imply preservation; preservation under one profile does not imply adequacy for every purpose.
+
+### 16.10 Provisional principles
+
+1. Every representation identifies source and target contexts.
+2. Representation does not imply literal identity.
+3. Preservation is declared, not presumed.
+4. Cross-level types and symbols require explicit translation.
+5. Omitted and approximated information is recorded.
+6. Adequacy is purpose-relative.
+7. Chained representations require compatible translations and preservation obligations.
+8. Representation claims retain their profile, version, assumptions, and validation evidence.
+
+### 16.11 Open questions
+
+1. Should model levels form a category, a graph of contexts, or a more general typed relation?
+2. Which representation profiles should be primitive?
+3. How should uncertainty and empirical confidence be represented?
+4. How should competing representations of one source be reconciled?
+5. What conditions guarantee safe composition of approximate representations?
+6. How do representation profiles interact with transformations and identity continuity?
+
+**Current conclusion:** Relatica now has a provisional distinction between model context, level-indexed representation, preservation, approximation, and purpose-relative adequacy. A universal category-theoretic or model-theoretic foundation has not yet been selected.
