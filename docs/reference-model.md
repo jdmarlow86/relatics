@@ -80,3 +80,22 @@ The second interface must refer to the exact qualified identifier produced by th
 ### Current conclusion
 
 The tested chain composition is associative up to graph isomorphism under the explicit, coherent identifications used here. General associativity remains open. A stronger test suite should compare complete graph isomorphism, preserve equivalence-class provenance, and generate multiple finite configurations and interfaces.
+
+
+## Identity-coherence stress test
+
+The module `tests/test_identity_coherence.py` adds a deliberately conflicting three-configuration case:
+
+- A and B declare compatible `Node` boundary entities.
+- B's next boundary entity is also `Node`.
+- C declares the entity to be identified with that boundary as `Temperature`.
+
+The left-associated path accepts A+B, then rejects the attempted identification with C. The right-associated path rejects B+C immediately. The full three-test module checks that both parenthesizations ultimately reject the construction with an `identity_type_mismatch` diagnostic.
+
+**Interpretation:** this is a successful rejection-path coherence test. It shows that, for this example, grouping changes when the conflict is detected but not the final acceptance decision. It does not establish general coherence or associativity.
+
+### Candidate coherence condition
+
+For a fixed family of configurations and a fixed global set of intended identity equations, intermediate composition should preserve enough typed identity information that every parenthesization yields the same result class (accepted, rejected, or unresolved), and accepted results should be isomorphic while preserving types, relations, constraints, and provenance.
+
+This candidate needs a formal definition of global interface compatibility and a canonical comparison of failure diagnostics before it can become a Relatica law.
