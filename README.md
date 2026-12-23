@@ -16,12 +16,13 @@ This repository includes a responsive, searchable document-library website and i
 - [Grammar and syntax](docs/grammar.md)
 - [Provisional axioms](docs/axioms.md)
 - [States and configurations](docs/configurations.md)
+- [Configuration composition](docs/composition.md)
 - [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
 
 ## Current status
 
-**Version 0.2 — formal type system proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The next priority is a precise grammar and semantics, followed by small models and metatheoretic checks.
+**Version 0.3 — configuration composition proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The current work adds typed, interface-dependent configuration composition. The next priority is finite worked models, precise interface syntax, and testing candidate algebraic laws.
 
 ## Website deployment
 
