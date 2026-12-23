@@ -108,7 +108,7 @@ Can a system-level property be defined relative to a decomposition and a restric
 How can the language distinguish correlation, structural dependence, logical implication, and causal influence?
 
 ### Time
-Can temporal order or duration be derived from transformations, or must time be included as a primitive in some models?
+The working direction is to derive temporal ordering from histories of transformations while allowing duration, clocks, and spacetime structures as explicit model-level constructs. The implications and limits are documented in the type-system refinement.
 
 ### Universality
 What is the smallest common formal foundation that can express the intended domains without flattening their important differences?
