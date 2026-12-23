@@ -31,7 +31,6 @@ Relatica should advance through formal definitions and testable demonstrations, 
 
 **Exit criterion:** A parser or a fully specified grammar with examples of valid and invalid expressions.
 
-
 ## Milestone 2 — Formal type system (proposal added)
 
 **Draft specification:** [Formal Type System](type-system.md), version 0.2.
@@ -68,7 +67,6 @@ Relatica should advance through formal definitions and testable demonstrations, 
 
 **Exit criterion:** At least one nontrivial derivation in a small dynamic model.
 
-
 ## Milestone 4A — Configuration composition (proposal added)
 
 **Draft specification:** [Configuration Composition](composition.md), version 0.3.
@@ -82,7 +80,6 @@ Relatica should advance through formal definitions and testable demonstrations, 
 - [ ] Prove or refute algebraic laws under explicit hypotheses.
 
 **Status:** Proposed operation documented; no monoid or category structure is claimed.
-
 
 ## Milestone 4B — Explicit composition interfaces (proposal added)
 
@@ -162,7 +159,7 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 
 ## Milestone 4C — Executable finite composition model (prototype added)
 
-**Implementation:** [Executable Reference Model](reference-model.md), with source in `src/relatica_reference.py` and tests in `tests/test_reference_model.py`.
+**Implementation:** [Executable Reference Model](reference-model.md), with source in `src/relatica_reference.py` and tests in `tests/`.
 
 - [x] Implement finite typed graph configurations.
 - [x] Implement immutable interface-version values and exact version references.
@@ -170,11 +167,12 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [x] Preserve tagged identity and edge provenance through composition.
 - [x] Distinguish false and unknown guards.
 - [x] Preserve constraints and report well-formed but inadmissible results.
-- [x] Add six finite example tests.
-- [x] Execute the six initial tests with Python's standard-library unittest runner; all six passed.
-- [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
 - [x] Test three-way chain composition under both parenthesizations; the tested outputs are isomorphic.
 - [x] Add a conflicting identity/type-path test under both parenthesizations.
+- [x] Add a plan-level global identity validator with transitive closure and distinctness constraints.
+- [x] Test pairwise-valid identity equations that jointly violate a global separation requirement.
+- [ ] Integrate global identity plans into graph assembly and provenance.
 - [ ] Formalize global interface coherence and test broader finite cases.
+- [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
 
-**Status:** Initial source and tests committed. The test suite has not yet been executed in this development environment; passing tests must not be claimed until run. The implementation is a graph-specific prototype, not a complete interpreter.
+**Status:** A graph-specific prototype now includes a separate global identity-plan validator. Passing example tests does not establish general correctness or a complete composition semantics.
