@@ -580,3 +580,163 @@ These are not interchangeable. In particular, a composition interface that decla
 The executable reference model currently treats explicit identity equations as generators of equivalence classes and checks them against declared distinctness constraints. This is a plan-level finite prototype, not yet a complete semantics for identity across arbitrary Relatica sorts or model levels.
 
 The formal distinction above gives that work a target: identity equations must denote actual identification; structural isomorphism must remain a separate comparison; observational equivalence must be indexed by an explicit observation profile.
+
+
+## 15. Identity through transformation
+
+**Status:** Provisional semantic framework; not yet a complete identity theory.
+
+A transformation changes a configuration. It does not follow that every entity in the source is destroyed, nor that every entity in the target is numerically identical to a source entity. Relatica therefore distinguishes the identity of an entity from the continuity, lineage, or similarity relation connecting entities across a transition.
+
+### 15.1 Configurations and entity domains
+
+Let source and target configurations have entity domains:
+
+\[
+E_S=E(\mathfrak S),\qquad E_{S'}=E(\mathfrak S').
+\]
+
+A transformation schema has a possibly partial application:
+
+\[
+t:A\rightharpoonup B.
+\]
+
+For a particular defined transition:
+
+\[
+\mathfrak S\xrightarrow{t}\mathfrak S',
+\]
+
+Relatica may declare an identity-continuity map:
+
+\[
+\mu_t:E_S\rightharpoonup E_{S'}.
+\]
+
+The map is partial because some source entities may cease to exist in the target. Its domain is the set of source entities declared to persist through this transition.
+
+For strict one-to-one persistence, require injectivity on that domain:
+
+\[
+\mu_t(e_1)=\mu_t(e_2)\Rightarrow e_1=e_2.
+\]
+
+This prevents two distinct source entities from silently becoming one entity under a rule that claims identity preservation.
+
+The map is not inferred merely because source and target entities have matching properties, names, positions, or types. It is part of the transformation's declared identity policy or is established by an explicit semantic rule.
+
+### 15.2 Identity is not state equality
+
+An entity may persist while its properties change. If \(e' = \mu_t(e)\), it does not follow that every property value is unchanged:
+
+\[
+\operatorname{IdentityContinuation}_t(e,e')
+\centernot\Rightarrow
+P_S(e)=P_{S'}(e').
+\]
+
+Conversely, two distinct entities may have exactly the same observed properties without being identical.
+
+Thus Relatica must distinguish:
+- entity identity across a transition;
+- state or property change of a persisting entity;
+- qualitative similarity between distinct entities;
+- observational equivalence under a declared observation profile.
+
+Identity continuity is a claim about which entity persists, not a claim that its state remains constant.
+
+### 15.3 Four transformation outcomes
+
+The identity policy for a transition may classify entities as follows:
+
+| Outcome | Formal shape | Meaning |
+|---|---|---|
+| Persistence | one source ↔ one target | Same entity continues |
+| Creation | no source → one target | New entity appears |
+| Termination | one source → no target | Entity does not continue |
+| Split or merge | one-to-many or many-to-one lineage | New identity policy required |
+
+For split and merge, a general lineage relation is more expressive than a function:
+
+\[
+\lambda_t\subseteq E_S\times E_{S'}.
+\]
+
+A lineage relation records which target entities descend from which source entities. It does not, by itself, assert identity. A split may produce several descendants without any one of them being numerically identical to the original; a merge may produce a new composite entity without making the former entities identical.
+
+A transformation contract should therefore distinguish its strict persistence map \(\mu_t\) from its broader lineage relation \(\lambda_t\).
+
+### 15.4 Identity policy for a transformation
+
+A provisional identity policy is:
+
+\[
+\Pi_t=(\mu_t,\lambda_t,\mathsf{Created}_t,\mathsf{Terminated}_t,\mathsf{Rules}_t).
+\]
+
+Here:
+- \(\mu_t\) records declared identity continuations;
+- \(\lambda_t\) records lineage, including split/merge ancestry;
+- \(\mathsf{Created}_t\) identifies target entities without a source predecessor;
+- \(\mathsf{Terminated}_t\) identifies source entities without a continuing target;
+- \(\mathsf{Rules}_t\) records the criteria and evidence governing these declarations.
+
+The policy must satisfy at least these consistency conditions:
+
+1. Every pair in \(\mu_t\) belongs to \(\lambda_t\).
+2. \(\mu_t\) is single-valued and injective on its declared persistence domain.
+3. Every created entity is in the target domain and has no declared lineage predecessor, unless the policy explicitly classifies it as a derived or composite result instead.
+4. Every terminated entity is in the source domain and has no declared identity continuation.
+5. Split and merge lineage must not be silently converted into identity.
+6. The policy is scoped to the exact transition and transformation version; a later version does not rewrite historical identity claims.
+
+These are candidate well-formedness conditions. Their exact interaction with composite entities, re-identification, and domain-specific persistence criteria remains open.
+
+### 15.5 Identity across a history
+
+For a history:
+
+\[
+H:\quad \mathfrak S_0\xrightarrow{t_0}\mathfrak S_1
+\xrightarrow{t_1}\cdots\xrightarrow{t_{n-1}}\mathfrak S_n,
+\]
+
+identity continuation across multiple steps is obtained by composing the declared partial maps where defined:
+
+\[
+\mu_{H}=
+\mu_{t_{n-1}}\circ\cdots\circ\mu_{t_1}\circ\mu_{t_0}.
+\]
+
+If an entity has no continuation at an intermediate step, this composite is undefined for that entity. A lineage relation may still record descendant paths across a split or merge, but those paths must not be mistaken for strict identity.
+
+The result is history-relative: two entities may be connected by a lineage path without being the same entity.
+
+### 15.6 Example: a network node changes state
+
+Suppose a network configuration contains node \(v\) with property \(\mathsf{load}(v)=4\). A transformation changes its load to 7:
+
+\[
+\mathfrak S\xrightarrow{t}\mathfrak S'.
+\]
+
+The transformation declares \(\mu_t(v)=v'\). Then \(v'\) is the continuing identity of \(v\), while:
+
+\[
+\mathsf{load}_{S}(v)=4,\qquad
+\mathsf{load}_{S'}(v')=7.
+\]
+
+The changed load does not negate identity continuity. If the transformation instead replaces the node with two new nodes, it should declare a split in \(\lambda_t\), not arbitrarily identify both descendants with the original.
+
+### 15.7 Open questions
+
+1. Which domain-specific criteria justify persistence for physical objects, organisms, software processes, abstract entities, and social entities?
+2. Can identity continuation be inferred from causal or structural invariants, or must it always be declared?
+3. How should re-identification after temporary absence be represented?
+4. What semantics should apply to composite entities whose components are replaced?
+5. How do probabilistic or uncertain identity claims interact with strict identity?
+6. Which properties are preserved by representation maps between model levels, and does identity ever transfer across such maps?
+
+**Current conclusion:** Relatica now has a provisional distinction between strict identity continuation and broader lineage across transformations. It does not yet provide a universal metaphysical criterion for deciding when an entity persists. Such criteria may be domain-dependent and must be represented explicitly.
