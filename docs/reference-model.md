@@ -40,3 +40,15 @@ The tests cover disjoint composition, explicit shared identity, preserved constr
 ## Interpretation
 
 A passing test suite means only that these examples behave as encoded. It does not prove associativity, soundness, completeness, or consistency of Relatica. In particular, associativity requires additional coherence conditions on interface composition and identity declarations. The next research step is to construct nested three-configuration examples and test when the two parenthesizations are isomorphic.
+
+
+## Initial execution result
+
+Executed with Python's standard-library unittest runner:
+
+```text
+Ran 6 tests in 0.001s
+OK
+```
+
+All six currently defined example tests passed: disjoint composition, explicit shared identity, preserved constraint violation, type mismatch, false guard, and unknown guard. This confirms those test cases pass; it does not establish general correctness or associativity.
