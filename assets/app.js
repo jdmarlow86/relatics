@@ -1,0 +1,65 @@
+const documents = [
+ {id:"charter",title:"Project Charter",category:"FOUNDATION",version:"0.1",description:"Purpose, scope, design principles, and research commitments.",file:"docs/charter.md",short:"The purpose and guiding vision behind the Relatica project."},
+ {id:"foundations",title:"Unified Foundations",category:"FOUNDATION",version:"0.1",description:"The six element types and the co-fundamental E–R–T foundation.",file:"docs/foundations.md",short:"Entities, relations, and transformations as co-fundamental aspects."},
+ {id:"grammar",title:"Grammar & Syntax",category:"LANGUAGE DESIGN",version:"0.1",description:"The first notation, operators, typing conventions, and expression rules.",file:"docs/grammar.md",short:"A first vocabulary for writing and reading Relatica expressions."},
+ {id:"axioms",title:"Provisional Axioms",category:"FORMAL SYSTEM",version:"0.1",description:"Initial principles, their intended meanings, and open formalization work.",file:"docs/axioms.md",short:"Six candidate axioms to be refined, tested, and possibly revised."},
+ {id:"configurations",title:"States & Configurations",category:"FORMAL SYSTEM",version:"0.1",description:"How systems are represented, compared, and transformed over time.",file:"docs/configurations.md",short:"Configurations, transitions, change, and evolving rules."},
+ {id:"roadmap",title:"Research Roadmap",category:"RESEARCH",version:"0.1",description:"Open questions, validation strategy, and the next development milestones.",file:"docs/roadmap.md",short:"A disciplined path from conceptual framework to testable mathematics."}
+];
+const $ = s => document.querySelector(s);
+const nav = $("#document-nav"), home = $("#home-view"), reader = $("#reader-view"), searchResults = $("#search-results");
+let activeIndex = -1, cache = new Map(), searchTimer;
+function renderNavigation(){
+ nav.innerHTML = documents.map((d,i)=>`<button class="doc-nav-link" data-doc="${i}"><span class="nav-number">${String(i+1).padStart(2,"0")}</span><span>${d.title}</span></button>`).join("");
+ $("#doc-count").textContent = String(documents.length).padStart(2,"0");
+ $("#document-cards").innerHTML = documents.map((d,i)=>`<button class="document-card" data-doc="${i}"><span class="doc-index">${String(i+1).padStart(2,"0")} / ${d.category}</span><span class="doc-arrow">↗</span><h3>${d.title}</h3><p>${d.short}</p></button>`).join("");
+}
+function setActive(i){
+ activeIndex=i;
+ document.querySelectorAll("[data-doc]").forEach(el=>el.classList.toggle("active",Number(el.dataset.doc)===i));
+}
+function showHome(){
+ activeIndex=-1;home.hidden=false;reader.hidden=true;searchResults.hidden=true;
+ $("#crumb-current").textContent="Overview";document.querySelectorAll(".doc-nav-link").forEach(x=>x.classList.remove("active"));
+ document.querySelector("[data-home]").classList.add("active");history.replaceState(null,"",location.pathname);
+}
+async function loadDocument(i){
+ if(i<0||i>=documents.length)return;
+ const d=documents[i];setActive(i);home.hidden=true;searchResults.hidden=true;reader.hidden=false;
+ $("#crumb-current").textContent=d.title;$("#doc-category").textContent=d.category;$("#doc-version").textContent="VERSION "+d.version;
+ $("#doc-title").textContent=d.title;$("#doc-description").textContent=d.description;
+ $("#markdown-body").innerHTML='<div class="loading-state">Loading document<span>…</span></div>';
+ $("#toc").innerHTML="";$("#previous-doc").disabled=i===0;$("#next-doc").disabled=i===documents.length-1;
+ $("#previous-doc").onclick=()=>loadDocument(i-1);$("#next-doc").onclick=()=>loadDocument(i+1);
+ $("#source-link").href=d.file;history.replaceState(null,"", "#"+d.id);
+ document.querySelector("[data-home]").classList.remove("active");
+ try{
+  let md=cache.get(d.id);
+  if(!md){const response=await fetch(d.file);if(!response.ok)throw new Error("Could not load "+d.file);md=await response.text();cache.set(d.id,md);}
+  $("#markdown-body").innerHTML=window.marked?marked.parse(md,{gfm:true,breaks:false}):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";
+  buildToc();
+  if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);MathJax.typesetPromise([$("#markdown-body")]).catch(()=>{});}
+ }catch(err){$("#markdown-body").innerHTML='<div class="empty-search">The document could not be loaded. Open the <a href="'+d.file+'">Markdown source</a> in the repository.</div>';}
+ $("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});
+}
+function buildToc(){
+ const headings=[...$("#markdown-body").querySelectorAll("h2,h3")];
+ $("#toc").innerHTML=headings.map((h,i)=>{if(!h.id)h.id="section-"+i;return `<a class="${h.tagName==="H3"?"sub":""}" href="#${h.id}">${h.textContent}</a>`;}).join("");
+}
+function openSearch(query){
+ const q=query.trim().toLowerCase();if(!q){searchResults.hidden=true;home.hidden=activeIndex!==-1;reader.hidden=activeIndex===-1;return;}
+ home.hidden=true;reader.hidden=true;searchResults.hidden=false;$("#crumb-current").textContent="Search";
+ searchResults.innerHTML='<h1 class="search-heading">Search the library</h1><p class="search-sub">Searching document titles and content…</p>';
+ Promise.all(documents.map(async(d,i)=>{let md=cache.get(d.id);if(!md){try{const r=await fetch(d.file);if(!r.ok)return null;md=await r.text();cache.set(d.id,md);}catch{return null;}}const hay=(d.title+" "+d.description+" "+md).toLowerCase();const pos=hay.indexOf(q);return pos>=0?{i,d,excerpt:md.replace(/[#*|_`]/g," ").slice(Math.max(0,pos-75),pos+180).replace(/\s+/g," ")}:null;})).then(results=>{
+ const hits=results.filter(Boolean);$("#search-results").innerHTML='<h1 class="search-heading">Search results</h1><p class="search-sub">'+hits.length+' document'+(hits.length===1?"":"s")+' matching “'+escapeHtml(query)+'”</p>'+(hits.length?hits.map(h=>`<button class="search-result" data-doc="${h.i}"><span>${h.d.category}</span><strong>${h.d.title}</strong><p>${escapeHtml(h.excerpt)}…</p></button>`).join(""):'<div class="empty-search">No matches found. Try another term.</div>');
+ });
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.addEventListener("click",e=>{const d=e.target.closest("[data-doc]");if(d)loadDocument(Number(d.dataset.doc));if(e.target.closest("[data-home]"))showHome();});
+$("#start-reading").addEventListener("click",()=>loadDocument(0));
+$("#search").addEventListener("input",e=>{clearTimeout(searchTimer);const q=e.target.value;searchTimer=setTimeout(()=>openSearch(q),180);});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search").focus();}if(e.key==="Escape"){$("#search").value="";openSearch("");$("#search").blur();}});
+$("#mobile-menu").addEventListener("click",()=>{$("#sidebar").classList.toggle("open");$("#mobile-scrim").classList.toggle("show");});
+$("#mobile-scrim").addEventListener("click",()=>{$("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");});
+renderNavigation();
+const initial=location.hash.slice(1);const initialIndex=documents.findIndex(d=>d.id===initial);if(initialIndex>=0)loadDocument(initialIndex);else showHome();
