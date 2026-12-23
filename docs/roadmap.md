@@ -17,7 +17,9 @@ Relatica should advance through formal definitions and testable demonstrations, 
 - [x] Draft initial notation and operator vocabulary.
 - [x] Record provisional axiom candidates.
 - [x] Define a precise signature/theory/model distinction.
-- [x] Specify literal identity, structural isomorphism, and observation-relative equivalence.\n- [ ] Formalize model context, levels, and cross-context interpretation maps.
+- [x] Specify literal identity, structural isomorphism, and observation-relative equivalence.
+- [x] Formalize identity continuity and lineage across transformations at the provisional semantic level.
+- [ ] Formalize model context, levels, and cross-context interpretation maps.
 
 **Exit criterion:** A small, unambiguous formal signature and at least one satisfiable model.
 
