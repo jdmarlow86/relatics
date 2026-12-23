@@ -52,3 +52,31 @@ OK
 ```
 
 All six currently defined example tests passed: disjoint composition, explicit shared identity, preserved constraint violation, type mismatch, false guard, and unknown guard. This confirms those test cases pass; it does not establish general correctness or associativity.
+
+
+## Three-configuration composition experiment
+
+A second test module, `tests/test_three_way_composition.py`, exercises three finite configurations (A,B,C), each containing a directed edge. The interfaces identify the target of A with the source of B, and the target of B with the source of C.
+
+Both parenthesizations were executed:
+
+[
+(A\oplus B)\oplus C
+\qquad\text{and}\qquad
+A\oplus(B\oplus C)
+]
+
+All three tests passed:
+- left-associated transitive identity;
+- right-associated transitive identity;
+- equality of a directed-chain structural signature for the two results.
+
+For this particular directed-path example, the signature (node count, edge count, and sorted in/out-degree profile) determines the path shape up to isomorphism. This is evidence for this finite case only, not a general associativity proof.
+
+### Important implementation observation
+
+The second interface must refer to the exact qualified identifier produced by the first composition. For example, after composing B with C, the representative for their identified node is `A::b` in the resulting configuration. Referring instead to a guessed source-side name produces an unresolved-identification diagnostic. This is a useful reminder that composition outputs need explicit, stable boundary references if later composition is to be ergonomic and robust.
+
+### Current conclusion
+
+The tested chain composition is associative up to graph isomorphism under the explicit, coherent identifications used here. General associativity remains open. A stronger test suite should compare complete graph isomorphism, preserve equivalence-class provenance, and generate multiple finite configurations and interfaces.
