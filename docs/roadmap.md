@@ -68,6 +68,21 @@ Relatica should advance through formal definitions and testable demonstrations, 
 
 **Exit criterion:** At least one nontrivial derivation in a small dynamic model.
 
+
+## Milestone 4A — Configuration composition (proposal added)
+
+**Draft specification:** [Configuration Composition](composition.md), version 0.3.
+
+- [x] Introduce interface-dependent composition notation.
+- [x] Separate typed amalgamation, cross-system structure, and assembly.
+- [x] Distinguish well-formedness from model-relative admissibility.
+- [x] Identify identity, associativity, commutativity, idempotence, and cancellation as conditional research questions.
+- [ ] Define composition-interface grammar and typing.
+- [ ] Construct finite worked models and incompatible-interface diagnostics.
+- [ ] Prove or refute algebraic laws under explicit hypotheses.
+
+**Status:** Proposed operation documented; no monoid or category structure is claimed.
+
 ## Milestone 5 — Demonstration models
 
 Start with systems that have well-understood conventional descriptions:
