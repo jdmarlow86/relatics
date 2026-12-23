@@ -16,11 +16,12 @@ This repository includes a responsive, searchable document-library website and i
 - [Grammar and syntax](docs/grammar.md)
 - [Provisional axioms](docs/axioms.md)
 - [States and configurations](docs/configurations.md)
+- [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
 
 ## Current status
 
-**Version 0.1 — foundational draft.** The element types, notation, and axioms are provisional. The project has not yet established formal consistency, completeness, mathematical novelty, or superiority over existing frameworks. The next priority is a precise type system, grammar, and semantics.
+**Version 0.2 — formal type system proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The next priority is a precise grammar and semantics, followed by small models and metatheoretic checks.
 
 ## Website deployment
 
@@ -47,6 +48,7 @@ The published site URL is expected to be https://jdmarlow86.github.io/relatics/ 
 │   ├── grammar.md
 │   ├── axioms.md
 │   ├── configurations.md
+│   ├── type-system.md
 │   └── roadmap.md
 └── README.md
 ```
