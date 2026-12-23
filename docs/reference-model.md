@@ -16,6 +16,39 @@ This prototype makes a narrow part of the proposed composition semantics executa
 - Tri-valued guards: true, false, and unknown.
 - Structured outcomes: invalid, blocked, undetermined, well-formed but inadmissible, and valid/admissible.
 - Preservation of input constraints and edge provenance.
+- A global identity-plan validator that computes transitive identity classes and checks explicit distinctness requirements.
+
+## Global identity-class validation
+
+The module `tests/test_global_identity_classes.py` tests three same-typed members:
+
+```text
+A::x : Node
+B::y : Node
+C::z : Node
+```
+
+Two identity equations are declared:
+
+[
+A::x\sim B::y,\qquad B::y\sim C::z
+]
+
+A separate global requirement states:
+
+[
+A::x\not\sim C::z
+]
+
+Each identity equation, considered individually, is compatible with the distinctness requirement. Together, their transitive closure puts all three members in one equivalence class, violating the separation requirement.
+
+The new `GlobalIdentityPlan` and `validate_global_identity_plan` are deliberately a plan-level validator, separate from binary `compose`. This distinction matters: the current pairwise composition result does not retain enough global identity and separation metadata to detect every conflict that only emerges across a complete multi-system plan.
+
+The validator currently checks exact type equality on each identity equation, computes equivalence closure, and reports `global_identity_separation_conflict` when a forbidden pair is merged. It is a small prototype, not yet integrated into graph assembly or a complete interface lifecycle.
+
+### Interpretation
+
+This experiment demonstrates a concrete need for **global identity validation** in addition to pairwise interface validation. It does not show that the existing pairwise composition operator itself detects the conflict; the new plan-level representation is an explicit first step toward that capability.
 
 ## Deliberate limitations
 
@@ -26,6 +59,7 @@ This prototype makes a narrow part of the proposed composition semantics executa
 5. Constraint checking currently implements only maximum out-degree.
 6. Duplicate edges are retained as distinct occurrences.
 7. Provenance is attached to edges; richer provenance for quotient nodes and constraints remains future work.
+8. Global identity plans are validated separately; plan-level equivalence classes are not yet carried into composed graph configurations.
 
 ## Run the tests
 
@@ -35,28 +69,19 @@ From the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The tests cover disjoint composition, explicit shared identity, preserved constraint violations, type mismatch, false guards, and unknown guards.
+## Interpretation discipline
 
-## Interpretation
+A passing test suite means only that these examples behave as encoded. It does not prove associativity, soundness, completeness, or consistency of Relatica. Associativity requires additional coherence conditions on interface composition and identity declarations.
 
-A passing test suite means only that these examples behave as encoded. It does not prove associativity, soundness, completeness, or consistency of Relatica. In particular, associativity requires additional coherence conditions on interface composition and identity declarations. The next research step is to construct nested three-configuration examples and test when the two parenthesizations are isomorphic.
+## Research history
 
+### Initial execution
 
-## Initial execution result
+The initial six tests covered disjoint composition, explicit shared identity, preserved constraint violations, type mismatch, false guards, and unknown guards.
 
-Executed with Python's standard-library unittest runner:
+### Three-configuration composition experiment
 
-```text
-Ran 6 tests in 0.001s
-OK
-```
-
-All six currently defined example tests passed: disjoint composition, explicit shared identity, preserved constraint violation, type mismatch, false guard, and unknown guard. This confirms those test cases pass; it does not establish general correctness or associativity.
-
-
-## Three-configuration composition experiment
-
-A second test module, `tests/test_three_way_composition.py`, exercises three finite configurations (A,B,C), each containing a directed edge. The interfaces identify the target of A with the source of B, and the target of B with the source of C.
+A test module, `tests/test_three_way_composition.py`, exercises three finite configurations (A,B,C), each containing a directed edge. Interfaces identify the target of A with the source of B, and the target of B with the source of C.
 
 Both parenthesizations were executed:
 
@@ -66,36 +91,14 @@ Both parenthesizations were executed:
 A\oplus(B\oplus C)
 ]
 
-All three tests passed:
-- left-associated transitive identity;
-- right-associated transitive identity;
-- equality of a directed-chain structural signature for the two results.
+The tests cover left-associated transitive identity, right-associated transitive identity, and equality of a directed-chain structural signature for the two results. This is evidence for this finite case only, not a general associativity proof.
 
-For this particular directed-path example, the signature (node count, edge count, and sorted in/out-degree profile) determines the path shape up to isomorphism. This is evidence for this finite case only, not a general associativity proof.
+The second interface must refer to the exact qualified identifier produced by the first composition. This highlights the need for stable boundary references in future versions.
 
-### Important implementation observation
+### Identity-coherence stress test
 
-The second interface must refer to the exact qualified identifier produced by the first composition. For example, after composing B with C, the representative for their identified node is `A::b` in the resulting configuration. Referring instead to a guessed source-side name produces an unresolved-identification diagnostic. This is a useful reminder that composition outputs need explicit, stable boundary references if later composition is to be ergonomic and robust.
+The module `tests/test_identity_coherence.py` checks a type mismatch encountered at different stages under the two parenthesizations. Both paths reject the attempted construction with an `identity_type_mismatch` diagnostic. This is a rejection-path coherence test for that example only.
 
-### Current conclusion
+### Global identity-class conflict test
 
-The tested chain composition is associative up to graph isomorphism under the explicit, coherent identifications used here. General associativity remains open. A stronger test suite should compare complete graph isomorphism, preserve equivalence-class provenance, and generate multiple finite configurations and interfaces.
-
-
-## Identity-coherence stress test
-
-The module `tests/test_identity_coherence.py` adds a deliberately conflicting three-configuration case:
-
-- A and B declare compatible `Node` boundary entities.
-- B's next boundary entity is also `Node`.
-- C declares the entity to be identified with that boundary as `Temperature`.
-
-The left-associated path accepts A+B, then rejects the attempted identification with C. The right-associated path rejects B+C immediately. The full three-test module checks that both parenthesizations ultimately reject the construction with an `identity_type_mismatch` diagnostic.
-
-**Interpretation:** this is a successful rejection-path coherence test. It shows that, for this example, grouping changes when the conflict is detected but not the final acceptance decision. It does not establish general coherence or associativity.
-
-### Candidate coherence condition
-
-For a fixed family of configurations and a fixed global set of intended identity equations, intermediate composition should preserve enough typed identity information that every parenthesization yields the same result class (accepted, rejected, or unresolved), and accepted results should be isomorphic while preserving types, relations, constraints, and provenance.
-
-This candidate needs a formal definition of global interface compatibility and a canonical comparison of failure diagnostics before it can become a Relatica law.
+The new plan-level experiment goes beyond pairwise type mismatch: all three members have the same type, and both pairwise identity equations are individually valid. The contradiction is introduced by the transitive identity class conflicting with a global distinctness requirement. This tests a separate dimension of coherence: global identity closure must respect separation constraints.
