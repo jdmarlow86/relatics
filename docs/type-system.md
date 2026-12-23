@@ -338,3 +338,101 @@ The type-system milestone is complete only when Relatica has:
 - A documented account of what is borrowed from existing type theories and what, if anything, is new.
 
 **Current conclusion:** Relatica now has a proposed architecture for a type system. It does not yet have a fully specified or verified type theory. The next task is to turn this architecture into a small, internally consistent formal core.
+
+
+## 13. Foundational refinement — explicit nesting, derived time, hybrid logic
+
+**Decision status:** selected as the working direction for v0.2.1; definitions remain provisional.
+
+### 13.1 Explicit nesting and model levels
+
+Relatica uses explicit model levels rather than unrestricted self-membership. Write $\mathcal U_n$ for a universe or domain of discourse at level n, and introduce a representation map:
+
+$$
+\iota_n:\mathcal U_n\rightarrow\mathcal U_{n+1}
+$$
+
+The map represents lower-level objects in a higher-level model. It does not assert that the source and representation are identical, nor does it require literal set inclusion between universes.
+
+A level discipline should enforce:
+
+1. Every declaration has a level.
+2. Cross-level reference is permitted only through a declared representation, interpretation, or encoding map.
+3. Representation does not imply identity or preservation of every property.
+4. Meta-models may describe lower-level signatures, rules, and models.
+5. Self-reference is allowed only through explicitly typed encodings and consistency conditions; unrestricted type-in-type is not assumed.
+
+A future formal account must specify whether levels are cumulative, predicative, or implemented through another universe discipline. It must also state which properties each representation map preserves.
+
+### 13.2 Derived temporal structure
+
+The working foundation does not make a universal clock or real-valued time primitive. Instead, histories are built from transitions between configurations.
+
+A history can be represented schematically as:
+
+$$
+H=(S_0\xrightarrow{t_0}S_1\xrightarrow{t_1}S_2\cdots)
+$$
+
+A precedence relation $\prec_H$ may be induced by position in a history, provided the history has a well-defined transition order. This gives an ordering of events, not a duration.
+
+Duration requires additional structure. A model may provide a temporal measure:
+
+$$
+\tau_H:\operatorname{Events}(H)\times\operatorname{Events}(H)
+\rightharpoonup \mathbb R_{\geq0}
+$$
+
+The partial arrow indicates that duration need not be defined for every event pair. A clock is then a particular measurement process or subsystem, not the definition of time itself.
+
+Important limitations:
+
+- A static configuration alone does not establish elapsed time.
+- Absence of modeled transitions does not prove that physical time does not exist.
+- Branching histories may not admit one global linear ordering.
+- Relativistic applications require observer- and spacetime-aware temporal structure; a single universal sequence must not be presumed.
+
+Thus the refined position is: **derive temporal ordering from histories of transformations; permit duration, clocks, and spacetime structures as explicitly declared model-level constructs.**
+
+### 13.3 Hybrid logic through explicit logical profiles
+
+Relatica should not silently combine incompatible inference rules. Instead, each reasoning context declares a logical profile:
+
+$$
+\Lambda=(L,\mathcal A,\mathcal I)
+$$
+
+where $L$ identifies a logic, $\mathcal A$ its assumptions or axiom set, and $\mathcal I$ its interpretation or semantics.
+
+A derivability judgment becomes:
+
+$$
+\Gamma\vdash_{\Sigma,\Lambda}\phi
+$$
+
+Candidate profiles include classical, intuitionistic, modal, temporal, probabilistic, and paraconsistent systems. They are not automatically interchangeable.
+
+Movement between profiles requires an explicit translation or interpretation. For a translation $F:L_1\rightarrow L_2$, Relatica must state and prove or test the desired preservation property—for example, preservation of derivability, validity, or selected connectives. A translation does not generally mean every theorem transfers unchanged.
+
+A useful implementation may have a common interface for propositions, assumptions, and proof results while retaining logic-specific inference and semantics underneath.
+
+### 13.4 Interaction between the three choices
+
+The three decisions have separate responsibilities:
+
+- **Nesting** determines the level at which a structure is represented or discussed.
+- **Dynamics** supplies histories and a basis for derived temporal order.
+- **Logical profiles** determine which inferences are licensed about those structures and histories.
+
+They must remain orthogonal. For example, a higher-level model may reason temporally about a lower-level history using a declared temporal logic, but this must not silently change the lower-level model's own time structure or logic.
+
+### 13.5 Revised open questions
+
+1. Are universe levels cumulative, or are they separate domains linked by representation maps?
+2. Which properties must representation maps preserve?
+3. Should histories be linear, branching, or support both?
+4. What additional structure makes duration additive or metric-like?
+5. How are incompatible logical profiles compared without collapsing their semantics?
+6. Which translations between logical profiles are sound, complete, or merely useful?
+
+These questions are research obligations, not settled results.
