@@ -1,2 +1,62 @@
-# relatics
-Relationship based mathematical language based on entities, Relationship, transformation, and Process. 
+# Relatica
+
+**An exploratory universal mathematical-language project.**
+
+Relatica investigates a unified formal language in which **entities (E), relations (R), and transformations (T)** are co-fundamental. Its intended scope is universal: mathematical structures, physical reality, and complex or computational systems.
+
+> What if mathematics described not only what things are, but what they can become through their relationships?
+
+## Research library
+
+This repository includes a responsive, searchable document-library website and its Markdown source documents.
+
+- [Open the Relatica research library](https://jdmarlow86.github.io/relatics/)
+- [Project charter](docs/charter.md)
+- [Unified foundations](docs/foundations.md)
+- [Grammar and syntax](docs/grammar.md)
+- [Provisional axioms](docs/axioms.md)
+- [States and configurations](docs/configurations.md)
+- [Research roadmap](docs/roadmap.md)
+
+## Current status
+
+**Version 0.1 — foundational draft.** The element types, notation, and axioms are provisional. The project has not yet established formal consistency, completeness, mathematical novelty, or superiority over existing frameworks. The next priority is a precise type system, grammar, and semantics.
+
+## Website deployment
+
+The site is a static HTML/CSS/JavaScript application and can be hosted with GitHub Pages:
+
+1. Open the repository's **Settings → Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**.
+3. Select **main** and the **/ (root)** folder, then save.
+4. Wait for the Pages deployment to complete.
+
+The published site URL is expected to be https://jdmarlow86.github.io/relatics/ once Pages is enabled.
+
+## Repository structure
+
+```text
+/
+├── index.html
+├── assets/
+│   ├── app.js
+│   └── style.css
+├── docs/
+│   ├── charter.md
+│   ├── foundations.md
+│   ├── grammar.md
+│   ├── axioms.md
+│   ├── configurations.md
+│   └── roadmap.md
+└── README.md
+```
+
+## Research principles
+
+1. Define every symbol and operator precisely.
+2. Separate syntax, typing, semantics, and inference.
+3. Treat axioms as provisional until formally tested.
+4. Compare new constructs with established mathematics.
+5. Demonstrate any claimed advantage with reproducible examples.
+
+Relatica is an open research project. Contributions, criticism, and formal counterexamples are welcome.
