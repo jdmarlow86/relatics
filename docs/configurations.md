@@ -246,3 +246,14 @@ The unified definition makes several investigations possible:
 6. **Invariants:** which properties remain preserved under a specified class of transformations?
 
 The definition does not settle these questions; it gives them a common typed setting in which they can be stated and tested.
+
+
+## 10. Identity through transformation
+
+The type-system specification introduces a provisional identity policy for transitions. The key distinction is between strict identity continuation and broader lineage.
+
+For a transition \(\mathfrak S\xrightarrow{t}\mathfrak S'\), a partial injective map \(\mu_t:E(\mathfrak S)\rightharpoonup E(\mathfrak S')\) records which entities persist as the same entities. A separate relation \(\lambda_t\subseteq E(\mathfrak S)\times E(\mathfrak S')\) records lineage, including split and merge ancestry.
+
+Property change does not by itself break identity, and shared properties do not establish identity. A split or merge is lineage, not automatic identity. The policy is attached to the exact transition and transformation version.
+
+The full provisional definition, consistency conditions, history composition, and open questions are in [the Type System specification](type-system.md#15-identity-through-transformation).
