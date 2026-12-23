@@ -19,7 +19,7 @@ function renderMarkdownWithMath(markdown) {
 
   // Keep fenced code untouched while protecting mathematics from Markdown parsing.
   markdown = markdown.replace(/(^|\n)(```[\s\S]*?```|~~~[\s\S]*?~~~)/g, (match) => {
-    const token = `<!--RELATICA_CODE_BLOCK_${codeBlocks.length}-->`;
+    const token = `RELATICA_CODE_BLOCK_${codeBlocks.length}_TOKEN`;
     codeBlocks.push(match.trim());
     return `\n${token}\n`;
   });
@@ -33,7 +33,7 @@ function renderMarkdownWithMath(markdown) {
 
   // Extract display math before Marked can interpret LaTeX underscores, asterisks, etc.
   markdown = markdown.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollarMath, bracketMath) => {
-    const token = `<!--RELATICA_MATH_BLOCK_${mathBlocks.length}-->`;
+    const token = `RELATICA_MATH_BLOCK_${mathBlocks.length}_TOKEN`;
     mathBlocks.push(`<div class="math-block">\\[${dollarMath ?? bracketMath}\\]</div>`);
     return `\n${token}\n`;
   });
@@ -49,7 +49,7 @@ function renderMarkdownWithMath(markdown) {
   let html = marked.parse(markdown, { gfm: true, breaks: false });
 
   mathBlocks.forEach((value, i) => {
-    html = html.replace(`<!--RELATICA_MATH_BLOCK_${i}-->`, value);
+    html = html.replace(`RELATICA_MATH_BLOCK_${i}_TOKEN`, value);
   });
   inlineMath.forEach((value, i) => {
     html = html.replace(`RELATICA_INLINE_MATH_${i}_END`, value);
@@ -58,7 +58,7 @@ function renderMarkdownWithMath(markdown) {
     html = html.replace(`RELATICA_INLINE_CODE_${i}_END`, `<code>${escapeHtml(value.slice(1, -1))}</code>`);
   });
   codeBlocks.forEach((value, i) => {
-    html = html.replace(`<!--RELATICA_CODE_BLOCK_${i}-->`, marked.parse(value));
+    html = html.replace(`RELATICA_CODE_BLOCK_${i}_TOKEN`, marked.parse(value));
   });
 
   return html;
