@@ -5,6 +5,7 @@ const documents = [
  {id:"axioms",title:"Provisional Axioms",category:"FORMAL SYSTEM",version:"0.1",description:"Initial principles, their intended meanings, and open formalization work.",file:"docs/axioms.md",short:"Six candidate axioms to be refined, tested, and possibly revised."},
  {id:"configurations",title:"States & Configurations",category:"FORMAL SYSTEM",version:"0.1",description:"How systems are represented, compared, and transformed over time.",file:"docs/configurations.md",short:"Configurations, transitions, change, and evolving rules."},
  {id:"types",title:"Formal Type System",category:"FORMAL SYSTEM",version:"0.2",description:"Signatures, contexts, core sorts, typing judgments, and formation rules.",file:"docs/type-system.md",short:"The proposed mathematical rules that determine which Relatica expressions are well-typed."},
+ {id:"composition",title:"Configuration Composition",category:"FORMAL SYSTEM",version:"0.3",description:"Typed, interface-dependent composition of unified configurations and its proposed algebraic laws.",file:"docs/composition.md",short:"How configurations combine, interact, and generate larger structures."},
  {id:"roadmap",title:"Research Roadmap",category:"RESEARCH",version:"0.1",description:"Open questions, validation strategy, and the next development milestones.",file:"docs/roadmap.md",short:"A disciplined path from conceptual framework to testable mathematics."}
 ];
 const $ = s => document.querySelector(s);
