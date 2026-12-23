@@ -18,12 +18,13 @@ This repository includes a responsive, searchable document-library website and i
 - [States and configurations](docs/configurations.md)
 - [Configuration composition](docs/composition.md)
 - [Interface evolution and tests](docs/interface-evolution-tests.md)
+- [Executable reference model](docs/reference-model.md)
 - [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
 
 ## Current status
 
-**Version 0.3 — configuration composition proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The current work adds typed, interface-dependent configuration composition. The next priority is finite worked models, precise interface syntax, and testing candidate algebraic laws.
+**Version 0.3 — configuration composition proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The current work adds typed, interface-dependent configuration composition and an initial executable finite-graph reference model. The prototype is deliberately limited and its tests are examples, not proofs of general laws.
 
 ## Website deployment
 
