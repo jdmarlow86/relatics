@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Relatica — a developing universal mathematical language for entities, relations, transformations, and evolving systems.">
+  <title>Relatica — Research Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    window.MathJax = { tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']] }, options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] } };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="Relatica home">
+        <span class="brand-mark"><span>R</span><i></i></span>
+        <span class="brand-copy"><strong>RELATICA</strong><small>MATHEMATICAL RESEARCH</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-link active" data-home><span class="nav-icon">⌂</span> Overview</button>
+      <div class="side-label library-label">DOCUMENT LIBRARY <span id="doc-count">06</span></div>
+      <nav id="document-nav" aria-label="Document library"></nav>
+      <div class="sidebar-bottom">
+        <div class="status-card"><span class="status-dot"></span><div><strong>Research in progress</strong><small>Foundational specification</small></div></div>
+        <a class="repo-link" href="https://github.com/jdmarlow86/relatics" target="_blank" rel="noopener">↗ View source repository</a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumb"><span>RELATICA</span><b>/</b><strong id="crumb-current">Overview</strong></div>
+        <div class="top-actions">
+          <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search the library…" autocomplete="off"><kbd> / </kbd></label>
+          <a class="github-button" href="https://github.com/jdmarlow86/relatics" target="_blank" rel="noopener">GitHub <span>↗</span></a>
+        </div>
+      </header>
+
+      <section class="content-wrap">
+        <div id="home-view">
+          <div class="hero">
+            <div class="eyebrow"><span class="eyebrow-line"></span> AN OPEN MATHEMATICAL FRAMEWORK <span class="version-pill">V0.1</span></div>
+            <h1>Understand reality<br>through <em>relationships.</em></h1>
+            <p class="hero-copy">Relatica is an exploratory effort to develop a universal mathematical language in which entities, relations, and transformations are co-fundamental.</p>
+            <div class="hero-actions"><button class="primary-button" id="start-reading">Explore the foundations <span>→</span></button><a class="text-button" href="https://github.com/jdmarlow86/relatics" target="_blank" rel="noopener">Explore the source ↗</a></div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+              <div class="node node-e">E</div><div class="node node-r">R</div><div class="node node-t">T</div>
+              <div class="orbit-caption caption-e">ENTITY</div><div class="orbit-caption caption-r">RELATION</div><div class="orbit-caption caption-t">TRANSFORMATION</div>
+            </div>
+          </div>
+
+          <div class="section-heading"><div><div class="eyebrow muted">THE FRAMEWORK</div><h2>Start with the structure</h2></div><span class="section-note">A living specification · December 2026</span></div>
+          <div class="principle-grid">
+            <article class="principle-card"><div class="symbol symbol-blue">E</div><div class="card-kicker">01 / EXISTENCE</div><h3>Entity</h3><p>A distinguishable object, system, state, field, or mathematical structure.</p></article>
+            <article class="principle-card"><div class="symbol symbol-green">R</div><div class="card-kicker">02 / CONNECTION</div><h3>Relation</h3><p>An association among entities, properties, states, or other relations.</p></article>
+            <article class="principle-card"><div class="symbol symbol-violet">T</div><div class="card-kicker">03 / CHANGE</div><h3>Transformation</h3><p>A rule-governed transition between configurations or states.</p></article>
+          </div>
+
+          <div class="section-heading library-heading"><div><div class="eyebrow muted">RESEARCH LIBRARY</div><h2>Documents & specifications</h2></div><span class="section-note">Select a document to read</span></div>
+          <div class="document-grid" id="document-cards"></div>
+          <div class="callout"><div class="callout-mark">∴</div><div><strong>The guiding question</strong><p>What if mathematics described not only what things are, but what they can become through their relationships?</p></div></div>
+          <footer class="site-footer"><span>RELATICA · AN OPEN RESEARCH PROJECT</span><span>Ideas are provisional until formally defined and tested.</span></footer>
+        </div>
+
+        <article id="reader-view" class="reader-view" hidden>
+          <div class="reader-topline"><span class="doc-category" id="doc-category"></span><span id="doc-version" class="doc-version"></span></div>
+          <h1 id="doc-title"></h1>
+          <p class="doc-description" id="doc-description"></p>
+          <div class="reader-rule"></div>
+          <div class="reader-layout">
+            <div class="markdown-body" id="markdown-body"><div class="loading-state">Loading document<span>…</span></div></div>
+            <aside class="toc-panel"><div class="toc-title">ON THIS PAGE</div><nav id="toc"></nav><div class="toc-note">Part of the Relatica living specification.</div></aside>
+          </div>
+          <div class="doc-pagination"><button id="previous-doc">← Previous document</button><button id="next-doc">Next document →</button></div>
+          <footer class="site-footer"><span>RELATICA · AN OPEN RESEARCH PROJECT</span><a id="source-link" href="#" target="_blank" rel="noopener">View Markdown source ↗</a></footer>
+        </article>
+        <div id="search-results" class="search-results" hidden></div>
+      </section>
+    </main>
+  </div>
+  <div class="mobile-scrim" id="mobile-scrim"></div>
+</body>
+</html>
