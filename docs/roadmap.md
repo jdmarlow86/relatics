@@ -31,6 +31,23 @@ Relatica should advance through formal definitions and testable demonstrations, 
 
 **Exit criterion:** A parser or a fully specified grammar with examples of valid and invalid expressions.
 
+
+## Milestone 2 — Formal type system (proposal added)
+
+**Draft specification:** [Formal Type System](type-system.md), version 0.2.
+
+- [x] Propose a contextual, many-sorted architecture.
+- [x] Separate signature, context, and model.
+- [x] Define provisional core sorts and parameterized profiles.
+- [x] Draft typing judgments for variables, relation application, transformation application, and composition.
+- [x] Distinguish well-typedness, definedness, and semantic truth.
+- [ ] Fix the core grammar and declaration syntax.
+- [ ] Define complete semantics for every constructor.
+- [ ] Construct and validate a small model.
+- [ ] Establish soundness properties and test invalid expressions.
+
+**Status:** Architecture drafted; milestone not yet complete. The proposal is not a verified type theory.
+
 ## Milestone 3 — Semantics and logic
 
 - Choose a logical foundation.
