@@ -268,3 +268,10 @@ Representations between levels are typed mappings or relations with explicit pre
 For example, a physical pendulum, its mathematical model, and a numerical simulation occupy distinct representational contexts. Each mapping has its own assumptions and preservation obligations; neither mapping makes the represented objects identical.
 
 See [Model context and representation across levels](type-system.md#16-model-context-and-representation-across-levels) for the provisional definitions and open questions.
+
+
+## 12. Finite cross-level demonstration: pendulum
+
+The [finite pendulum demonstration](pendulum-model.md) provides an executable example with three distinct contexts: a physical-system description, an idealized mathematical model, and a finite numerical simulation. It declares representation profiles, assumptions, preservation obligations, and testable validation conditions.
+
+The example uses the nonlinear undamped simple-pendulum equation and a fixed-step RK4 simulation. It demonstrates one concrete chain of representation, but does not establish a general representation calculus or a universal error-composition theorem.
