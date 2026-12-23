@@ -19,21 +19,21 @@ function renderMarkdownWithMath(markdown) {
 
   // Keep fenced code untouched while protecting mathematics from Markdown parsing.
   markdown = markdown.replace(/(^|\n)(```[\s\S]*?```|~~~[\s\S]*?~~~)/g, (match) => {
-    const token = `RELATICA_CODE_BLOCK_${codeBlocks.length}_TOKEN`;
+    const token = `RELATICACODEBLOCK${codeBlocks.length}TOKEN`;
     codeBlocks.push(match.trim());
     return `\n${token}\n`;
   });
 
   // Protect inline code as well, so examples remain literal.
   markdown = markdown.replace(/`[^`\n]*`/g, (match) => {
-    const token = `RELATICA_INLINE_CODE_${inlineCode.length}_END`;
+    const token = `RELATICAINLINECODE${inlineCode.length}_END`;
     inlineCode.push(match);
     return token;
   });
 
   // Extract display math before Marked can interpret LaTeX underscores, asterisks, etc.
   markdown = markdown.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollarMath, bracketMath) => {
-    const token = `RELATICA_MATH_BLOCK_${mathBlocks.length}_TOKEN`;
+    const token = `RELATICAMATHBLOCK${mathBlocks.length}TOKEN`;
     mathBlocks.push(`<div class="math-block">\\[${dollarMath ?? bracketMath}\\]</div>`);
     return `\n${token}\n`;
   });
@@ -41,7 +41,7 @@ function renderMarkdownWithMath(markdown) {
   // Protect inline math using either \(...\) or $...$ delimiters.
   const inlineMath = [];
   markdown = markdown.replace(/\\\(([\s\S]+?)\\\)|(?<!\$)\$([^$\n]+)\$(?!\$)/g, (_, parenMath, dollarMath) => {
-    const token = `RELATICA_INLINE_MATH_${inlineMath.length}_END`;
+    const token = `RELATICAINLINEMATH${inlineMath.length}_END`;
     inlineMath.push(`<span class="math-inline">\\(${parenMath ?? dollarMath}\\)</span>`);
     return token;
   });
@@ -49,16 +49,16 @@ function renderMarkdownWithMath(markdown) {
   let html = marked.parse(markdown, { gfm: true, breaks: false });
 
   mathBlocks.forEach((value, i) => {
-    html = html.replace(`RELATICA_MATH_BLOCK_${i}_TOKEN`, value);
+    html = html.replace(`RELATICAMATHBLOCK${i}TOKEN`, value);
   });
   inlineMath.forEach((value, i) => {
-    html = html.replace(`RELATICA_INLINE_MATH_${i}_END`, value);
+    html = html.replace(`RELATICAINLINEMATH${i}_END`, value);
   });
   inlineCode.forEach((value, i) => {
-    html = html.replace(`RELATICA_INLINE_CODE_${i}_END`, `<code>${escapeHtml(value.slice(1, -1))}</code>`);
+    html = html.replace(`RELATICAINLINECODE${i}_END`, `<code>${escapeHtml(value.slice(1, -1))}</code>`);
   });
   codeBlocks.forEach((value, i) => {
-    html = html.replace(`RELATICA_CODE_BLOCK_${i}_TOKEN`, marked.parse(value));
+    html = html.replace(`RELATICACODEBLOCK${i}TOKEN`, marked.parse(value));
   });
 
   return html;
