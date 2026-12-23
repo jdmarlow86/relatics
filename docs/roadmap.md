@@ -171,7 +171,7 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [x] Distinguish false and unknown guards.
 - [x] Preserve constraints and report well-formed but inadmissible results.
 - [x] Add six finite example tests.
-- [ ] Execute the test suite in a reproducible Python environment and record the result.
+- [x] Execute the six initial tests with Python's standard-library unittest runner; all six passed.
 - [ ] Add persistent interface-version history and explicit compatibility/migration declarations.
 - [ ] Test three-way composition and formulate associativity coherence conditions.
 
