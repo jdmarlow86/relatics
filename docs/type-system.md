@@ -17,47 +17,74 @@ The current proposal is a **contextual, many-sorted type system with typed const
 
 This is a design proposal, not a claim that Relatica has already achieved a complete or novel type theory. It borrows familiar techniques from many-sorted logic, typed lambda calculi, and algebraic specification. Its distinctiveness must be demonstrated through formal results and useful applications.
 
-## 2. Three layers: signature, context, model
+## 2. Signature, context, theory, and model
 
-Relatica should distinguish three things that are easy to conflate.
+These four layers have distinct jobs. In particular, a signature declares a vocabulary; it does not assert that any particular proposition is true.
 
 ### 2.1 Signature
 
-A signature declares the available types and operation symbols. Write:
+A many-sorted signature is provisionally:
 
-$$
-\Sigma = (\mathsf{Sorts},\mathsf{Symbols},\mathsf{Arities})
-$$
+\[
+\Sigma=(\mathsf{Sorts},\mathsf{Fun},\mathsf{Rel})
+\]
 
-A signature tells us, for example, that there is an entity sort, a relation constructor, and a transformation constructor. It does not by itself provide the actual entities or explain what they mean.
+where:
+- \(\mathsf{Sorts}\) is a collection of sort symbols.
+- \(\mathsf{Fun}\) is a collection of function symbols, each with a declared input profile and output sort.
+- \(\mathsf{Rel}\) is a collection of relation symbols, each with a declared participant profile.
+
+For example, a signature may declare sorts \(E\) and \(\mathsf{Bool}\), a constant \(a:E\), a function \(f:E\to E\), and a binary relation \(r:E\times E\).
+
+The signature specifies arity and typing, not the values of \(a\), the behavior of \(f\), or which pairs satisfy \(r\). It also does not, by itself, assert domain laws such as symmetry or transitivity. Such laws belong to a theory or are properties of a particular interpretation.
 
 ### 2.2 Context
 
-A context records the variables and their types that are currently in scope:
+A context records locally available variables and their types:
 
-$$
-\Gamma = x_1:A_1,\;x_2:A_2,\;\ldots,\;x_n:A_n
-$$
+\[
+\Gamma=x_1:A_1,\ldots,x_n:A_n.
+\]
 
-For example:
+For example, \(\Gamma=a:E,b:E\) allows expressions involving the two entity-typed variables. A context is relative to a signature; it does not create new global sort or operation declarations.
 
-$$
-\Gamma = a:E,\;b:E,\;r:R(E,E)
-$$
+### 2.3 Theory
 
-This says that a and b are entity-typed variables and r is a binary relation accepting two entities.
+A theory adds axioms or sentences stated in the language of a signature:
 
-### 2.3 Model
+\[
+\mathcal T=(\Sigma,\mathsf{Ax})
+\]
 
-A model interprets the declared types and symbols:
+where \(\mathsf{Ax}\) is a set of well-formed sentences over \(\Sigma\). For example, symmetry of a binary relation can be expressed as an axiom. This separates the vocabulary from additional laws imposed on its interpretations.
 
-$$
-\mathcal{M}\models\Sigma
-$$
+The exact logic, syntax of sentences, and treatment of partial or higher-order constructions remain open design decisions.
 
-Informally, a model supplies domains for the sorts and interpretations for the operations while respecting the signature. Multiple models may satisfy the same signature.
+### 2.4 Model
 
-**Key distinction:** a signature declares what can be expressed; a context tracks what is available in an expression; a model gives the symbols an interpretation.
+A model for a signature \(\Sigma\) assigns:
+- a nonempty carrier domain \(D_A\) to each sort \(A\), under the current classical many-sorted convention;
+- an interpretation of each function symbol as a function of its declared profile;
+- an interpretation of each relation symbol as a relation on the appropriate product of domains.
+
+Write \(\mathcal M\models\Sigma\) when these assignments respect the signature's typing requirements. For a theory, \(\mathcal M\models\mathcal T\) additionally means every axiom in \(\mathsf{Ax}\) is true in \(\mathcal M\).
+
+Thus:
+
+\[
+\text{signature: vocabulary and profiles}
+\]
+\[
+\text{theory: vocabulary plus axioms}
+\]
+\[
+\text{model: domains and interpretations}
+\]
+\[
+\text{context: local variables in scope}
+\]
+
+A single signature can have many non-isomorphic models. A theory can have no models if its axioms are inconsistent. A model can interpret the same signature differently from another model without changing the declared vocabulary.
 
 ## 3. Core sorts
 
@@ -490,3 +517,66 @@ The schema and the event are distinct typed notions. The schema may be represent
 Two configurations with the same entity collection need not be identical. Relations, properties, constraints, transformation schemas, observations, and incidence structure can differ.
 
 Relatica should eventually distinguish literal identity, structural isomorphism, and equivalence relative to a declared observational purpose. These are separate relations and require separate definitions.
+
+
+## 11. Identity, isomorphism, and observational equivalence
+
+Relatica must not use the word *same* without specifying the relevant notion.
+
+### 11.1 Object identity
+
+Within a model, each carrier element is an individual object. Equality \(a=b\) in a sort means that the two terms denote the very same element of that carrier. Equality is interpreted as actual identity, not merely similarity of properties.
+
+For configurations and other structured objects, literal identity likewise means one and the same object, not merely two objects with matching descriptions.
+
+Identity is sort-respecting. Expressions of unrelated sorts cannot be equated without an explicit representation or coercion construction. A cross-level representation relation does not, by itself, make the represented object identical to its representation.
+
+### 11.2 Structural isomorphism
+
+Two structures may be distinct yet structurally isomorphic. For structures \(\mathcal A\) and \(\mathcal B\) over the same signature, an isomorphism is a family of bijections between corresponding sort domains that preserves and reflects all interpreted function and relation symbols.
+
+For configurations, this means a type-preserving bijection of their components that preserves the structure explicitly included in the chosen configuration signature: incidence, relations, properties, constraints, and any other declared structure.
+
+Write:
+
+\[
+\mathcal A\cong_\Sigma\mathcal B.
+\]
+
+The subscript matters: isomorphism is relative to the vocabulary whose structure must be preserved. Omitting observations from that vocabulary, for example, may permit an isomorphism that would fail under a richer signature.
+
+### 11.3 Observational equivalence
+
+Two structures may be indistinguishable to a restricted observer even when they are not isomorphic.
+
+Let \(\mathcal O\) be a declared observation language or observation profile. Define:
+
+\[
+\mathcal A\equiv_{\mathcal O}\mathcal B
+\]
+
+when the structures agree on every observation expressible in \(\mathcal O\), under a specified comparison of observation results.
+
+The observation profile must state what can be measured, which parameters and contexts are fixed, and whether equality means exact equality, equality within tolerance, or agreement under another metric. Without those choices, observational equivalence is underspecified.
+
+In general, observational equivalence need not imply isomorphism:
+
+\[
+\mathcal A\equiv_{\mathcal O}\mathcal B
+\centernot\Rightarrow
+\mathcal A\cong_\Sigma\mathcal B.
+\]
+
+### 11.4 Relationship between the notions
+
+- Literal identity is the strongest claim: one object is itself.
+- Isomorphism is a structure-preserving correspondence between possibly distinct objects.
+- Observational equivalence is relative to a restricted observation profile and may ignore structural differences.
+
+These are not interchangeable. In particular, a composition interface that declares two references identical makes a stronger claim than one that merely relates them or declares them observationally equivalent.
+
+### 11.5 Identity and the global composition validator
+
+The executable reference model currently treats explicit identity equations as generators of equivalence classes and checks them against declared distinctness constraints. This is a plan-level finite prototype, not yet a complete semantics for identity across arbitrary Relatica sorts or model levels.
+
+The formal distinction above gives that work a target: identity equations must denote actual identification; structural isomorphism must remain a separate comparison; observational equivalence must be indexed by an explicit observation profile.
