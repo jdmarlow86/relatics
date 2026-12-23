@@ -11,6 +11,59 @@ const documents = [
 const $ = s => document.querySelector(s);
 const nav = $("#document-nav"), home = $("#home-view"), reader = $("#reader-view"), searchResults = $("#search-results");
 let activeIndex = -1, cache = new Map(), searchTimer;
+
+function renderMarkdownWithMath(markdown) {
+  const codeBlocks = [];
+  const mathBlocks = [];
+  const inlineCode = [];
+
+  // Keep fenced code untouched while protecting mathematics from Markdown parsing.
+  markdown = markdown.replace(/(^|\n)(```[\s\S]*?```|~~~[\s\S]*?~~~)/g, (match) => {
+    const token = `RELATICA_CODE_BLOCK_${codeBlocks.length}_END`;
+    codeBlocks.push(match.trim());
+    return `\n${token}\n`;
+  });
+
+  // Protect inline code as well, so examples remain literal.
+  markdown = markdown.replace(/`[^`\n]*`/g, (match) => {
+    const token = `RELATICA_INLINE_CODE_${inlineCode.length}_END`;
+    inlineCode.push(match);
+    return token;
+  });
+
+  // Extract display math before Marked can interpret LaTeX underscores, asterisks, etc.
+  markdown = markdown.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollarMath, bracketMath) => {
+    const token = `<!--RELATICA_MATH_BLOCK_${mathBlocks.length}-->`;
+    mathBlocks.push(`<div class="math-block">\\[${dollarMath ?? bracketMath}\\]</div>`);
+    return `\n${token}\n`;
+  });
+
+  // Protect inline math using either \(...\) or $...$ delimiters.
+  const inlineMath = [];
+  markdown = markdown.replace(/\\\(([\s\S]+?)\\\)|(?<!\$)\$([^$\n]+)\$(?!\$)/g, (_, parenMath, dollarMath) => {
+    const token = `RELATICA_INLINE_MATH_${inlineMath.length}_END`;
+    inlineMath.push(`<span class="math-inline">\\(${parenMath ?? dollarMath}\\)</span>`);
+    return token;
+  });
+
+  let html = marked.parse(markdown, { gfm: true, breaks: false });
+
+  mathBlocks.forEach((value, i) => {
+    html = html.replace(`<!--RELATICA_MATH_BLOCK_${i}-->`, value);
+  });
+  inlineMath.forEach((value, i) => {
+    html = html.replace(`RELATICA_INLINE_MATH_${i}_END`, value);
+  });
+  inlineCode.forEach((value, i) => {
+    html = html.replace(`RELATICA_INLINE_CODE_${i}_END`, value);
+  });
+  codeBlocks.forEach((value, i) => {
+    html = html.replace(`<p>RELATICA_CODE_BLOCK_${i}_END</p>`, value);
+  });
+
+  return html;
+}
+
 function renderNavigation(){
  nav.innerHTML = documents.map((d,i)=>`<button class="doc-nav-link" data-doc="${i}"><span class="nav-number">${String(i+1).padStart(2,"0")}</span><span>${d.title}</span></button>`).join("");
  $("#doc-count").textContent = String(documents.length).padStart(2,"0");
@@ -24,7 +77,7 @@ async function loadDocument(i){
  $("#markdown-body").innerHTML='<div class="loading-state">Loading document<span>…</span></div>';$("#toc").innerHTML="";$("#previous-doc").disabled=i===0;$("#next-doc").disabled=i===documents.length-1;
  $("#previous-doc").onclick=()=>loadDocument(i-1);$("#next-doc").onclick=()=>loadDocument(i+1);$("#source-link").href=d.file;history.replaceState(null,"","#"+d.id);document.querySelector("[data-home]").classList.remove("active");
  try{let md=cache.get(d.id);if(!md){const response=await fetch(d.file);if(!response.ok)throw new Error("Could not load "+d.file);md=await response.text();cache.set(d.id,md);}
- $("#markdown-body").innerHTML=window.marked?marked.parse(md,{gfm:true,breaks:false}):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);MathJax.typesetPromise([$("#markdown-body")]).catch(()=>{});}
+ $("#markdown-body").innerHTML=window.marked?renderMarkdownWithMath(md):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);MathJax.typesetPromise([$("#markdown-body")]).catch(err=>console.error("MathJax rendering failed:",err));}
  }catch(err){$("#markdown-body").innerHTML='<div class="empty-search">The document could not be loaded. Open the <a href="'+d.file+'">Markdown source</a> in the repository.</div>';}
  $("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -36,6 +89,6 @@ function openSearch(query){
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.addEventListener("click",e=>{const d=e.target.closest("[data-doc]");if(d)loadDocument(Number(d.dataset.doc));if(e.target.closest("[data-home]"))showHome();});
 $("#start-reading").addEventListener("click",()=>loadDocument(0));$("#search").addEventListener("input",e=>{clearTimeout(searchTimer);const q=e.target.value;searchTimer=setTimeout(()=>openSearch(q),180);});
-document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search").focus();}if(e.key==="Escape"){$("#search").value="";openSearch("");$("#search").blur();}});
+document.addEventListener("keydown",e=>{if(e.key==="/"&& !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search").focus();}if(e.key==="Escape"){$("#search").value="";openSearch("");$("#search").blur();}});
 $("#mobile-menu").addEventListener("click",()=>{$("#sidebar").classList.toggle("open");$("#mobile-scrim").classList.toggle("show");});$("#mobile-scrim").addEventListener("click",()=>{$("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");});
 renderNavigation();const initial=location.hash.slice(1);const initialIndex=documents.findIndex(d=>d.id===initial);if(initialIndex>=0)loadDocument(initialIndex);else showHome();
