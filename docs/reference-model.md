@@ -102,3 +102,18 @@ The module `tests/test_identity_coherence.py` checks a type mismatch encountered
 ### Global identity-class conflict test
 
 The new plan-level experiment goes beyond pairwise type mismatch: all three members have the same type, and both pairwise identity equations are individually valid. The contradiction is introduced by the transitive identity class conflicting with a global distinctness requirement. This tests a separate dimension of coherence: global identity closure must respect separation constraints.
+
+
+### Converging identity paths and cross-interface conflicts
+
+The module `tests/test_converging_identity_paths.py` adds four members, with three independently declared identity equations converging on a hub:
+
+\[
+A::x\sim B::hub,\quad C::z\sim B::hub,\quad D::w\sim B::hub.
+\]
+
+Two distinctness requirements are declared by separate interfaces: \(A::x\not\sim C::z\) and \(C::z\not\sim D::w\). Each identity equation considered alone satisfies both separation requirements. The complete identity closure violates both.
+
+Identity equations and distinctness constraints now carry a `declared_by` provenance label. The validator includes the declaring interface in separation-conflict diagnostics. The tests also permute the order of identity equations to check that the conflict result is order-independent for this example.
+
+This remains a finite plan-level experiment. It does not yet establish general confluence, nor does it integrate identity plans into graph assembly.
