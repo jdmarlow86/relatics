@@ -103,6 +103,92 @@ class CompositionResult:
     diagnostics: tuple[Diagnostic, ...] = ()
 
 
+@dataclass(frozen=True)
+class IdentityMember:
+    """A globally addressable entity participating in a composition plan."""
+    ref: str
+    type_name: str = "Node"
+
+
+@dataclass(frozen=True)
+class IdentityEquation:
+    """An intended identity between two globally addressable entities."""
+    left: str
+    right: str
+
+
+@dataclass(frozen=True)
+class DistinctnessConstraint:
+    """A requirement that two entities remain distinct after identity closure."""
+    left: str
+    right: str
+
+
+@dataclass(frozen=True)
+class GlobalIdentityPlan:
+    """The complete identity declarations for a multi-configuration composition."""
+    members: tuple[IdentityMember, ...]
+    identifications: tuple[IdentityEquation, ...] = ()
+    distinctness: tuple[DistinctnessConstraint, ...] = ()
+
+
+def validate_global_identity_plan(plan: GlobalIdentityPlan) -> tuple[Diagnostic, ...]:
+    """Validate identity closure against global distinctness requirements.
+
+    Pairwise equations are checked for exact type agreement, then closed
+    transitively. A distinctness constraint is violated when its endpoints
+    land in the same equivalence class.
+    """
+    members = {member.ref: member for member in plan.members}
+    diagnostics = []
+    if len(members) != len(plan.members):
+        diagnostics.append(Diagnostic(
+            "duplicate_identity_member",
+            "Global identity member references must be unique."
+        ))
+
+    parent = {ref: ref for ref in members}
+
+    def find(ref):
+        while parent[ref] != ref:
+            parent[ref] = parent[parent[ref]]
+            ref = parent[ref]
+        return ref
+
+    for equation in plan.identifications:
+        left = members.get(equation.left)
+        right = members.get(equation.right)
+        if left is None or right is None:
+            diagnostics.append(Diagnostic(
+                "unresolved_global_identity",
+                f"Cannot identify {equation.left} with {equation.right}: reference not found."
+            ))
+            continue
+        if left.type_name != right.type_name:
+            diagnostics.append(Diagnostic(
+                "identity_type_mismatch",
+                f"Cannot identify {left.type_name} with {right.type_name}."
+            ))
+            continue
+        root_left, root_right = find(equation.left), find(equation.right)
+        parent[root_right] = root_left
+
+    for requirement in plan.distinctness:
+        if requirement.left not in members or requirement.right not in members:
+            diagnostics.append(Diagnostic(
+                "unresolved_global_distinctness",
+                f"Cannot enforce distinctness between {requirement.left} and {requirement.right}: reference not found."
+            ))
+            continue
+        if find(requirement.left) == find(requirement.right):
+            diagnostics.append(Diagnostic(
+                "global_identity_separation_conflict",
+                f"{requirement.left} and {requirement.right} are required to be distinct but belong to the same identity class."
+            ))
+
+    return tuple(diagnostics)
+
+
 def _node_map(config: GraphConfig) -> dict[str, Node]:
     return {node.id: node for node in config.nodes}
 
