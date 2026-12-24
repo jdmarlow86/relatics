@@ -3,7 +3,7 @@ import unittest
 
 from src.relatica_units import Quantity
 from src.relatica_static_types import (
-    Add, Apply, Attempt, Divide, Literal, MatchResult, Multiply, QuantityType, ResultLiteral,
+    Add, Apply, Attempt, Divide, FailureKind, FunctionRule, Literal, MatchResult, Multiply, OperatorRule, QuantityKind, QuantitySignature, QuantityType, ResultLiteral,
     ResultType, StaticTypeError,
     Variable, infer_type, pendulum_signature,
 )
@@ -244,6 +244,60 @@ class ResultMatchingTests(unittest.TestCase):
         )
         with self.assertRaises(StaticTypeError):
             infer_type(unknown, self.context, self.signature)
+
+
+class SignatureFailureDeclarationTests(unittest.TestCase):
+    def setUp(self):
+        self.signature = pendulum_signature()
+        self.context = {
+            "theta": QuantityType((0, 0, 0), "Angle"),
+            "time": QuantityType((0, 0, 1), "Time"),
+        }
+
+    def test_division_result_failures_come_from_operator_signature(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        inferred = infer_type(expr, self.context, self.signature)
+        self.assertEqual(
+            set(inferred.errors), {"DivisionByZero", "NonFiniteResult"}
+        )
+
+    def test_function_result_failures_come_from_function_signature(self):
+        expr = Attempt(Apply("sin", Variable("theta")))
+        inferred = infer_type(expr, self.context, self.signature)
+        self.assertEqual(set(inferred.errors), {"NonFiniteResult"})
+
+    def test_custom_function_can_declare_domain_failure(self):
+        kinds = dict(self.signature.kinds)
+        failures = dict(self.signature.failure_kinds or {})
+        failures["OutsideDomain"] = FailureKind("OutsideDomain", "Input is outside function domain.")
+        functions = self.signature.function_rules + (
+            FunctionRule("custom", "Angle", "Ratio", ("OutsideDomain",)),
+        )
+        custom = QuantitySignature(kinds, self.signature.operator_rules, functions, failures)
+        expr = Attempt(Apply("custom", Variable("theta")))
+        self.assertEqual(infer_type(expr, self.context, custom).errors, ("OutsideDomain",))
+
+    def test_signature_rejects_undeclared_failure_reference(self):
+        broken = QuantitySignature(
+            dict(self.signature.kinds),
+            self.signature.operator_rules + (
+                OperatorRule("div", "Angle", "Time", "AngularVelocity", ("NotDeclared",)),
+            ),
+            self.signature.function_rules,
+            self.signature.failure_kinds,
+        )
+        with self.assertRaises(StaticTypeError):
+            broken.validate()
+
+    def test_failure_kinds_are_extensible_without_checker_changes(self):
+        failures = dict(self.signature.failure_kinds or {})
+        failures["ConvergenceFailure"] = FailureKind("ConvergenceFailure", "Numerical method did not converge.")
+        extended = QuantitySignature(
+            dict(self.signature.kinds), self.signature.operator_rules,
+            self.signature.function_rules, failures,
+        )
+        extended.validate()
+        self.assertIn("ConvergenceFailure", extended.failure_kinds)
 
 
 if __name__ == "__main__":
