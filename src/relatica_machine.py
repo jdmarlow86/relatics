@@ -120,6 +120,110 @@ def _replace(state: MachineRunning, control: Control,
     )
 
 
+def _frame_input_type(frame: Frame, context: dict[str, QuantityType],
+                      signature: QuantitySignature) -> QuantityType | ResultType:
+    if isinstance(frame, BinaryLeftFrame):
+        return infer_type(frame.operator.left, context, signature)
+    if isinstance(frame, BinaryRightFrame):
+        return infer_type(frame.operator.right, context, signature)
+    if isinstance(frame, FunctionArgumentFrame):
+        return infer_type(frame.expression.argument, context, signature)
+    if isinstance(frame, AttemptFrame):
+        return frame.result_type.value_type
+    if isinstance(frame, MatchResultFrame):
+        return infer_type(frame.expression.result, context, signature)
+    if isinstance(frame, RestoreContextFrame):
+        return frame.expected_type
+    raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
+
+
+def _frame_output_type(frame: Frame, context: dict[str, QuantityType],
+                       signature: QuantitySignature) -> QuantityType | ResultType:
+    if isinstance(frame, (BinaryLeftFrame, BinaryRightFrame)):
+        return infer_type(frame.operator, context, signature)
+    if isinstance(frame, FunctionArgumentFrame):
+        return infer_type(frame.expression, context, signature)
+    if isinstance(frame, AttemptFrame):
+        return frame.result_type
+    if isinstance(frame, MatchResultFrame):
+        return infer_type(frame.expression, context, signature)
+    if isinstance(frame, RestoreContextFrame):
+        return frame.expected_type
+    raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
+
+
+def validate_machine_state(state: MachineState) -> None:
+    """Check the executable approximation of the machine-typing judgment.
+
+    The check validates the current control against the top continuation's
+    input type and checks adjacent continuation input/output types. A declared
+    failure may unwind ordinary frames; an Attempt frame must admit its code.
+    """
+    if isinstance(state, (MachineDone, MachineFailed)):
+        return
+    state.signature.validate()
+    for name, typ in state.context.items():
+        if name not in state.environment:
+            raise InterpreterContractError(f"Missing runtime value for {name!r}.")
+        value = state.environment[name]
+        if not math.isfinite(value.si_value) or _runtime_type(value) != typ:
+            raise InterpreterContractError(f"Invalid runtime binding for {name!r}.")
+
+    control = state.control
+    if isinstance(control, FailureValue):
+        failures = state.signature.failure_kinds or {}
+        if control.code not in failures:
+            raise InterpreterContractError(f"Undeclared runtime failure {control.code!r}.")
+        if state.continuation and isinstance(state.continuation[-1], AttemptFrame):
+            if control.code not in state.continuation[-1].result_type.errors:
+                raise InterpreterContractError(
+                    f"Attempt does not admit failure {control.code!r}.")
+    else:
+        if isinstance(control, Expr):
+            control_type = infer_type(control, state.context, state.signature)
+        elif isinstance(control, Quantity):
+            control_type = _runtime_type(control)
+        elif isinstance(control, ResultValue):
+            if state.continuation:
+                expected = _frame_input_type(state.continuation[-1],
+                                             state.context, state.signature)
+            else:
+                expected = state.expected_type
+            if not isinstance(expected, ResultType):
+                raise InterpreterContractError("Result value occurs in a quantity-typed position.")
+            if control.is_success:
+                if control.value is None or _runtime_type(control.value) != expected.value_type:
+                    raise InterpreterContractError("Result payload violates its declared value type.")
+            elif control.error_code not in expected.errors:
+                raise InterpreterContractError("Result contains an undeclared failure.")
+            control_type = expected
+        else:
+            raise InterpreterContractError(f"Unknown machine control: {type(control).__name__}.")
+
+        expected = (_frame_input_type(state.continuation[-1], state.context, state.signature)
+                    if state.continuation else state.expected_type)
+        if control_type != expected:
+            raise InterpreterContractError(
+                f"Machine typing mismatch: control has {control_type}, continuation expects {expected}.")
+
+    for outer, inner in zip(state.continuation, state.continuation[1:]):
+        inner_output = _frame_output_type(inner, state.context, state.signature)
+        outer_input = _frame_input_type(outer, state.context, state.signature)
+        if inner_output != outer_input:
+            raise InterpreterContractError(
+                f"Continuation typing mismatch: inner frame produces {inner_output}, "
+                f"outer frame expects {outer_input}.")
+
+
+def machine_typing_judgment(state: MachineState) -> bool:
+    """Return whether the executable machine-typing judgment is satisfied."""
+    try:
+        validate_machine_state(state)
+    except (InterpreterContractError, TypeError, ValueError):
+        return False
+    return True
+
+
 def machine_step(state: MachineState) -> MachineState:
     """Perform exactly one abstract-machine transition.
 
@@ -129,6 +233,7 @@ def machine_step(state: MachineState) -> MachineState:
     """
     if isinstance(state, (MachineDone, MachineFailed)):
         return state
+    validate_machine_state(state)
 
     control = state.control
     stack = state.continuation
