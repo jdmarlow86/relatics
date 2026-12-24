@@ -298,7 +298,7 @@ A declared failure is not an ordinary quantity value. It propagates to the neare
 \frac{\delta_\Sigma(op,v_1,v_2)=\operatorname{Failure}(f,d)}
 {\operatorname{Attempt}(E[v_1\ op\ v_2])
 \rightarrow
-\operatorname{FailureResult}(f,d)}
+\operatorname{Failure}(f,d)}
 \quad(\textsc{E-Catch-Op})
 \]
 
@@ -535,8 +535,8 @@ These are implementation and specification tasks, not reasons to weaken the theo
 - [ ] Align every primitive rule's declared effects with its actual finite-runtime behavior.
 - [ ] Specify direct result-producing semantics in the interpreter, without exception-mediated capture.
 - [ ] Make the AST typing API distinguish quantity types from result types explicitly.
-- [ ] Prove progress for the closed, well-typed fragment.
+- [x] State and prove effect-aware progress for the closed, well-typed fragment; derive ordinary progress for the effect-free quantity subset.
 - [ ] Add executable conformance tests for each formal reduction rule.
 - [ ] Consider mechanizing the metatheory in Lean, Coq, or another proof assistant only after the definitions stabilize.
 
-**Current conclusion:** the closed quantity-value substitution lemma and conditional preservation theorem are established on paper for the stated fragment and assumptions. Progress is not yet proved, and the Python prototype is not yet certified as an implementation of this semantics.
+**Current conclusion:** the closed quantity-value substitution lemma, conditional preservation theorem, and effect-aware progress theorem are documented as paper proofs for the stated fragment and assumptions. Ordinary progress follows for the effect-free quantity subset. The Python prototype is not yet certified as an implementation of this semantics.
