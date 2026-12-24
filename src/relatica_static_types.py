@@ -65,6 +65,16 @@ class ResultType:
 class Attempt(Expr):
     expression: Expr
 
+
+@dataclass(frozen=True)
+class MatchResult(Expr):
+    """Exhaustively inspect a Result and select a typed recovery branch."""
+    result: Expr
+    success_name: str
+    success_branch: Expr
+    failure_branches: tuple[tuple[str, Expr], ...]
+    default_failure_branch: Expr | None = None
+
 @dataclass(frozen=True)
 class ResultLiteral(Expr):
     result_type: ResultType
@@ -131,6 +141,31 @@ def infer_type(expression: Expr, context: dict[str, QuantityType],
                signature: QuantitySignature) -> QuantityType:
     """Infer a type without evaluating numerical values."""
     signature.validate()
+    if isinstance(expression, MatchResult):
+        result_type = infer_type(expression.result, context, signature)
+        if not isinstance(result_type, ResultType):
+            raise StaticTypeError("MatchResult requires a Result-valued expression.")
+        if not expression.success_name:
+            raise StaticTypeError("MatchResult success binding must have a non-empty name.")
+        success_context = dict(context)
+        success_context[expression.success_name] = result_type.value_type
+        branch_types = [infer_type(expression.success_branch, success_context, signature)]
+        seen: set[str] = set()
+        for code, branch in expression.failure_branches:
+            if code in seen:
+                raise StaticTypeError(f"Duplicate failure handler for {code!r}.")
+            if code not in result_type.errors:
+                raise StaticTypeError(f"Handler provided for undeclared failure {code!r}.")
+            seen.add(code)
+            branch_types.append(infer_type(branch, context, signature))
+        missing = set(result_type.errors) - seen
+        if missing and expression.default_failure_branch is None:
+            raise StaticTypeError(f"Missing failure handlers: {sorted(missing)}.")
+        if expression.default_failure_branch is not None:
+            branch_types.append(infer_type(expression.default_failure_branch, context, signature))
+        if any(branch_type != branch_types[0] for branch_type in branch_types[1:]):
+            raise StaticTypeError("All MatchResult branches must have the same type.")
+        return branch_types[0]
     if isinstance(expression, ResultLiteral):
         if (expression.error_code is None) == (expression.value is None):
             raise StaticTypeError("ResultLiteral must contain exactly one of value or error_code.")
