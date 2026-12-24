@@ -65,6 +65,7 @@ _KIND_QUOTIENTS = {
     ("AngularVelocity", "Time"): "AngularAcceleration",
     ("Length", "Time"): "LinearVelocity",
     ("LinearVelocity", "Time"): "LinearAcceleration",
+    ("LinearAcceleration", "Length"): "AngularAcceleration",
 }
 
 
