@@ -52,6 +52,7 @@ class MatchResultFrame:
 @dataclass(frozen=True)
 class RestoreContextFrame:
     previous_context: dict[str, QuantityType]
+    previous_environment: RuntimeEnvironment
 
 
 Frame: TypeAlias = (BinaryLeftFrame | BinaryRightFrame | FunctionArgumentFrame |
@@ -192,7 +193,8 @@ def machine_step(state: MachineState) -> MachineState:
             captured = ResultValue(error_code=control.code, message=control.message)
             return _replace(state, captured, rest)
         if isinstance(frame, RestoreContextFrame):
-            return _replace(state, control, rest, context=frame.previous_context)
+            return _replace(state, control, rest, context=frame.previous_context,
+                            environment=frame.previous_environment)
         return _replace(state, control, rest)
 
     if isinstance(frame, BinaryLeftFrame):
@@ -237,7 +239,7 @@ def machine_step(state: MachineState) -> MachineState:
             branch_environment[expression.success_name] = control.value
             return _replace(
                 state, expression.success_branch,
-                rest + (RestoreContextFrame(dict(state.context)),),
+                rest + (RestoreContextFrame(dict(state.context), dict(state.environment)),),
                 context=branch_context, environment=branch_environment)
         for code, branch in expression.failure_branches:
             if code == control.error_code:
