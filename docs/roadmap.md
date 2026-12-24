@@ -16,3 +16,20 @@
 - [ ] Add simulation/conformance proofs or mechanized checks against the abstract semantics.
 
 **Status:** A separate direct outcome evaluator is implemented as a finite prototype. It is not yet a verified realization of the formal small-step semantics, and the legacy evaluator remains available.
+
+
+### Shared primitive semantics and evaluator convergence
+
+**Implementation:** `src/relatica_primitives.py`; parity tests in `tests/test_evaluator_parity.py`.
+
+- [x] Centralize binary arithmetic execution behind `PrimitiveOutcome`.
+- [x] Centralize registered function execution behind the same contract.
+- [x] Enforce signature-declared failure effects at the shared primitive boundary.
+- [x] Route the small-step evaluator through shared primitive execution.
+- [x] Route the recursive outcome evaluator through shared primitive execution.
+- [x] Add cross-evaluator parity tests for representative success, failure, and recovery cases.
+- [ ] Give both evaluator APIs the same public evaluation-result type.
+- [ ] Expand parity testing to generated/wide AST coverage and every primitive rule.
+- [ ] Prove or mechanize a simulation relation between recursive evaluation, small-step transitions, and the formal semantics.
+
+**Status:** Primitive semantics are shared. Evaluator control flow and public failure APIs remain distinct by design for now; full evaluator equivalence is not established.
