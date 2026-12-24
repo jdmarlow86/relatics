@@ -90,3 +90,29 @@ The existing \`step_checked\` mechanism checks preservation for successful reduc
 - No general exception hierarchy, effect system, or proof of totality is claimed.
 
 The next refinement should make failure sets part of the signature declarations, and introduce explicit result inspection/branching so programs can safely recover from a failure.
+
+
+## 8. Typed result matching and recovery
+
+The expression AST now includes:
+
+\[
+\operatorname{MatchResult}(r,x,e_s,\{c_i\mapsto e_i\},e_d?)
+\]
+
+It evaluates \(r\), then selects:
+- \(e_s\), with the successful quantity bound to \(x\), for Success;
+- the matching \(e_i\) for a declared failure code \(c_i\);
+- the optional default failure branch \(e_d\) when no explicit code branch matches.
+
+Static checking requires the scrutinee to have a Result type. Every declared failure must have an explicit handler unless a default branch is provided. Duplicate and undeclared handlers are rejected. All branches must infer to exactly the same type.
+
+The evaluator implements branch selection through small-step reduction and substitutes the successful quantity into the success branch. This is a finite prototype of pattern matching, not yet a complete formal language construct.
+
+### Current limitations
+
+- Failure codes are still inferred by a hard-coded analysis rather than declared by each operator/function signature.
+- Failure branches currently receive no structured diagnostic binding; they select by code only.
+- Substitution is implemented for the current AST constructors and must be revisited if binders or richer scopes are added.
+- The evaluator still uses host exceptions internally when capturing failures.
+- No formal preservation/progress proof has been established.
