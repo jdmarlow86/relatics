@@ -1,0 +1,179 @@
+"""Static typing for expressions over declared dimensional quantity kinds."""
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import TypeAlias
+
+Dimension: TypeAlias = tuple[int, int, int]
+
+class StaticTypeError(TypeError):
+    """An expression violates its declared static quantity types."""
+
+@dataclass(frozen=True)
+class QuantityKind:
+    name: str
+    dimension: Dimension
+
+@dataclass(frozen=True)
+class QuantityType:
+    dimension: Dimension
+    kind: str
+
+@dataclass(frozen=True)
+class OperatorRule:
+    operator: str
+    left_kind: str
+    right_kind: str
+    result_kind: str
+
+@dataclass(frozen=True)
+class FunctionRule:
+    name: str
+    input_kind: str
+    output_kind: str
+
+@dataclass(frozen=True)
+class QuantitySignature:
+    kinds: dict[str, QuantityKind]
+    operator_rules: tuple[OperatorRule, ...] = ()
+    function_rules: tuple[FunctionRule, ...] = ()
+
+    def validate(self) -> None:
+        for key, declaration in self.kinds.items():
+            if key != declaration.name:
+                raise StaticTypeError(f"Kind registry key {key!r} does not match declaration.")
+        for rule in self.operator_rules:
+            if rule.operator not in {"mul", "div"}:
+                raise StaticTypeError(f"Unsupported operator rule: {rule.operator}")
+            for kind in (rule.left_kind, rule.right_kind, rule.result_kind):
+                if kind not in self.kinds:
+                    raise StaticTypeError(f"Operator rule references undeclared kind {kind!r}.")
+        for rule in self.function_rules:
+            for kind in (rule.input_kind, rule.output_kind):
+                if kind not in self.kinds:
+                    raise StaticTypeError(f"Function rule references undeclared kind {kind!r}.")
+
+class Expr:
+    pass
+
+@dataclass(frozen=True)
+class Variable(Expr):
+    name: str
+
+@dataclass(frozen=True)
+class Add(Expr):
+    left: Expr
+    right: Expr
+
+@dataclass(frozen=True)
+class Subtract(Expr):
+    left: Expr
+    right: Expr
+
+@dataclass(frozen=True)
+class Multiply(Expr):
+    left: Expr
+    right: Expr
+
+@dataclass(frozen=True)
+class Divide(Expr):
+    left: Expr
+    right: Expr
+
+@dataclass(frozen=True)
+class Apply(Expr):
+    function: str
+    argument: Expr
+
+def _combine_dimensions(left: Dimension, right: Dimension, operator: str) -> Dimension:
+    if operator == "mul":
+        return tuple(a + b for a, b in zip(left, right))  # type: ignore[return-value]
+    return tuple(a - b for a, b in zip(left, right))  # type: ignore[return-value]
+
+def _kind(signature: QuantitySignature, name: str) -> QuantityKind:
+    try:
+        return signature.kinds[name]
+    except KeyError as exc:
+        raise StaticTypeError(f"Undeclared quantity kind {name!r}.") from exc
+
+def infer_type(expression: Expr, context: dict[str, QuantityType],
+               signature: QuantitySignature) -> QuantityType:
+    """Infer a type without evaluating numerical values."""
+    signature.validate()
+    if isinstance(expression, Variable):
+        if expression.name not in context:
+            raise StaticTypeError(f"Unbound variable {expression.name!r}.")
+        result = context[expression.name]
+        declared = _kind(signature, result.kind)
+        if result.dimension != declared.dimension:
+            raise StaticTypeError(
+                f"{expression.name!r} has dimension {result.dimension}, "
+                f"but {result.kind!r} declares {declared.dimension}."
+            )
+        return result
+    if isinstance(expression, (Add, Subtract)):
+        left = infer_type(expression.left, context, signature)
+        right = infer_type(expression.right, context, signature)
+        if left != right:
+            raise StaticTypeError(
+                f"{type(expression).__name__} requires identical quantity types; "
+                f"received {left} and {right}."
+            )
+        return left
+    if isinstance(expression, (Multiply, Divide)):
+        left = infer_type(expression.left, context, signature)
+        right = infer_type(expression.right, context, signature)
+        op = "mul" if isinstance(expression, Multiply) else "div"
+        matches = [r for r in signature.operator_rules
+                   if r.operator == op and r.left_kind == left.kind
+                   and r.right_kind == right.kind]
+        if len(matches) != 1:
+            raise StaticTypeError(f"No unique declared {op} rule for ({left.kind}, {right.kind}).")
+        result_kind = matches[0].result_kind
+        result_decl = _kind(signature, result_kind)
+        result_dim = _combine_dimensions(left.dimension, right.dimension, op)
+        if result_decl.dimension != result_dim:
+            raise StaticTypeError(
+                f"Rule result {result_kind!r} declares {result_decl.dimension}; "
+                f"operation derives {result_dim}."
+            )
+        return QuantityType(result_dim, result_kind)
+    if isinstance(expression, Apply):
+        argument = infer_type(expression.argument, context, signature)
+        matches = [r for r in signature.function_rules
+                   if r.name == expression.function and r.input_kind == argument.kind]
+        if len(matches) != 1:
+            raise StaticTypeError(
+                f"No unique declared function rule for {expression.function!r} "
+                f"with input kind {argument.kind!r}."
+            )
+        result_kind = matches[0].output_kind
+        result_decl = _kind(signature, result_kind)
+        return QuantityType(result_decl.dimension, result_kind)
+    raise StaticTypeError(f"Unsupported expression node: {type(expression).__name__}")
+
+def pendulum_signature() -> QuantitySignature:
+    kinds = {
+        "Mass": QuantityKind("Mass", (1, 0, 0)),
+        "Length": QuantityKind("Length", (0, 1, 0)),
+        "Time": QuantityKind("Time", (0, 0, 1)),
+        "Angle": QuantityKind("Angle", (0, 0, 0)),
+        "Ratio": QuantityKind("Ratio", (0, 0, 0)),
+        "LinearAcceleration": QuantityKind("LinearAcceleration", (0, 1, -2)),
+        "AngularAcceleration": QuantityKind("AngularAcceleration", (0, 0, -2)),
+        "AngularVelocity": QuantityKind("AngularVelocity", (0, 0, -1)),
+        "Force": QuantityKind("Force", (1, 1, -2)),
+        "Energy": QuantityKind("Energy", (1, 2, -2)),
+        "Torque": QuantityKind("Torque", (1, 2, -2)),
+    }
+    operators = (
+        OperatorRule("div", "Angle", "Time", "AngularVelocity"),
+        OperatorRule("div", "AngularVelocity", "Time", "AngularAcceleration"),
+        OperatorRule("div", "LinearAcceleration", "Length", "AngularAcceleration"),
+        OperatorRule("mul", "Mass", "LinearAcceleration", "Force"),
+        OperatorRule("mul", "Force", "Length", "Energy"),
+    )
+    functions = (FunctionRule("sin", "Angle", "Ratio"),
+                 FunctionRule("cos", "Angle", "Ratio"))
+    signature = QuantitySignature(kinds, operators, functions)
+    signature.validate()
+    return signature
