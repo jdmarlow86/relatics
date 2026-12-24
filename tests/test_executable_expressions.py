@@ -3,11 +3,12 @@ import unittest
 
 from src.relatica_units import Quantity
 from src.relatica_static_types import (
-    Add, Apply, Divide, Literal, Multiply, QuantityType, StaticTypeError,
+    Add, Apply, Attempt, Divide, Literal, Multiply, QuantityType, ResultLiteral,
+    ResultType, StaticTypeError,
     Variable, infer_type, pendulum_signature,
 )
 from src.relatica_interpreter import (
-    EvaluationError, evaluate, is_final_value, step, step_checked,
+    EvaluationError, ResultValue, evaluate, is_final_value, step, step_checked,
 )
 
 
@@ -119,6 +120,56 @@ class ExecutableExpressionTests(unittest.TestCase):
         with self.assertRaises(StaticTypeError):
             infer_type(Literal(1.0, QuantityType((1, 0, 0), "Angle")),
                        self.context, self.signature)
+
+
+class ExplicitPartialityTests(unittest.TestCase):
+    def setUp(self):
+        self.signature = pendulum_signature()
+        self.context = {
+            "theta": QuantityType((0, 0, 0), "Angle"),
+            "time": QuantityType((0, 0, 1), "Time"),
+        }
+        self.environment = {
+            "theta": Quantity.of(math.pi / 6, "rad"),
+            "time": Quantity.of(2, "s"),
+        }
+
+    def test_attempt_of_successful_division_returns_success_result(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        result = evaluate(expr, self.context, self.environment, self.signature)
+        self.assertTrue(result.is_success)
+        self.assertIsNone(result.error_code)
+        self.assertAlmostEqual(result.value.to("rad/s"), math.pi / 12)
+
+    def test_attempt_of_zero_division_returns_declared_failure(self):
+        env = dict(self.environment)
+        env["time"] = Quantity.of(0, "s")
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        result = evaluate(expr, self.context, env, self.signature)
+        self.assertFalse(result.is_success)
+        self.assertIsNone(result.value)
+        self.assertEqual(result.error_code, "DivisionByZero")
+
+    def test_attempt_has_result_type_with_inner_quantity_type(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        inferred = infer_type(expr, self.context, self.signature)
+        self.assertIsInstance(inferred, ResultType)
+        self.assertEqual(inferred.value_type, QuantityType((0, 0, -1), "AngularVelocity"))
+        self.assertIn("DivisionByZero", inferred.errors)
+
+    def test_result_literal_is_a_final_expression_value(self):
+        result_type = ResultType(QuantityType((0, 0, -1), "AngularVelocity"),
+                                 ("DivisionByZero",))
+        value = ResultLiteral(result_type, None, "DivisionByZero", "zero denominator")
+        self.assertTrue(is_final_value(value))
+        self.assertEqual(infer_type(value, {}, self.signature), result_type)
+
+    def test_attempt_does_not_hide_undeclared_failures(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        with self.assertRaises(StaticTypeError):
+            evaluate(expr, {"theta": QuantityType((0, 0, 0), "Angle")},
+                     {"theta": self.environment["theta"]}, self.signature)
+
 
 
 if __name__ == "__main__":
