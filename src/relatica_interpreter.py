@@ -11,12 +11,26 @@ from typing import Callable
 
 from src.relatica_units import Quantity, cos_angle, sin_angle
 from src.relatica_static_types import (
-    Add, Apply, Divide, Expr, Literal, Multiply, QuantitySignature,
-    QuantityType, StaticTypeError, Subtract, Variable, infer_type,
+    Add, Apply, Attempt, Divide, Expr, Literal, Multiply, QuantitySignature,
+    QuantityType, ResultLiteral, ResultType, StaticTypeError, Subtract, Variable, infer_type,
+    _possible_errors,
 )
 
 class EvaluationError(RuntimeError):
     """A well-typed expression cannot produce a runtime value in this environment."""
+    def __init__(self, message: str, code: str = "EvaluationError"):
+        super().__init__(message)
+        self.code = code
+
+@dataclass(frozen=True)
+class ResultValue:
+    value: Quantity | None = None
+    error_code: str | None = None
+    message: str | None = None
+
+    @property
+    def is_success(self) -> bool:
+        return self.error_code is None
 
 RuntimeEnvironment = dict[str, Quantity]
 RuntimeFunction = Callable[[Quantity], Quantity]
@@ -28,7 +42,7 @@ def default_functions() -> dict[str, RuntimeFunction]:
 
 def _as_literal(value: Quantity) -> Literal:
     if not math.isfinite(value.si_value):
-        raise EvaluationError("Evaluation produced a non-finite quantity.")
+        raise EvaluationError("Evaluation produced a non-finite quantity.", "NonFiniteResult")
     return Literal(value.si_value, QuantityType(value.dimension, value.kind))
 
 
@@ -54,6 +68,22 @@ def _check_environment(context: dict[str, QuantityType],
             )
 
 
+def _attempt_to_literal(expression: Attempt, context: dict[str, QuantityType],
+                        environment: RuntimeEnvironment, signature: QuantitySignature,
+                        functions: dict[str, RuntimeFunction]) -> ResultLiteral:
+    inner_type = infer_type(expression.expression, context, signature)
+    if not isinstance(inner_type, QuantityType):
+        raise EvaluationError("Attempt currently supports quantity expressions only.")
+    result_type = ResultType(inner_type, tuple(sorted(_possible_errors(expression.expression))))
+    try:
+        value = evaluate(expression.expression, context, environment, signature, functions)
+        assert isinstance(value, Quantity)
+        return ResultLiteral(result_type, value.si_value)
+    except EvaluationError as exc:
+        if exc.code not in result_type.errors:
+            raise EvaluationError(f"Undeclared failure escaped Attempt: {exc.code}") from exc
+        return ResultLiteral(result_type, None, exc.code, str(exc))
+
 def _apply_binary(expression: Expr) -> Literal:
     if not isinstance(expression, (Add, Subtract, Multiply, Divide)):
         raise EvaluationError("Expected a binary expression.")
@@ -69,8 +99,10 @@ def _apply_binary(expression: Expr) -> Literal:
             result = left * right
         else:
             result = left / right
+    except ZeroDivisionError as exc:
+        raise EvaluationError(str(exc), "DivisionByZero") from exc
     except (ArithmeticError, ValueError) as exc:
-        raise EvaluationError(str(exc)) from exc
+        raise EvaluationError(str(exc), "ArithmeticFailure") from exc
     return _as_literal(result)
 
 
@@ -84,7 +116,7 @@ def _apply_function(expression: Apply, functions: dict[str, RuntimeFunction]) ->
     try:
         result = function(_quantity(expression.argument))
     except (ArithmeticError, ValueError) as exc:
-        raise EvaluationError(str(exc)) from exc
+        raise EvaluationError(str(exc), "RuntimeFunctionFailure") from exc
     return _as_literal(result)
 
 
@@ -100,8 +132,10 @@ def step(expression: Expr, context: dict[str, QuantityType],
     _check_environment(context, environment)
     runtime_functions = default_functions() if functions is None else functions
 
-    if isinstance(expression, Literal):
+    if isinstance(expression, (Literal, ResultLiteral)):
         return None
+    if isinstance(expression, Attempt):
+        return _attempt_to_literal(expression, context, environment, signature, runtime_functions)
     if isinstance(expression, Variable):
         return _as_literal(environment[expression.name])
     if isinstance(expression, (Add, Subtract, Multiply, Divide)):
@@ -151,6 +185,15 @@ def evaluate(expression: Expr, context: dict[str, QuantityType],
     for _ in range(max_steps):
         following = step_checked(current, context, environment, signature, runtime_functions)
         if following is None:
+            if isinstance(current, ResultLiteral):
+                if not isinstance(expected, ResultType):
+                    raise EvaluationError("Unexpected Result value for a non-Result expression.")
+                if current.value is None:
+                    return ResultValue(None, current.error_code, current.message)
+                result = Quantity(current.value, expected.value_type.dimension, expected.value_type.kind)
+                if _runtime_type(result) != expected.value_type:
+                    raise EvaluationError("Successful Result value has an unexpected quantity type.")
+                return ResultValue(result)
             if not isinstance(current, Literal):
                 raise EvaluationError("Only literal expressions are final values.")
             result = _quantity(current)
@@ -162,4 +205,4 @@ def evaluate(expression: Expr, context: dict[str, QuantityType],
 
 
 def is_final_value(expression: Expr) -> bool:
-    return isinstance(expression, Literal)
+    return isinstance(expression, (Literal, ResultLiteral))
