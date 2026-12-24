@@ -64,12 +64,15 @@ class DimensionalConsistencyTests(unittest.TestCase):
         with self.assertRaises(KindError):
             _ = Quantity.of(0.2, "rad") + Quantity.of(0.2, "1")
 
-    def test_angular_and_linear_velocity_are_distinct_kinds(self):
-        angular = Quantity.of(1, "rad/s")
-        linear = Quantity.of(1, "m/s")
-        self.assertNotEqual(angular.kind, linear.kind)
+    def test_energy_and_torque_share_dimensions_but_not_semantic_kind(self):
+        energy = Quantity.of(1, "J")
+        torque = Quantity.of(1, "N*m")
+        self.assertEqual(energy.dimension, torque.dimension)
+        self.assertNotEqual(energy.kind, torque.kind)
         with self.assertRaises(KindError):
-            angular.to("m/s")
+            energy.to("N*m")
+        with self.assertRaises(KindError):
+            _ = energy + torque
 
     def test_kind_is_preserved_by_conversion(self):
         angle = Quantity.of(180, "deg")
