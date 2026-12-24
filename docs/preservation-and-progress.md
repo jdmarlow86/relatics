@@ -241,6 +241,21 @@ where \(v\) is a closed quantity value, then:
 
 These are all constructors in the fragment. \(\square\)
 
+
+
+### Lemma 2 — Effect stability under quantity-value substitution
+
+Under the hypotheses of Lemma 1:
+
+\[
+\operatorname{Eff}_\Sigma(e[v/x])=
+\operatorname{Eff}_\Sigma(e)
+\]
+
+**Proof.** By structural induction on \(e\). A variable contributes the empty effect set whether it is \(x\) or another variable; a literal contributes the empty set. Each operator and function combines the effects of its immediate subexpressions with a fixed effect set from the unchanged signature rule, so the induction hypotheses give equality. Attempt and MatchResult preserve the effect sets of their recursively occurring expressions; the success binder case either stops substitution or applies the induction hypothesis under the nested context. Since \(v\) is a quantity value, it introduces no computation effects. \(\square\)
+
+This lemma justifies the Attempt case of substitution: replacing a variable with a same-typed quantity value cannot change the Result failure set.
+
 ### Corollary 1 — Environment substitution
 
 An environment \(\rho\) is well-typed for \(\Gamma\), written \(\rho\models_\Sigma\Gamma\), when every \(x:Q\in\Gamma\) is mapped to a closed quantity value of type \(Q\).
