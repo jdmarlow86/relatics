@@ -74,7 +74,7 @@ def _attempt_to_literal(expression: Attempt, context: dict[str, QuantityType],
     inner_type = infer_type(expression.expression, context, signature)
     if not isinstance(inner_type, QuantityType):
         raise EvaluationError("Attempt currently supports quantity expressions only.")
-    result_type = ResultType(inner_type, tuple(sorted(_possible_errors(expression.expression))))
+    result_type = ResultType(inner_type, tuple(sorted(_possible_errors(expression.expression, context, signature))))
     try:
         value = evaluate(expression.expression, context, environment, signature, functions)
         assert isinstance(value, Quantity)
@@ -112,7 +112,7 @@ def _apply_function(expression: Apply, functions: dict[str, RuntimeFunction]) ->
     try:
         function = functions[expression.function]
     except KeyError as exc:
-        raise EvaluationError(f"No runtime implementation for {expression.function!r}.") from exc
+        raise EvaluationError(f"No runtime implementation for {expression.function!r}.", "MissingRuntimeImplementation") from exc
     try:
         result = function(_quantity(expression.argument))
     except (ArithmeticError, ValueError) as exc:
