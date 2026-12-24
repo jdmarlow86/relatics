@@ -50,3 +50,21 @@
 - [ ] Prove or mechanize a simulation theorem establishing observable equivalence.
 
 **Status:** Shared public result contract and selected finite parity tests are implemented. General equivalence remains unproved.
+
+
+### Cross-semantics simulation and adequacy
+
+**Specification:** `docs/simulation-theorem.md`; trace checks in `tests/test_evaluator_parity.py`.
+
+- [x] Define observable outcomes and distinguish declared failures from host contract defects.
+- [x] Define an outcome-indexed relation between residual small-step configurations and recursive results.
+- [x] State the local transition-invariance obligation.
+- [x] State the closed-value substitution lemma needed by MatchResult.
+- [x] Write conditional trace-invariance and terminating-execution adequacy proof sketches.
+- [x] Add finite trace-level comparison and per-transition inferred-type checks.
+- [ ] Normalize success and failure as explicit executable terminal transitions.
+- [ ] Expand Attempt into explicit machine states.
+- [ ] Complete a rule-by-rule proof, including determinism, progress, and preservation.
+- [ ] Mechanize the simulation and adequacy theorems.
+
+**Status:** Formal relation and conditional paper proof sketches are documented; selected trace tests pass (102 tests). General or machine-checked equivalence is not established.
