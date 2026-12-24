@@ -1,0 +1,105 @@
+"""Executable checks for the formal continuation typing contracts."""
+import math
+import unittest
+
+from src.relatica_units import Quantity
+from src.relatica_static_types import (
+    Add, Apply, Attempt, Divide, Literal, MatchResult, QuantityType,
+    ResultType, Variable, infer_type, pendulum_signature,
+)
+from src.relatica_machine import (
+    AttemptFrame, BinaryLeftFrame, BinaryRightFrame, FunctionArgumentFrame,
+    MatchResultFrame, RestoreContextFrame, _frame_input_type,
+    _frame_output_type, machine_start, machine_step,
+)
+from src.relatica_outcomes import InterpreterContractError
+
+
+class ContinuationRuleTests(unittest.TestCase):
+    def setUp(self):
+        self.signature = pendulum_signature()
+        self.context = {
+            "theta": QuantityType((0, 0, 0), "Angle"),
+            "time": QuantityType((0, 0, 1), "Time"),
+        }
+        self.environment = {
+            "theta": Quantity.of(math.pi / 6, "rad"),
+            "time": Quantity.of(2, "s"),
+        }
+        self.angle = self.context["theta"]
+        self.omega = QuantityType((0, 0, -1), "AngularVelocity")
+
+    def test_binary_left_frame_rule(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        frame = BinaryLeftFrame(expr, expr.right)
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature), self.angle)
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature), self.omega)
+
+    def test_binary_right_frame_rule(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        frame = BinaryRightFrame(expr, Quantity.of(math.pi / 6, "rad"))
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature),
+                         self.context["time"])
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature), self.omega)
+
+    def test_function_argument_frame_rule(self):
+        expr = Apply("sin", Variable("theta"))
+        frame = FunctionArgumentFrame(expr)
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature), self.angle)
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature),
+                         QuantityType((0, 0, 0), "Ratio"))
+
+    def test_attempt_frame_rule_includes_exact_declared_effect_set(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        result_type = infer_type(expr, self.context, self.signature)
+        self.assertIsInstance(result_type, ResultType)
+        frame = AttemptFrame(result_type)
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature),
+                         result_type.value_type)
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature),
+                         result_type)
+        self.assertEqual(set(result_type.errors), {"DivisionByZero"})
+
+    def test_match_result_frame_rule(self):
+        attempted = Attempt(Divide(Variable("theta"), Variable("time")))
+        expr = MatchResult(
+            attempted, "omega", Variable("omega"),
+            (("DivisionByZero", Literal(-1.0, self.omega)),))
+        frame = MatchResultFrame(expr)
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature),
+                         infer_type(attempted, self.context, self.signature))
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature), self.omega)
+
+    def test_restore_context_frame_is_type_preserving(self):
+        frame = RestoreContextFrame(dict(self.context), dict(self.environment), self.omega)
+        self.assertEqual(_frame_input_type(frame, self.context, self.signature), self.omega)
+        self.assertEqual(_frame_output_type(frame, self.context, self.signature), self.omega)
+
+    def test_continuation_composition_matches_adjacent_frame_contracts(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        state = machine_start(expr, self.context, self.environment, self.signature)
+        state = machine_step(state)
+        # The top BinaryLeft frame accepts Angle and produces AngularVelocity.
+        top = state.continuation[-1]
+        self.assertEqual(_frame_input_type(top, state.context, self.signature), self.angle)
+        self.assertEqual(_frame_output_type(top, state.context, self.signature),
+                         state.expected_type)
+
+    def test_incompatible_frame_composition_is_rejected_by_machine_judgment(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        state = machine_start(expr, self.context, self.environment, self.signature)
+        state = machine_step(state)
+        wrong_frame = RestoreContextFrame(dict(self.context), dict(self.environment),
+                                          QuantityType((0, 0, 1), "Time"))
+        malformed = type(state)(
+            control=state.control, context=state.context,
+            environment=state.environment, signature=state.signature,
+            functions=state.functions,
+            continuation=(wrong_frame,), expected_type=state.expected_type)
+        with self.assertRaises(InterpreterContractError):
+            from src.relatica_machine import validate_machine_state
+            validate_machine_state(malformed)
+
+
+if __name__ == "__main__":
+    unittest.main()
