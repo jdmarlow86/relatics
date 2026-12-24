@@ -44,3 +44,19 @@ Cross-evaluator parity tests are in `tests/test_evaluator_parity.py`. They compa
 This is shared primitive semantics, not yet a single unified evaluator API. The small-step evaluator still exposes exceptions at its public failure boundary, whereas the recursive evaluator exposes `Outcome`. A future compatibility-breaking milestone may make both expose one common evaluation result type.
 
 The parity suite covers selected representative expressions, not all ASTs. The recursive evaluator also remains big-step, and no formal simulation theorem has yet been proved between either implementation and the abstract small-step semantics.
+
+
+## 12. Shared public evaluation result
+
+Both public evaluator entry points now return the same `EvaluationResult[T]` type from `src/relatica_evaluation_result.py`:
+
+- `src.relatica_interpreter.evaluate_result` — small-step strategy.
+- `src.relatica_outcomes.evaluate_result` — recursive strategy.
+
+The older recursive name `evaluate_outcome` remains as a compatibility alias. The original small-step `evaluate` remains available for existing callers and tests, but new clients should use `evaluate_result`.
+
+The outer evaluation result is distinct from the language-level `ResultValue` created by `Attempt`. A declared failure is an outer `EvaluationResult.failure`; a failure deliberately captured by `Attempt` is an outer success whose value is a failed `ResultValue`.
+
+The small-step adapter maps only errors whose codes are declared in the signature's failure kinds into `EvaluationResult.failure`. Static errors and runtime contract defects remain exceptions.
+
+See `docs/evaluator-architecture.md` for the public contract, observable-equivalence definition, test evidence, and remaining proof obligations.
