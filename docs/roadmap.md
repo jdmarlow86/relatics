@@ -321,12 +321,12 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [x] State a closed quantity-value substitution lemma and give a structural-induction proof.
 - [x] State preservation with explicit primitive-soundness and finite-value assumptions, and give a case analysis.
 - [x] Separate abstract primitive outcome semantics from Python exception handling.
-- [ ] Complete the progress proof for closed, well-typed expressions.
+- [x] Prove effect-aware progress for closed, well-typed expressions and derive ordinary progress for the effect-free quantity subset.
 - [ ] Align every primitive operation's declared effects with implementation behavior.
 - [ ] Implement direct result-producing semantics and test conformance with the formal rules.
 - [ ] Mechanize the proof after the definitions stabilize.
 
-**Status:** Substitution lemma and conditional preservation theorem are documented for a restricted fragment. Progress and implementation conformance remain open; no proof assistant verification has been performed.
+**Status:** Substitution, conditional preservation, and effect-aware progress are documented as paper proofs for a restricted fragment. Implementation conformance remains open; no proof assistant verification has been performed.
 
 
 ### Effect-aware progress — proof draft
