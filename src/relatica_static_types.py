@@ -173,7 +173,7 @@ def _possible_errors(expression: Expr, context: dict[str, QuantityType],
 
 def infer_type(expression: Expr, context: dict[str, QuantityType],
                signature: QuantitySignature) -> QuantityType:
-    """Infer a type without evaluating numerical values."""
+    """Infer a quantity or Result type without evaluating numerical values."""
     signature.validate()
     if isinstance(expression, MatchResult):
         result_type = infer_type(expression.result, context, signature)
@@ -296,8 +296,8 @@ def pendulum_signature() -> QuantitySignature:
         OperatorRule("mul", "Mass", "LinearAcceleration", "Force"),
         OperatorRule("mul", "Force", "Length", "Energy"),
     )
-    functions = (FunctionRule("sin", "Angle", "Ratio"),
-                 FunctionRule("cos", "Angle", "Ratio"))
+    functions = (FunctionRule("sin", "Angle", "Ratio", ("NonFiniteResult",)),
+                 FunctionRule("cos", "Angle", "Ratio", ("NonFiniteResult",)))
     failure_kinds = {
         "DivisionByZero": FailureKind("DivisionByZero", "A divisor is zero."),
         "NonFiniteResult": FailureKind("NonFiniteResult", "A finite numeric representation was exceeded."),
