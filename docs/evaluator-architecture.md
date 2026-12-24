@@ -15,11 +15,9 @@ with exactly one of:
 
 The invariant is:
 
-[
-(	ext{value}
-eqarnothing);oplus;(	ext{failure}
-eqarnothing)
-]
+$$
+(\text{value} \neq \varnothing) \oplus (\text{failure} \neq \varnothing)
+$$
 
 The public types live in `src/relatica_evaluation_result.py`.
 
@@ -41,9 +39,9 @@ The older small-step `evaluate` function remains available for compatibility wit
 
 For an expression (e), static context (Gamma), runtime environment (ho), and signature (Sigma), define the observable result projection:
 
-[
-operatorname{Obs}(E(e,Gamma,ho,Sigma))
-]
+$$
+\operatorname{Obs}(E(e,\Gamma,\rho,\Sigma))
+$$
 
 It preserves:
 - success versus declared failure;
@@ -53,11 +51,11 @@ It preserves:
 
 For the tested subset, the target property is:
 
-[
-operatorname{Obs}(E_{small}(e,Gamma,ho,Sigma))
+$$
+\operatorname{Obs}(E_{\text{small}}(e,\Gamma,\rho,\Sigma))
 =
-operatorname{Obs}(E_{recursive}(e,Gamma,ho,Sigma)).
-]
+\operatorname{Obs}(E_{\text{recursive}}(e,\Gamma,\rho,\Sigma)).
+$$
 
 Floating-point quantities are compared with a numerical tolerance, while dimensions and semantic quantity kinds are compared exactly.
 
