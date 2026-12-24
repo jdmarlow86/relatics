@@ -68,3 +68,23 @@
 - [ ] Mechanize the simulation and adequacy theorems.
 
 **Status:** Formal relation and conditional paper proof sketches are documented; selected trace tests pass (102 tests). General or machine-checked equivalence is not established.
+
+
+### Explicit abstract machine, terminal states, and progress
+
+**Implementation:** `src/relatica_machine.py`; tests in `tests/test_explicit_machine.py`; specification in `docs/explicit-machine.md`.
+
+- [x] Introduce explicit `MachineRunning`, `MachineDone`, and `MachineFailed` states.
+- [x] Add continuation frames for arithmetic, function application, Attempt, and MatchResult.
+- [x] Implement Attempt capture through an explicit continuation frame rather than recursively calling the legacy evaluator.
+- [x] Propagate declared failures through ordinary frames and capture at the nearest Attempt.
+- [x] Scope MatchResult success bindings and restore both context and environment.
+- [x] Enforce finite runtime quantities and shared primitive contracts.
+- [x] Add tests for explicit terminals, Attempt success/failure, MatchResult, scope, and deterministic stepping.
+- [x] State determinism and progress theorems under a well-formed machine-state invariant.
+- [ ] Encode and validate continuation-stack typing invariants.
+- [ ] Prove machine preservation and complete the rule-by-rule progress proof.
+- [ ] Re-establish simulation/adequacy for the explicit machine.
+- [ ] Mechanize the formal properties.
+
+**Status:** The finite executable machine and 110-test CI suite are implemented. Determinism and progress are documented as paper proofs under explicit well-formedness assumptions; general machine-checked proofs remain open.
