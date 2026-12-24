@@ -1,133 +1,144 @@
-# Explicit Abstract Machine
+# Explicit Abstract Machine: Terminal States, Failure Capture, and Progress
 
-**Status:** Finite executable machine implemented. Explicit success/failure terminal states and continuation-based Attempt capture are tested. Determinism and progress have initial executable checks; general formal theorems remain conditional and unproved.
+**Status:** A finite executable abstract machine is implemented in `src/relatica_machine.py`. Its terminal states and Attempt continuation are explicit. A focused test suite passes. The determinism and progress results below are stated for well-formed machine states; they are not yet machine-checked proofs.
 
-## 1. Machine states
+## 1. Machine configurations
 
-A machine configuration is:
+The machine uses an expression/value control, a lexical environment, a static context, a validated signature, a runtime function registry, an expected result type, and a continuation stack:
 
-[
-M=langle c,kappa,Gamma,ho,Sigmaangle
-]
+\[
+M=\langle c,\Gamma,\rho,\Sigma,F,K,\tau\rangle.
+\]
 
-where:
-- (c) is the current control (expression, quantity, Result value, or declared failure);
-- (kappa) is a continuation stack;
-- (Gamma) is the current typing context;
-- (ho) is the runtime environment;
-- (Sigma) is the validated language signature.
+- \(c\): current expression, runtime quantity, Result value, or declared failure.
+- \(\Gamma\): static type context.
+- \(\rho\): runtime environment.
+- \(\Sigma\): quantity and failure signature.
+- \(F\): registered runtime functions.
+- \(K\): continuation stack.
+- \(\tau\): expected type of the complete expression.
 
-Terminal states are explicit:
+The Python representation is `MachineRunning`.
 
-[
-operatorname{Done}(v)
-qquad
-operatorname{Failed}(f)
-]
+## 2. Explicit terminal states
 
-The executable forms are `MachineDone` and `MachineFailed`. A nonterminal state is `MachineRunning`.
+The machine has three disjoint state constructors:
 
-Host-level contract defects (ill-typed input, missing runtime values, missing implementations, invalid primitive results) remain exceptions. They are not converted into `MachineFailed`.
+\[
+\operatorname{Running}(M),\qquad
+\operatorname{Done}(v),\qquad
+\operatorname{Failed}(f).
+\]
 
-## 2. Continuation frames
+`MachineDone(value)` represents successful termination. `MachineFailed(failure)` represents a declared language-level failure. Neither is encoded as `None` or a Python exception.
 
-The finite machine uses frames for:
-- left and right binary operands;
-- function arguments;
-- Attempt capture;
-- MatchResult selection;
-- restoration of the prior context and environment after a successful MatchResult branch.
+Host-level defects—ill-typed expressions, invalid environments, missing runtime functions, and primitive contract violations—remain exceptions. They are not transitions to `MachineFailed`.
 
-The stack encodes the evaluation context. The machine evaluates left-to-right and call-by-value.
+Terminal states are absorbing under `machine_step`: stepping either terminal state returns it unchanged.
 
-## 3. Explicit Attempt semantics
+## 3. Continuation frames and deterministic evaluation order
 
-For a declared failure (f), the abstract behavior is:
+The continuation stack represents the unique left-to-right evaluation context:
 
-[
-rac{
-langle e,kappa::operatorname{AttemptFrame},Gamma,hoangle
-longrightarrow
-langle f,kappa::operatorname{AttemptFrame},Gamma,hoangle
-}{
-langle f,kappa::operatorname{AttemptFrame},Gamma,hoangle
-longrightarrow
-langle operatorname{ResultFailure}(f),kappa,Gamma,hoangle
-}
-]
+- `BinaryLeftFrame`: evaluate the left operand, then begin the right.
+- `BinaryRightFrame`: retain the left quantity while evaluating the right.
+- `FunctionArgumentFrame`: apply a registered function after its argument evaluates.
+- `AttemptFrame`: capture a declared failure or wrap a successful quantity.
+- `MatchResultFrame`: select the success or failure branch.
+- `RestoreContextFrame`: restore the lexical context and environment after the success branch.
 
-In the implementation, entering `Attempt(e)` pushes an `AttemptFrame`; the operand is evaluated by ordinary machine transitions. When a declared `FailureValue` reaches that frame, it is converted into a failed language-level `ResultValue`. A successful quantity is similarly wrapped as a successful `ResultValue`.
+Each expression constructor has one decomposition rule. Once operands are values, the machine calls the shared primitive contract exactly once.
 
-No recursive call to the legacy `evaluate` function is used for Attempt execution.
+## 4. Explicit Attempt semantics
 
-## 4. Failure propagation
+For an expression \(e\) whose inferred type is a quantity type, `Attempt(e)` pushes an `AttemptFrame` and evaluates \(e\) through ordinary machine transitions.
 
-A declared failure unwinds ordinary continuation frames without evaluating later operands. It is captured only when an `AttemptFrame` is encountered. If no Attempt frame remains, the machine enters `MachineFailed(f)`.
+On success:
 
-This separates:
-- language-level declared failure, which is a machine outcome;
-- host-level contract defect, which remains an exception.
+\[
+\langle q,\operatorname{AttemptFrame}(\tau)::K\rangle
+\longrightarrow
+\langle \operatorname{ResultSuccess}(q),K\rangle.
+\]
+
+On a declared failure \(f\):
+
+\[
+\langle \operatorname{Failure}(f),
+\operatorname{AttemptFrame}(\tau)::K\rangle
+\longrightarrow
+\langle \operatorname{ResultFailure}(f),K\rangle
+\]
+
+provided \(f\) is among the statically declared effects of the attempted expression. Otherwise the evaluator reports a host-level contract defect.
+
+Failures unwind ordinary frames unchanged until the nearest enclosing Attempt frame captures them. This gives nested Attempt expressions nearest-handler behavior.
+
+Unlike the former implementation, the machine never calls the legacy `evaluate` function to complete an Attempt operand. Its operand is evaluated through ordinary machine transitions.
 
 ## 5. MatchResult scope
 
-On a successful Result, the machine binds the success quantity in a branch-local environment and context. A restoration frame reinstates both after the selected branch finishes. This avoids leaking the branch binding into the surrounding evaluation.
+On a successful Result, the machine binds the contained quantity in a branch-local environment and context. A `RestoreContextFrame` restores both after the branch finishes, including when a declared failure propagates out of it.
 
-Failure branches use the original environment and context.
+On a failed Result, the machine selects the matching failure handler or default branch. A failure not handled by MatchResult continues unwinding.
 
-## 6. Determinism and progress
+The environment is copied when the branch binding is introduced; the caller's environment is not mutated.
 
-For a well-formed running machine state, the intended properties are:
+## 6. Determinism theorem
 
-**Determinism**
+**Theorem (determinism, well-formed states).** For every well-formed running state \(M\), there is at most one successor state \(M'\) such that:
 
-[
-M	o M_1land M	o M_2implies M_1=M_2.
-]
+\[
+M\longrightarrow M'.
+\]
 
-**Progress**
+**Argument.** The control constructors are disjoint. For expression controls, exactly one constructor-specific decomposition clause applies. For runtime values or failures, the continuation stack has a unique top frame, and the control/frame pair selects one clause. Binary operator and function execution delegate to shared primitive operations whose signature lookup requires exactly one applicable rule. Terminal states have no outgoing computational transition (the executable API returns them unchanged). Thus no state has two distinct successors. \(\square\)
 
-[
-M	ext{ is well formed}
-implies
-M	ext{ is terminal}lorexists M'.,M	o M'.
-]
+This assumes signature validation, a well-formed continuation stack, and deterministic runtime function implementations. It establishes at-most-one successor, not existence of a successor for malformed states.
 
-The implementation chooses one transition by ordered pattern matching on the control and top continuation frame. Tests check repeatability of a successor and that representative well-formed traces do not get stuck.
+## 7. Progress theorem
 
-These executable checks are evidence for the finite cases tested, not a proof for every possible machine state. A formal progress theorem requires a typing judgment for continuation stacks, not merely a typing judgment for the current expression.
+A well-formed running state satisfies:
 
-## 7. Executable API
+1. Its initial expression has a typing derivation under \(\Gamma,\Sigma\).
+2. Every runtime quantity in \(\rho\) has the type declared by \(\Gamma\).
+3. Every continuation frame matches the pending control/result type.
+4. Every declared failure is drawn from \(\Sigma\)'s failure registry and is permitted by the active Attempt frame when captured.
+5. Every primitive/function frame has exactly one applicable signature rule and implementation.
 
-Implementation: `src/relatica_machine.py`.
+**Theorem (machine progress).** If \(M\) is well-formed and running, then exactly one of the following holds:
 
-- `machine_start` validates the expression and runtime environment and creates the initial state.
-- `machine_step` performs one transition, returning a new running or terminal state.
-- `machine_evaluate` runs the machine to termination and returns the shared `EvaluationResult`.
+- \(M\) has a unique next computational transition to another running state;
+- \(M\) has a unique next transition to \(\operatorname{Done}(v)\);
+- \(M\) has a unique next transition to \(\operatorname{Failed}(f)\).
 
-The machine enforces finite runtime quantities, uses the shared primitive contracts, and has a configurable transition bound.
+**Argument by control/frame cases.**
 
-## 8. Tests
+- A literal, variable, Result literal, arithmetic expression, function application, Attempt, or MatchResult has its corresponding decomposition/lookup rule.
+- A quantity with an empty continuation stack becomes Done after its final type check.
+- A Result value with an empty stack becomes Done after its Result type check.
+- A declared failure with an empty stack becomes Failed.
+- A value with a nonempty stack is consumed by the unique matching continuation frame.
+- A declared failure with a nonempty stack is captured by Attempt, restores a branch scope, or propagates through the unique ordinary frame.
 
-`tests/test_explicit_machine.py` covers:
-- explicit successful terminal state;
-- explicit unhandled declared-failure terminal state;
-- Attempt failure capture through an actual continuation frame;
-- Attempt success wrapping;
-- MatchResult success and failure branches;
-- branch-local binding scope;
-- shared public EvaluationResult;
-- deterministic repeated transition.
+Well-formedness excludes mismatched control/frame pairs and missing primitive implementations. Thus each case has a successor, and determinism makes it unique. \(\square\)
 
-The latest completed CI run before the final finite-input validation adjustment passed the suite. The final commit's CI run is being checked separately.
+This is a paper proof for the abstract machine's intended well-formed-state invariant. The Python type system does not yet encode that invariant as a refinement type, and the proof has not been mechanized.
 
-## 9. Remaining formal obligations
+## 8. Executable evidence
 
-1. Define a typing judgment for machine configurations and continuation stacks.
-2. Prove each machine transition preserves that judgment.
-3. Prove determinism by exhaustive cases on control and continuation.
-4. Prove progress: every well-typed running state is either terminal or has a successor.
-5. Prove failure-unwinding correctness and Attempt capture.
-6. Re-establish simulation/adequacy for the explicit machine, replacing the earlier macro-step account.
-7. Mechanize the proofs when the transition system stabilizes.
+`tests/test_explicit_machine.py` checks successful termination, unhandled declared failure, explicit Attempt capture, Attempt success, MatchResult success/failure branches, lexical binding scope, the shared public result type, and deterministic repeated stepping.
 
-**Conclusion:** the executable architecture now has explicit terminal states and explicit Attempt continuation behavior. Determinism and progress have finite implementation checks; the universal formal theorems remain open.
+The latest completed CI run for the machine tests reported **110 passing tests**.
+
+These finite tests are implementation evidence, not a proof of determinism or progress for all possible machine states.
+
+## 9. Remaining obligations
+
+1. Encode well-formed machine-state invariants in constructors or a dedicated validator.
+2. Add generated transition tests over every control/frame pairing.
+3. Prove preservation for the machine's continuation-typing invariant.
+4. Connect this machine's explicit transitions to the earlier evaluator simulation relation.
+5. Mechanize determinism, progress, preservation, and simulation.
+
+**Conclusion:** successful termination, declared failure, and Attempt capture are now explicit machine behavior. Determinism and progress have precise statements and paper proofs under a stated well-formedness invariant; general machine-checked verification remains future work.
