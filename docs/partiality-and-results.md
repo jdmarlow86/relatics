@@ -116,3 +116,54 @@ The evaluator implements branch selection through small-step reduction and subst
 - Substitution is implemented for the current AST constructors and must be revisited if binders or richer scopes are added.
 - The evaluator still uses host exceptions internally when capturing failures.
 - No formal preservation/progress proof has been established.
+
+
+## 9. Signature-declared failure effects
+
+Failure declarations now live in the quantity signature rather than being inferred from expression syntax alone.
+
+### Failure vocabulary
+
+A signature may declare extensible failure kinds:
+
+\[
+\mathcal F=\{f_1:\operatorname{FailureKind},\ldots,f_n:\operatorname{FailureKind}\}
+\]
+
+Each operator or function rule may declare a finite set of effects drawn from \(\mathcal F\).
+
+\[
+\operatorname{OperatorRule}(op,A,B,Q,F)
+\]
+
+\[
+\operatorname{FunctionRule}(f,A,Q,F)
+\]
+
+The failures field is an immutable tuple of names in the current Python prototype. Signature validation rejects references to undeclared failure kinds.
+
+### Result effect calculation
+
+For an expression \(e\), its possible failure set is collected compositionally from the rules used by its operators and functions, including subexpressions:
+
+\[
+\operatorname{Eff}_\Sigma(e)=
+\bigcup_{r\in\operatorname{rules}(e)}\operatorname{failures}(r)
+\]
+
+Then:
+
+\[
+\Gamma\vdash_\Sigma\operatorname{Attempt}(e):
+\operatorname{Result}(Q,\operatorname{Eff}_\Sigma(e))
+\]
+
+This replaces the former syntax-based hard-coded list for supported arithmetic and function expressions.
+
+The pendulum signature declares DivisionByZero and NonFiniteResult and attaches them to division rules. The sine and cosine rules declare NonFiniteResult. A custom function can introduce a new failure kind such as OutsideDomain without changing the checker.
+
+### Boundary
+
+A declared mathematical/domain failure is distinct from an implementation defect such as a missing runtime function. The latter is not automatically captured by Attempt; it remains an evaluator error unless a function contract explicitly classifies it as part of the function's declared failure behavior.
+
+The current implementation is a finite effect-signature prototype. It does not yet model polymorphic function signatures, effect subtyping, or a general effect inference system.
