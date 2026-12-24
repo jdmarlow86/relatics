@@ -70,3 +70,8 @@ Tests cover angle/ratio incompatibility, trigonometric argument checking, angula
 This is a finite runtime prototype. It is not yet integrated into Relatica's static typing judgments. The current kind algebra is intentionally incomplete; compound kinds are retained rather than automatically simplified. It also does not yet model affine units, uncertainty, vector/tensor quantities, or domain-specific kind hierarchies.
 
 A passing test suite demonstrates the behavior of these finite rules, not the completeness or universal suitability of the proposed semantic type system.
+
+
+## 7. Static typing integration
+
+The runtime quantity prototype is complemented by a finite static expression checker described in [Static Typing for Dimensional and Semantic Quantities](static-quantity-typing.md). It uses signature-declared kinds and explicit operator/function rules to infer expression types before numerical evaluation. Static integration remains a prototype and does not yet constitute a complete Relatica type system.
