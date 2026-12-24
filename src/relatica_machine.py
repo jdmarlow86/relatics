@@ -37,7 +37,7 @@ class BinaryRightFrame:
 
 @dataclass(frozen=True)
 class FunctionArgumentFrame:
-    name: str
+    expression: Apply
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,7 @@ class MatchResultFrame:
 class RestoreContextFrame:
     previous_context: dict[str, QuantityType]
     previous_environment: RuntimeEnvironment
+    expected_type: QuantityType
 
 
 Frame: TypeAlias = (BinaryLeftFrame | BinaryRightFrame | FunctionArgumentFrame |
@@ -155,7 +156,7 @@ def machine_step(state: MachineState) -> MachineState:
             stack + (BinaryLeftFrame(control, control.right),))
     if isinstance(control, Apply):
         return _replace(state, control.argument,
-                        stack + (FunctionArgumentFrame(control.function),))
+                        stack + (FunctionArgumentFrame(control),))
     if isinstance(control, Attempt):
         result_type = infer_type(control, state.context, state.signature)
         if not isinstance(result_type, ResultType):
@@ -218,7 +219,7 @@ def machine_step(state: MachineState) -> MachineState:
         if not isinstance(control, Quantity):
             raise InterpreterContractError("Function argument is not a Quantity.")
         try:
-            outcome = apply_function(frame.name, control, state.signature, state.functions)
+            outcome = apply_function(frame.expression.function, control, state.signature, state.functions)
         except PrimitiveContractError as exc:
             raise InterpreterContractError(str(exc)) from exc
         next_control = (outcome.value if outcome.is_success else
@@ -241,7 +242,8 @@ def machine_step(state: MachineState) -> MachineState:
             branch_environment[expression.success_name] = control.value
             return _replace(
                 state, expression.success_branch,
-                rest + (RestoreContextFrame(dict(state.context), dict(state.environment)),),
+                rest + (RestoreContextFrame(dict(state.context), dict(state.environment),
+                                           infer_type(expression.success_branch, branch_context, state.signature)),),
                 context=branch_context, environment=branch_environment)
         for code, branch in expression.failure_branches:
             if code == control.error_code:
@@ -250,7 +252,8 @@ def machine_step(state: MachineState) -> MachineState:
             return _replace(state, expression.default_failure_branch, rest)
         raise InterpreterContractError("No MatchResult handler for statically admitted failure.")
     if isinstance(frame, RestoreContextFrame):
-        return _replace(state, control, rest, context=frame.previous_context)
+        return _replace(state, control, rest, context=frame.previous_context,
+                        environment=frame.previous_environment)
 
     raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
 
