@@ -20,38 +20,56 @@ class QuantityType:
     kind: str
 
 @dataclass(frozen=True)
+class FailureKind:
+    name: str
+    description: str = ""
+
+@dataclass(frozen=True)
 class OperatorRule:
     operator: str
     left_kind: str
     right_kind: str
     result_kind: str
+    failures: tuple[str, ...] = ()
 
 @dataclass(frozen=True)
 class FunctionRule:
     name: str
     input_kind: str
     output_kind: str
+    failures: tuple[str, ...] = ()
 
 @dataclass(frozen=True)
 class QuantitySignature:
     kinds: dict[str, QuantityKind]
     operator_rules: tuple[OperatorRule, ...] = ()
     function_rules: tuple[FunctionRule, ...] = ()
+    failure_kinds: dict[str, FailureKind] | None = None
 
     def validate(self) -> None:
+        failures = self.failure_kinds or {}
+        for key, declaration in failures.items():
+            if key != declaration.name:
+                raise StaticTypeError(f"Failure registry key {key!r} does not match declaration.")
         for key, declaration in self.kinds.items():
             if key != declaration.name:
                 raise StaticTypeError(f"Kind registry key {key!r} does not match declaration.")
         for rule in self.operator_rules:
-            if rule.operator not in {"mul", "div"}:
+            if rule.operator not in {"mul", "div", "add", "sub"}:
                 raise StaticTypeError(f"Unsupported operator rule: {rule.operator}")
             for kind in (rule.left_kind, rule.right_kind, rule.result_kind):
                 if kind not in self.kinds:
                     raise StaticTypeError(f"Operator rule references undeclared kind {kind!r}.")
+            for failure in rule.failures:
+                if failure not in failures:
+                    raise StaticTypeError(f"Operator rule references undeclared failure {failure!r}.")
         for rule in self.function_rules:
             for kind in (rule.input_kind, rule.output_kind):
                 if kind not in self.kinds:
                     raise StaticTypeError(f"Function rule references undeclared kind {kind!r}.")
+            for failure in rule.failures:
+                if failure not in failures:
+                    raise StaticTypeError(f"Function rule references undeclared failure {failure!r}.")
 
 class Expr:
     """Base class for the finite executable expression language."""
@@ -127,14 +145,30 @@ def _kind(signature: QuantitySignature, name: str) -> QuantityKind:
     except KeyError as exc:
         raise StaticTypeError(f"Undeclared quantity kind {name!r}.") from exc
 
-def _possible_errors(expression: Expr) -> set[str]:
+def _possible_errors(expression: Expr, context: dict[str, QuantityType],
+                    signature: QuantitySignature) -> set[str]:
     errors: set[str] = set()
-    if isinstance(expression, Divide): errors.add("DivisionByZero")
-    if isinstance(expression, Apply): errors.add("RuntimeFunctionFailure")
-    if isinstance(expression, (Add, Subtract, Multiply, Divide, Apply)): errors.add("NonFiniteResult")
     if isinstance(expression, (Add, Subtract, Multiply, Divide)):
-        errors.update(_possible_errors(expression.left)); errors.update(_possible_errors(expression.right))
-    elif isinstance(expression, Apply): errors.update(_possible_errors(expression.argument))
+        left = infer_type(expression.left, context, signature)
+        right = infer_type(expression.right, context, signature)
+        op = ("add" if isinstance(expression, Add) else
+              "sub" if isinstance(expression, Subtract) else
+              "mul" if isinstance(expression, Multiply) else "div")
+        errors.update(f for rule in signature.operator_rules
+                      if rule.operator == op and rule.left_kind == left.kind
+                      and rule.right_kind == right.kind for f in rule.failures)
+        errors.update(_possible_errors(expression.left, context, signature))
+        errors.update(_possible_errors(expression.right, context, signature))
+    elif isinstance(expression, Apply):
+        argument = infer_type(expression.argument, context, signature)
+        errors.update(f for rule in signature.function_rules
+                      if rule.name == expression.function
+                      and rule.input_kind == argument.kind for f in rule.failures)
+        errors.update(_possible_errors(expression.argument, context, signature))
+    elif isinstance(expression, Attempt):
+        errors.update(_possible_errors(expression.expression, context, signature))
+    elif isinstance(expression, MatchResult):
+        errors.update(_possible_errors(expression.result, context, signature))
     return errors
 
 def infer_type(expression: Expr, context: dict[str, QuantityType],
@@ -181,7 +215,7 @@ def infer_type(expression: Expr, context: dict[str, QuantityType],
         inner = infer_type(expression.expression, context, signature)
         if not isinstance(inner, QuantityType):
             raise StaticTypeError("Nested Result expressions are not yet supported.")
-        return ResultType(inner, tuple(sorted(_possible_errors(expression.expression))))
+        return ResultType(inner, tuple(sorted(_possible_errors(expression.expression, context, signature))))
     if isinstance(expression, Literal):
         if not isinstance(expression.value, (int, float)) or not math.isfinite(expression.value):
             raise StaticTypeError("Literal values must be finite real numbers.")
@@ -264,6 +298,13 @@ def pendulum_signature() -> QuantitySignature:
     )
     functions = (FunctionRule("sin", "Angle", "Ratio"),
                  FunctionRule("cos", "Angle", "Ratio"))
-    signature = QuantitySignature(kinds, operators, functions)
+    failure_kinds = {
+        "DivisionByZero": FailureKind("DivisionByZero", "A divisor is zero."),
+        "NonFiniteResult": FailureKind("NonFiniteResult", "A finite numeric representation was exceeded."),
+    }
+    operators = tuple(OperatorRule(r.operator, r.left_kind, r.right_kind, r.result_kind,
+                                   ("DivisionByZero", "NonFiniteResult") if r.operator == "div" else r.failures)
+                      for r in operators)
+    signature = QuantitySignature(kinds, operators, functions, failure_kinds)
     signature.validate()
     return signature
