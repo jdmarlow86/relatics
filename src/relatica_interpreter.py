@@ -16,22 +16,13 @@ from src.relatica_static_types import (
     _possible_errors,
 )
 from src.relatica_primitives import PrimitiveContractError, apply_binary, apply_function
+from src.relatica_evaluation_result import EvaluationResult, ResultValue
 
 class EvaluationError(RuntimeError):
     """A well-typed expression cannot produce a runtime value in this environment."""
     def __init__(self, message: str, code: str = "EvaluationError"):
         super().__init__(message)
         self.code = code
-
-@dataclass(frozen=True)
-class ResultValue:
-    value: Quantity | None = None
-    error_code: str | None = None
-    message: str | None = None
-
-    @property
-    def is_success(self) -> bool:
-        return self.error_code is None
 
 RuntimeEnvironment = dict[str, Quantity]
 RuntimeFunction = Callable[[Quantity], Quantity]
@@ -241,3 +232,23 @@ def evaluate(expression: Expr, context: dict[str, QuantityType],
 
 def is_final_value(expression: Expr) -> bool:
     return isinstance(expression, (Literal, ResultLiteral))
+
+
+def evaluate_result(expression: Expr, context: dict[str, QuantityType],
+                    environment: RuntimeEnvironment, signature: QuantitySignature,
+                    functions: dict[str, RuntimeFunction] | None = None,
+                    max_steps: int = 10000) -> EvaluationResult:
+    """Public small-step API returning the shared EvaluationResult contract.
+
+    Declared language failures become EvaluationResult.failure. Static typing,
+    environment defects, missing implementations, and contract violations
+    remain exceptions and are never mislabeled as declared failures.
+    """
+    try:
+        value = evaluate(expression, context, environment, signature, functions, max_steps)
+        return EvaluationResult.success(value)
+    except EvaluationError as exc:
+        declared = set((signature.failure_kinds or {}).keys())
+        if exc.code not in declared:
+            raise
+        return EvaluationResult.failed(exc.code, str(exc))
