@@ -15,6 +15,7 @@ from src.relatica_static_types import (
     QuantityType, ResultLiteral, ResultType, StaticTypeError, Subtract, Variable, infer_type,
     _possible_errors,
 )
+from src.relatica_primitives import PrimitiveContractError, apply_binary, apply_function
 
 class EvaluationError(RuntimeError):
     """A well-typed expression cannot produce a runtime value in this environment."""
@@ -84,42 +85,32 @@ def _attempt_to_literal(expression: Attempt, context: dict[str, QuantityType],
             raise EvaluationError(f"Undeclared failure escaped Attempt: {exc.code}") from exc
         return ResultLiteral(result_type, None, exc.code, str(exc))
 
-def _apply_binary(expression: Expr) -> Literal:
+def _apply_binary(expression: Expr, signature: QuantitySignature) -> Literal:
     if not isinstance(expression, (Add, Subtract, Multiply, Divide)):
         raise EvaluationError("Expected a binary expression.")
     if not isinstance(expression.left, Literal) or not isinstance(expression.right, Literal):
         raise EvaluationError("Binary operands have not both reduced to values.")
-    left, right = _quantity(expression.left), _quantity(expression.right)
     try:
-        if isinstance(expression, Add):
-            result = left + right
-        elif isinstance(expression, Subtract):
-            result = left - right
-        elif isinstance(expression, Multiply):
-            result = left * right
-        else:
-            result = left / right
-    except ZeroDivisionError as exc:
-        raise EvaluationError(str(exc), "DivisionByZero") from exc
-    except (ArithmeticError, ValueError) as exc:
-        raise EvaluationError(str(exc), "ArithmeticFailure") from exc
-    return _as_literal(result)
+        outcome = apply_binary(expression, _quantity(expression.left),
+                               _quantity(expression.right), signature)
+    except PrimitiveContractError as exc:
+        raise EvaluationError(str(exc), "PrimitiveContractViolation") from exc
+    if not outcome.is_success:
+        raise EvaluationError(outcome.failure.message, outcome.failure.code)
+    return _as_literal(outcome.value)
 
-
-def _apply_function(expression: Apply, functions: dict[str, RuntimeFunction]) -> Literal:
+def _apply_function(expression: Apply, signature: QuantitySignature,
+                    functions: dict[str, RuntimeFunction]) -> Literal:
     if not isinstance(expression.argument, Literal):
         raise EvaluationError("Function argument has not reduced to a value.")
     try:
-        function = functions[expression.function]
-    except KeyError as exc:
-        raise EvaluationError(f"No runtime implementation for {expression.function!r}.", "MissingRuntimeImplementation") from exc
-    try:
-        result = function(_quantity(expression.argument))
-    except (ArithmeticError, ValueError) as exc:
-        raise EvaluationError(str(exc), "RuntimeFunctionFailure") from exc
-    return _as_literal(result)
-
-
+        outcome = apply_function(expression.function, _quantity(expression.argument),
+                                 signature, functions)
+    except PrimitiveContractError as exc:
+        raise EvaluationError(str(exc), "PrimitiveContractViolation") from exc
+    if not outcome.is_success:
+        raise EvaluationError(outcome.failure.message, outcome.failure.code)
+    return _as_literal(outcome.value)
 
 def _substitute(expression: Expr, name: str, value: Expr) -> Expr:
     """Capture-avoiding substitution for this non-function expression subset."""
@@ -193,14 +184,14 @@ def step(expression: Expr, context: dict[str, QuantityType],
             if next_right is None:
                 raise EvaluationError("Internal reduction error: non-value right operand did not step.")
             return type(expression)(expression.left, next_right)
-        return _apply_binary(expression)
+        return _apply_binary(expression, signature)
     if isinstance(expression, Apply):
         if not isinstance(expression.argument, Literal):
             next_argument = step(expression.argument, context, environment, signature, runtime_functions)
             if next_argument is None:
                 raise EvaluationError("Internal reduction error: non-value function argument did not step.")
             return Apply(expression.function, next_argument)
-        return _apply_function(expression, runtime_functions)
+        return _apply_function(expression, signature, runtime_functions)
     raise EvaluationError(f"Unsupported expression node: {type(expression).__name__}")
 
 
