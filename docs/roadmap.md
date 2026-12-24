@@ -311,3 +311,19 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Prove preservation and conditional progress for the effect-annotated subset.
 
 **Status:** Signature-level failure vocabulary and rule annotations implemented for the current finite quantity subset; effect semantics remain preliminary.
+
+
+### Preservation and substitution — formal specification draft
+
+**Specification:** [Preservation and Progress](preservation-and-progress.md).
+
+- [x] Define the finite executable fragment and its type/effect judgments.
+- [x] State a closed quantity-value substitution lemma and give a structural-induction proof.
+- [x] State preservation with explicit primitive-soundness and finite-value assumptions, and give a case analysis.
+- [x] Separate abstract primitive outcome semantics from Python exception handling.
+- [ ] Complete the progress proof for closed, well-typed expressions.
+- [ ] Align every primitive operation's declared effects with implementation behavior.
+- [ ] Implement direct result-producing semantics and test conformance with the formal rules.
+- [ ] Mechanize the proof after the definitions stabilize.
+
+**Status:** Substitution lemma and conditional preservation theorem are documented for a restricted fragment. Progress and implementation conformance remain open; no proof assistant verification has been performed.
