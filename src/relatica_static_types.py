@@ -296,15 +296,28 @@ def pendulum_signature() -> QuantitySignature:
         OperatorRule("mul", "Mass", "LinearAcceleration", "Force"),
         OperatorRule("mul", "Force", "Length", "Energy"),
     )
+    # Finite machine arithmetic can overflow for every arithmetic operator.
+    operators = tuple(
+        OperatorRule(r.operator, r.left_kind, r.right_kind, r.result_kind,
+                     ("NonFiniteResult",))
+        if r.operator == "mul" else r
+        for r in operators
+    )
+    for kind_name in kinds:
+        operators += (
+            OperatorRule("add", kind_name, kind_name, kind_name, ("NonFiniteResult",)),
+            OperatorRule("sub", kind_name, kind_name, kind_name, ("NonFiniteResult",)),
+        )
     functions = (FunctionRule("sin", "Angle", "Ratio", ("NonFiniteResult",)),
                  FunctionRule("cos", "Angle", "Ratio", ("NonFiniteResult",)))
     failure_kinds = {
         "DivisionByZero": FailureKind("DivisionByZero", "A divisor is zero."),
         "NonFiniteResult": FailureKind("NonFiniteResult", "A finite numeric representation was exceeded."),
     }
-    operators = tuple(OperatorRule(r.operator, r.left_kind, r.right_kind, r.result_kind,
-                                   ("DivisionByZero", "NonFiniteResult") if r.operator == "div" else r.failures)
-                      for r in operators)
+    operators = tuple(OperatorRule(
+        r.operator, r.left_kind, r.right_kind, r.result_kind,
+        (("DivisionByZero", "NonFiniteResult") if r.operator == "div" else r.failures)
+    ) for r in operators)
     signature = QuantitySignature(kinds, operators, functions, failure_kinds)
     signature.validate()
     return signature
