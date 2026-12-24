@@ -207,3 +207,19 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Extend units, derived-unit parsing, affine conversions, and measurement uncertainty.
 
 **Status:** Finite runtime prototype added; static typing and general unit semantics remain open.
+
+
+## Semantic quantity kinds — finite prototype
+
+**Specification:** [Dimensional Analysis](dimensional-analysis.md), section 6 and following.
+
+- [x] Add semantic kind tags independently of physical dimensions.
+- [x] Require matching dimensions and kinds for addition, subtraction, and unit conversion.
+- [x] Distinguish angle from generic dimensionless ratio.
+- [x] Distinguish angular velocity from linear velocity.
+- [x] Require angle kind for sine/cosine and return ratio kind.
+- [x] Add a finite explicit kind-propagation table with compound-kind fallback.
+- [ ] Define general kind algebra and extension/compatibility rules.
+- [ ] Integrate semantic kinds into static Relatica typing judgments.
+
+**Status:** Finite runtime prototype implemented; general kind algebra and static integration remain open.
