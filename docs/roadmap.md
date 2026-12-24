@@ -294,3 +294,20 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Prove preservation and conditional progress for the Result-extended language.
 
 **Status:** Finite typed matching/recovery prototype implemented; formal metatheory and signature-declared effects remain open.
+
+
+### Signature-declared failure effects — finite prototype
+
+**Specification:** [Partiality and Results](partiality-and-results.md), section 9.
+
+- [x] Add an extensible failure-kind registry to the quantity signature.
+- [x] Allow operator and function rules to declare failure effects.
+- [x] Validate every effect reference against the signature registry.
+- [x] Derive Attempt result failure sets compositionally from expression rules.
+- [x] Test custom failure kinds and custom function declarations.
+- [ ] Define whether all primitive arithmetic operations declare finite-representation failures.
+- [ ] Add explicit effect declarations for every executable operator and built-in function.
+- [ ] Formalize effect propagation through nested Result and MatchResult expressions.
+- [ ] Prove preservation and conditional progress for the effect-annotated subset.
+
+**Status:** Signature-level failure vocabulary and rule annotations implemented for the current finite quantity subset; effect semantics remain preliminary.
