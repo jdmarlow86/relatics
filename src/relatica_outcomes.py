@@ -104,7 +104,7 @@ def evaluate_result(
                                            message=expression.message))
 
     if isinstance(expression, Attempt):
-        inner = evaluate_outcome(expression.expression, context, environment,
+        inner = evaluate_result(expression.expression, context, environment,
                                  signature, runtime_functions)
         result_type = expected
         if not isinstance(result_type, ResultType):
@@ -121,7 +121,7 @@ def evaluate_result(
                                            message=inner.failure.message))
 
     if isinstance(expression, MatchResult):
-        matched = evaluate_outcome(expression.result, context, environment,
+        matched = evaluate_result(expression.result, context, environment,
                                    signature, runtime_functions)
         if not matched.is_success:
             return matched
@@ -135,22 +135,22 @@ def evaluate_result(
             branch_context[expression.success_name] = _runtime_type(result.value)
             branch_environment = dict(environment)
             branch_environment[expression.success_name] = result.value
-            return evaluate_outcome(expression.success_branch, branch_context,
+            return evaluate_result(expression.success_branch, branch_context,
                                     branch_environment, signature, runtime_functions)
         for code, branch in expression.failure_branches:
             if code == result.error_code:
-                return evaluate_outcome(branch, context, environment,
+                return evaluate_result(branch, context, environment,
                                         signature, runtime_functions)
         if expression.default_failure_branch is not None:
-            return evaluate_outcome(expression.default_failure_branch, context,
+            return evaluate_result(expression.default_failure_branch, context,
                                     environment, signature, runtime_functions)
         raise InterpreterContractError("Statically exhaustive MatchResult had no selected handler.")
 
     if isinstance(expression, (Add, Subtract, Multiply, Divide)):
-        left = evaluate_outcome(expression.left, context, environment, signature, runtime_functions)
+        left = evaluate_result(expression.left, context, environment, signature, runtime_functions)
         if not left.is_success:
             return left
-        right = evaluate_outcome(expression.right, context, environment, signature, runtime_functions)
+        right = evaluate_result(expression.right, context, environment, signature, runtime_functions)
         if not right.is_success:
             return right
         if not isinstance(left.value, Quantity) or not isinstance(right.value, Quantity):
@@ -169,7 +169,7 @@ def evaluate_result(
         return Outcome.success(value)
 
     if isinstance(expression, Apply):
-        argument = evaluate_outcome(expression.argument, context, environment,
+        argument = evaluate_result(expression.argument, context, environment,
                                      signature, runtime_functions)
         if not argument.is_success:
             return argument
