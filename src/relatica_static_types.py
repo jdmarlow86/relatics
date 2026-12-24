@@ -1,6 +1,7 @@
 """Static typing for expressions over declared dimensional quantity kinds."""
 from __future__ import annotations
 from dataclasses import dataclass
+import math
 from typing import TypeAlias
 
 Dimension: TypeAlias = tuple[int, int, int]
@@ -53,7 +54,12 @@ class QuantitySignature:
                     raise StaticTypeError(f"Function rule references undeclared kind {kind!r}.")
 
 class Expr:
-    pass
+    """Base class for the finite executable expression language."""
+
+@dataclass(frozen=True)
+class Literal(Expr):
+    value: float
+    quantity_type: QuantityType
 
 @dataclass(frozen=True)
 class Variable(Expr):
@@ -99,6 +105,13 @@ def infer_type(expression: Expr, context: dict[str, QuantityType],
                signature: QuantitySignature) -> QuantityType:
     """Infer a type without evaluating numerical values."""
     signature.validate()
+    if isinstance(expression, Literal):
+        if not isinstance(expression.value, (int, float)) or not math.isfinite(expression.value):
+            raise StaticTypeError("Literal values must be finite real numbers.")
+        declared = _kind(signature, expression.quantity_type.kind)
+        if expression.quantity_type.dimension != declared.dimension:
+            raise StaticTypeError("Literal dimension does not match its declared kind.")
+        return expression.quantity_type
     if isinstance(expression, Variable):
         if expression.name not in context:
             raise StaticTypeError(f"Unbound variable {expression.name!r}.")
