@@ -78,3 +78,10 @@ The tests cover valid pendulum expressions, invalid combinations, missing declar
 ## 7. Scope and limitations
 
 This is a finite static checker for a small expression AST, not a parser or a complete Relatica type checker. It does not yet implement subtyping, coercions, polymorphic kinds, generic functions, higher-order expressions, symbolic unit scales, affine units, or proof-producing diagnostics. The finite test suite demonstrates tested prototype behavior, not soundness or completeness of the full Relatica type system.
+
+
+## 8. Executable evaluation
+
+The static AST is now shared with a finite evaluator described in [Executable Relatica Quantity Expressions](executable-expressions.md). The AST adds typed literals; evaluation uses a typed runtime environment and explicit function registry. Static inference is checked before execution, and each successful reduction is checked to preserve the inferred quantity type.
+
+This is an executable validation mechanism, not a proof of preservation. Progress is conditional on a complete typed environment, implementations for all invoked functions, and nonzero division denominators. Partial-operation semantics remain an open design point.
