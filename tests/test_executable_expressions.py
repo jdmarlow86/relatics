@@ -3,7 +3,7 @@ import unittest
 
 from src.relatica_units import Quantity
 from src.relatica_static_types import (
-    Add, Apply, Attempt, Divide, Literal, Multiply, QuantityType, ResultLiteral,
+    Add, Apply, Attempt, Divide, Literal, MatchResult, Multiply, QuantityType, ResultLiteral,
     ResultType, StaticTypeError,
     Variable, infer_type, pendulum_signature,
 )
@@ -170,6 +170,80 @@ class ExplicitPartialityTests(unittest.TestCase):
             evaluate(expr, {"theta": QuantityType((0, 0, 0), "Angle")},
                      {"theta": self.environment["theta"]}, self.signature)
 
+
+
+class ResultMatchingTests(unittest.TestCase):
+    def setUp(self):
+        self.signature = pendulum_signature()
+        self.context = {
+            "theta": QuantityType((0, 0, 0), "Angle"),
+            "time": QuantityType((0, 0, 1), "Time"),
+        }
+        self.environment = {
+            "theta": Quantity.of(math.pi / 6, "rad"),
+            "time": Quantity.of(2, "s"),
+        }
+        self.expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        self.angular_velocity = QuantityType((0, 0, -1), "AngularVelocity")
+
+    def handlers(self, success_branch=None):
+        return MatchResult(
+            self.expr, "computed",
+            success_branch or Variable("computed"),
+            (("DivisionByZero", Literal(-1.0, self.angular_velocity)),),
+            Literal(-2.0, self.angular_velocity),
+        )
+
+    def test_success_branch_receives_bound_quantity(self):
+        result = evaluate(self.handlers(), self.context, self.environment, self.signature)
+        self.assertAlmostEqual(result.to("rad/s"), math.pi / 12)
+
+    def test_declared_failure_selects_matching_handler(self):
+        env = dict(self.environment)
+        env["time"] = Quantity.of(0, "s")
+        result = evaluate(self.handlers(), self.context, env, self.signature)
+        self.assertAlmostEqual(result.si_value, -1.0)
+
+    def test_default_branch_handles_unlisted_declared_failures(self):
+        expr = MatchResult(
+            self.expr, "computed", Variable("computed"),
+            (("DivisionByZero", Literal(-1.0, self.angular_velocity)),),
+            Literal(-2.0, self.angular_velocity),
+        )
+        # NonFiniteResult is covered by the explicit default branch.
+        self.assertEqual(infer_type(expr, self.context, self.signature), self.angular_velocity)
+
+    def test_missing_failure_handler_is_rejected_statically(self):
+        expr = MatchResult(self.expr, "computed", Variable("computed"),
+                           (("DivisionByZero", Literal(-1.0, self.angular_velocity)),))
+        with self.assertRaises(StaticTypeError):
+            infer_type(expr, self.context, self.signature)
+
+    def test_mismatched_branch_types_are_rejected(self):
+        expr = MatchResult(
+            self.expr, "computed", Variable("computed"),
+            (("DivisionByZero", Literal(1.0, QuantityType((0, 0, 0), "Ratio"))),),
+            Literal(-2.0, self.angular_velocity),
+        )
+        with self.assertRaises(StaticTypeError):
+            infer_type(expr, self.context, self.signature)
+
+    def test_duplicate_and_undeclared_handlers_are_rejected(self):
+        duplicate = MatchResult(
+            self.expr, "computed", Variable("computed"),
+            (("DivisionByZero", Literal(-1.0, self.angular_velocity)),
+             ("DivisionByZero", Literal(-1.0, self.angular_velocity))),
+            Literal(-2.0, self.angular_velocity),
+        )
+        with self.assertRaises(StaticTypeError):
+            infer_type(duplicate, self.context, self.signature)
+        unknown = MatchResult(
+            self.expr, "computed", Variable("computed"),
+            (("UnknownFailure", Literal(-1.0, self.angular_velocity)),),
+            Literal(-2.0, self.angular_velocity),
+        )
+        with self.assertRaises(StaticTypeError):
+            infer_type(unknown, self.context, self.signature)
 
 
 if __name__ == "__main__":
