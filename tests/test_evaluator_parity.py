@@ -7,9 +7,11 @@ from src.relatica_static_types import (
     Add, Attempt, Divide, Literal, MatchResult, QuantityType, Variable,
     infer_type, pendulum_signature,
 )
-from src.relatica_interpreter import evaluate_result as evaluate_small_step
+from src.relatica_interpreter import (evaluate_result as evaluate_small_step, step, is_final_value, EvaluationError)
 from src.relatica_outcomes import evaluate_result as evaluate_recursive
 from src.relatica_evaluation_result import EvaluationResult, ResultValue
+from src.relatica_static_types import ResultLiteral
+
 
 
 class EvaluatorParityTests(unittest.TestCase):
@@ -120,6 +122,79 @@ class EvaluatorParityTests(unittest.TestCase):
         self.assertIsInstance(left, EvaluationResult)
         self.assertIsInstance(right, EvaluationResult)
         self.assertEqual(left, right)
+
+
+    def run_small_step_trace(self, expression, environment):
+        current = expression
+        trace = [current]
+        for _ in range(10000):
+            if is_final_value(current):
+                if isinstance(current, Literal):
+                    return EvaluationResult.success(Quantity(
+                        current.value, current.quantity_type.dimension,
+                        current.quantity_type.kind)), trace
+                if isinstance(current, ResultLiteral):
+                    if current.value is not None:
+                        value = Quantity(current.value,
+                                         current.result_type.value_type.dimension,
+                                         current.result_type.value_type.kind)
+                        return EvaluationResult.success(ResultValue(value=value)), trace
+                    return EvaluationResult.success(ResultValue(
+                        error_code=current.error_code, message=current.message)), trace
+            try:
+                following = step(current, self.context, environment, self.signature)
+            except EvaluationError as exc:
+                if exc.code not in (self.signature.failure_kinds or {}):
+                    raise
+                return EvaluationResult.failed(exc.code, str(exc)), trace
+            if following is None:
+                raise AssertionError("Non-final expression returned no transition.")
+            current = following
+            trace.append(current)
+        raise AssertionError("Small-step trace exceeded the test bound.")
+
+    def test_small_step_traces_agree_with_recursive_results(self):
+        env_ok = dict(self.environment)
+        env_zero = dict(self.environment)
+        env_zero["time"] = Quantity.of(0, "s")
+        angle = Add(Variable("theta"), Literal(
+            0.25, QuantityType((0, 0, 0), "Angle")))
+        expressions = [
+            angle,
+            Divide(angle, Variable("time")),
+            Attempt(Divide(angle, Variable("time"))),
+            MatchResult(
+                Attempt(Divide(angle, Variable("time"))), "omega",
+                Variable("omega"),
+                (("DivisionByZero", Literal(
+                    -1.0, QuantityType((0, 0, -1), "AngularVelocity"))),),
+                Literal(-2.0, QuantityType((0, 0, -1), "AngularVelocity"))),
+        ]
+        for expression in expressions:
+            for env in (env_ok, env_zero):
+                with self.subTest(expression=expression, environment=env):
+                    trace_result, trace = self.run_small_step_trace(expression, env)
+                    recursive = evaluate_recursive(
+                        expression, self.context, env, self.signature)
+                    self.assertEqual(trace_result.is_success, recursive.is_success)
+                    if trace_result.is_success:
+                        if isinstance(trace_result.value, ResultValue):
+                            self.assertIsInstance(recursive.value, ResultValue)
+                            self.assertEqual(trace_result.value.error_code,
+                                             recursive.value.error_code)
+                            if trace_result.value.is_success:
+                                self.assert_quantity_equal(
+                                    trace_result.value.value, recursive.value.value)
+                        else:
+                            self.assert_quantity_equal(trace_result.value,
+                                                       recursive.value)
+                    else:
+                        self.assertEqual(trace_result.failure, recursive.failure)
+                    # Each ordinary reduction preserves its inferred type.
+                    for before, after in zip(trace, trace[1:]):
+                        self.assertEqual(
+                            infer_type(before, self.context, self.signature),
+                            infer_type(after, self.context, self.signature))
 
 if __name__ == "__main__":
     unittest.main()
