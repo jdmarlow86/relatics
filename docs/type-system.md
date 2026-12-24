@@ -935,3 +935,14 @@ Here \(\Sigma\) declares extensible quantity kinds, their dimensions, and explic
 Addition and subtraction require identical dimension-and-kind pairs. Multiplication and division require a unique declared kind rule; the result dimension is independently derived by exponent arithmetic and checked against the declared result kind. Function application requires a declared input-kind/output-kind rule.
 
 This is a finite static checker, not yet the complete Relatica type system. It does not establish preservation, progress, or soundness. Those require a defined evaluation semantics and proofs.
+
+
+## 20. Executable quantity-expression subset
+
+The first executable subset is specified in [Executable Relatica Quantity Expressions](executable-expressions.md). It reuses the static expression AST and adds typed numeric literals, a runtime environment, a function registry, deterministic left-to-right call-by-value reduction, and an evaluator.
+
+The evaluator checks static/runtime agreement and checks that each successful reduction preserves the inferred quantity type. This is a finite executable invariant check, not a proof of preservation.
+
+Progress is conditional: the runtime environment must be complete and well-typed, every declared function must have an implementation, and division denominators must be nonzero. Division by zero produces an explicit evaluation error. An unconditional progress theorem would require a totalized division result or a statically enforced nonzero precondition.
+
+The subset has no parser and is not yet a complete Relatica language.
