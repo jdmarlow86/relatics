@@ -7,6 +7,7 @@ invoking the legacy evaluator.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Callable, TypeAlias
 
 from src.relatica_units import Quantity
@@ -96,8 +97,9 @@ def machine_start(expression: Expr, context: dict[str, QuantityType],
     for name, typ in context.items():
         if name not in environment:
             raise InterpreterContractError(f"Missing runtime value for {name!r}.")
-        if _runtime_type(environment[name]) != typ:
-            raise InterpreterContractError(f"Runtime type mismatch for {name!r}.")
+        if (not math.isfinite(environment[name].si_value) or
+                _runtime_type(environment[name]) != typ):
+            raise InterpreterContractError(f"Runtime type mismatch or non-finite value for {name!r}.")
     return MachineRunning(expression, dict(context), dict(environment), signature,
                           default_functions() if functions is None else dict(functions),
                           (), expected)
