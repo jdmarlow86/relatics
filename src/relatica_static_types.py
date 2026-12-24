@@ -57,6 +57,22 @@ class Expr:
     """Base class for the finite executable expression language."""
 
 @dataclass(frozen=True)
+class ResultType:
+    value_type: QuantityType
+    errors: tuple[str, ...]
+
+@dataclass(frozen=True)
+class Attempt(Expr):
+    expression: Expr
+
+@dataclass(frozen=True)
+class ResultLiteral(Expr):
+    result_type: ResultType
+    value: float | None = None
+    error_code: str | None = None
+    message: str | None = None
+
+@dataclass(frozen=True)
 class Literal(Expr):
     value: float
     quantity_type: QuantityType
@@ -101,10 +117,36 @@ def _kind(signature: QuantitySignature, name: str) -> QuantityKind:
     except KeyError as exc:
         raise StaticTypeError(f"Undeclared quantity kind {name!r}.") from exc
 
+def _possible_errors(expression: Expr) -> set[str]:
+    errors: set[str] = set()
+    if isinstance(expression, Divide): errors.add("DivisionByZero")
+    if isinstance(expression, Apply): errors.add("RuntimeFunctionFailure")
+    if isinstance(expression, (Add, Subtract, Multiply, Divide, Apply)): errors.add("NonFiniteResult")
+    if isinstance(expression, (Add, Subtract, Multiply, Divide)):
+        errors.update(_possible_errors(expression.left)); errors.update(_possible_errors(expression.right))
+    elif isinstance(expression, Apply): errors.update(_possible_errors(expression.argument))
+    return errors
+
 def infer_type(expression: Expr, context: dict[str, QuantityType],
                signature: QuantitySignature) -> QuantityType:
     """Infer a type without evaluating numerical values."""
     signature.validate()
+    if isinstance(expression, ResultLiteral):
+        if (expression.error_code is None) == (expression.value is None):
+            raise StaticTypeError("ResultLiteral must contain exactly one of value or error_code.")
+        if expression.error_code is not None and expression.error_code not in expression.result_type.errors:
+            raise StaticTypeError("Failure is not declared by this Result type.")
+        if expression.value is not None and not math.isfinite(expression.value):
+            raise StaticTypeError("Successful Result values must be finite.")
+        declared = _kind(signature, expression.result_type.value_type.kind)
+        if declared.dimension != expression.result_type.value_type.dimension:
+            raise StaticTypeError("Result value type has an invalid kind dimension.")
+        return expression.result_type
+    if isinstance(expression, Attempt):
+        inner = infer_type(expression.expression, context, signature)
+        if not isinstance(inner, QuantityType):
+            raise StaticTypeError("Nested Result expressions are not yet supported.")
+        return ResultType(inner, tuple(sorted(_possible_errors(expression.expression))))
     if isinstance(expression, Literal):
         if not isinstance(expression.value, (int, float)) or not math.isfinite(expression.value):
             raise StaticTypeError("Literal values must be finite real numbers.")
