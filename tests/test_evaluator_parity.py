@@ -45,11 +45,11 @@ class EvaluatorParityTests(unittest.TestCase):
         expr = Attempt(Divide(Variable("theta"), Variable("time")))
         small = evaluate_small_step(expr, self.context, env, self.signature)
         direct = evaluate_recursive(expr, self.context, env, self.signature)
-        self.assertTrue(direct.is_success)
-        self.assertIsInstance(small, ResultValue)
+        self.assertTrue(small.is_success and direct.is_success)
+        self.assertIsInstance(small.value, ResultValue)
         self.assertIsInstance(direct.value, ResultValue)
-        self.assertEqual(small.error_code, direct.value.error_code)
-        self.assertEqual(small.message, direct.value.message)
+        self.assertEqual(small.value.error_code, direct.value.error_code)
+        self.assertEqual(small.value.message, direct.value.message)
 
     def test_unhandled_division_failure_has_same_code(self):
         env = dict(self.environment)
