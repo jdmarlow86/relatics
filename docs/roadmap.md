@@ -241,3 +241,22 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Add explicit conversion/coercion rules, polymorphism, and module/import semantics only where justified.
 
 **Status:** Finite static quantity-expression checker implemented. It is a prototype, not a verified or complete Relatica type system.
+
+
+## Executable expression language — finite evaluator
+
+**Specification:** [Executable Expressions](executable-expressions.md).
+
+- [x] Extend the shared AST with typed numeric literals.
+- [x] Implement a runtime environment of dimension-and-kind checked quantities.
+- [x] Implement deterministic small-step, left-to-right evaluation.
+- [x] Implement arithmetic and registered trigonometric functions.
+- [x] Check inferred type against runtime result type.
+- [x] Check type preservation after every successful reduction in the evaluator.
+- [x] Test environment mismatch, missing runtime functions, and division by zero.
+- [ ] Define total semantics for partial operations or explicit precondition/result types.
+- [ ] Define a textual grammar and parser.
+- [ ] Prove preservation and conditional progress for the formalized subset.
+- [ ] Extend beyond scalar quantities to the wider Relatica expression language.
+
+**Status:** Finite executable AST and evaluator implemented. Runtime checks support experiments but do not constitute metatheoretic proofs.
