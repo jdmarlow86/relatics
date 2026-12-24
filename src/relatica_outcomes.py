@@ -173,6 +173,13 @@ def evaluate_outcome(
         raise InterpreterContractError("Statically exhaustive MatchResult had no selected handler.")
 
     if isinstance(expression, (Add, Subtract, Multiply, Divide)):
+        op_name = ("add" if isinstance(expression, Add) else "sub" if isinstance(expression, Subtract) else "mul" if isinstance(expression, Multiply) else "div")
+        left_type = infer_type(expression.left, context, signature)
+        right_type = infer_type(expression.right, context, signature)
+        matching_rules = [rule for rule in signature.operator_rules if rule.operator == op_name and rule.left_kind == left_type.kind and rule.right_kind == right_type.kind]
+        if len(matching_rules) != 1:
+            raise InterpreterContractError("Expected exactly one applicable operator rule.")
+        declared_failures = set(matching_rules[0].failures)
         left = evaluate_outcome(expression.left, context, environment, signature, runtime_functions)
         if not left.is_success:
             return left
@@ -192,10 +199,16 @@ def evaluate_outcome(
             else:
                 value = a / b
         except ZeroDivisionError as exc:
+            if "DivisionByZero" not in declared_failures:
+                raise InterpreterContractError("Undeclared DivisionByZero outcome.") from exc
             return Outcome.failed("DivisionByZero", str(exc))
         except (ArithmeticError, ValueError) as exc:
+            if "NonFiniteResult" not in declared_failures:
+                raise InterpreterContractError("Undeclared NonFiniteResult outcome.") from exc
             return Outcome.failed("NonFiniteResult", str(exc))
         if not math.isfinite(value.si_value):
+            if "NonFiniteResult" not in declared_failures:
+                raise InterpreterContractError("Non-finite result without declared effect.")
             return Outcome.failed("NonFiniteResult", "Operation produced a non-finite quantity.")
         if _runtime_type(value) != expected:
             raise InterpreterContractError(
@@ -210,6 +223,11 @@ def evaluate_outcome(
             return argument
         if not isinstance(argument.value, Quantity):
             raise InterpreterContractError("Function argument must evaluate to a quantity.")
+        argument_type = infer_type(expression.argument, context, signature)
+        matching_rules = [rule for rule in signature.function_rules if rule.name == expression.function and rule.input_kind == argument_type.kind]
+        if len(matching_rules) != 1:
+            raise InterpreterContractError("Expected exactly one applicable function rule.")
+        declared_failures = set(matching_rules[0].failures)
         try:
             function = runtime_functions[expression.function]
         except KeyError as exc:
@@ -219,8 +237,12 @@ def evaluate_outcome(
         try:
             value = function(argument.value)
         except (ArithmeticError, ValueError) as exc:
+            if "NonFiniteResult" not in declared_failures:
+                raise InterpreterContractError("Function produced an undeclared failure.") from exc
             return Outcome.failed("NonFiniteResult", str(exc))
         if not math.isfinite(value.si_value):
+            if "NonFiniteResult" not in declared_failures:
+                raise InterpreterContractError("Non-finite function result without declared effect.")
             return Outcome.failed("NonFiniteResult", "Function produced a non-finite quantity.")
         if _runtime_type(value) != expected:
             raise InterpreterContractError(
