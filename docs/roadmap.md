@@ -109,3 +109,22 @@
 - [ ] Mechanize the judgments and proofs.
 
 **Status:** The runtime validator and representative preservation traces pass in CI (117 tests). The preservation theorem is documented as a conditional proof strategy, not yet a completed formal proof.
+
+
+### Formal continuation typing rules
+
+**Implementation:** `ContinuationType` and `infer_continuation_type` in `src/relatica_machine.py`; tests in `tests/test_continuation_rules.py`; formal rules in `docs/explicit-machine.md`.
+
+- [x] Define continuation input/output judgment `K : A => B`.
+- [x] Define empty-stack identity and sequential composition rules.
+- [x] Specify binary-left, binary-right, function, Attempt, MatchResult, and restoration frame rules.
+- [x] Separate normal-value flow from declared-failure propagation and Attempt capture.
+- [x] Implement compositional stack-contract inference.
+- [x] Test each frame contract and stack composition, including invalid composition.
+- [ ] Make propagated failure effects a first-class component of continuation contracts.
+- [ ] Prove frame-contract soundness for all constructors.
+- [ ] Complete machine preservation from the inductive rules.
+- [ ] Prove progress and re-establish evaluator simulation using the refined judgment.
+- [ ] Mechanize the formal properties.
+
+**Status:** Formal continuation rules and executable correspondence checks are added. The rules are a specification and the tests are finite evidence; a general soundness/preservation proof remains open.
