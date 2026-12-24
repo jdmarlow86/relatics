@@ -42,6 +42,7 @@ UNITS: dict[str, Unit] = {
     "rad/s": Unit("rad/s", (0, 0, -1), kind="AngularVelocity"),
     "rad/s^2": Unit("rad/s^2", (0, 0, -2), kind="AngularAcceleration"),
     "J": Unit("J", (1, 2, -2), kind="Energy"),
+    "N*m": Unit("N*m", (1, 2, -2), kind="Torque"),
 }
 
 _CANONICAL: dict[Dimension, str] = {
