@@ -1,88 +1,63 @@
-# Dimensional Consistency and Units
+# Semantic Quantity Kinds
 
-**Status:** Executable prototype and proposed type-system extension  
+**Status:** Finite runtime prototype and proposed type-system refinement  
 **Implementation:** `src/relatica_units.py`  
 **Tests:** `tests/test_dimensional_consistency.py`
 
-## 1. Dimension is not unit
+## 1. Why dimensions are insufficient
 
-A dimension characterizes the kind of physical quantity; a unit specifies its scale. For example, metres and centimetres share length dimension but differ by a scale factor.
+Dimensions classify physical scaling behavior. They do not always capture semantic role. In SI, angle is dimensionless, but an angle is not interchangeable with an arbitrary ratio. Similarly, angular velocity and linear velocity share the same base dimension ((0,1,-1)), yet represent different kinds of quantity.
 
-The prototype uses SI base dimensions:
-
-\[
-\mathbf d=(M,L,T)
-\]
-
-A dimension is an integer exponent vector. Multiplication adds exponent vectors; division subtracts them; integer powers multiply them.
-
-Examples:
+Relatica therefore distinguishes:
 
 \[
-[v]=(0,1,-1),\quad [a]=(0,1,-2),\quad [E]=(1,2,-2).
+\operatorname{Quantity}(\mathbf d,\kappa)
 \]
 
-Angles are treated as dimensionless in accordance with SI, while radian and degree units provide conversion scales. This prototype does not yet distinguish angle-kind from other dimensionless quantities at the type level.
+where \(\mathbf d\) is a physical dimension vector and \(\kappa\) is a semantic quantity kind.
 
-## 2. Quantity semantics
+## 2. Compatibility
 
-A quantity is stored as a finite scalar in SI base units together with its dimension:
+For addition, subtraction, and unit conversion, the prototype requires both dimension and kind equality:
 
 \[
-q=(v_{SI},\mathbf d).
+a+b\text{ defined only if }\mathbf d_a=\mathbf d_b
+\land\kappa_a=\kappa_b.
 \]
 
-Unit conversion changes the displayed numerical value, not the underlying quantity. Addition and subtraction require equal dimensions. Multiplication and division combine dimensions by exponent arithmetic. Only integer powers are supported.
+Thus metres and centimetres can be added, as can degrees and radians, but an angle cannot be added to a generic ratio. A linear velocity cannot be converted to an angular-velocity unit merely because the dimensions happen to match.
 
-The initial unit registry includes kg, g, m, cm, s, ms, rad, deg, m/s, m/s², rad/s, rad/s², and J. It is intentionally finite and extensible.
+## 3. Operators and kind propagation
 
-## 3. Pendulum dimensional checks
+Dimension propagation remains algebraic: multiplication adds exponent vectors, division subtracts them, and integer powers scale them.
 
-The model uses:
+Semantic kind propagation is deliberately more conservative. A small explicit rule table recognizes selected products and quotients; unrecognized combinations retain a compound kind such as `Product[A,B]` or `Quotient[A,B]`. The system does not guess semantic equivalence from dimensions alone.
+
+The current rules cover ratios as multiplicative identity, angle/time as angular velocity, linear length/time as linear velocity, and selected force/length energy construction. This rule table is illustrative and incomplete; a general kind algebra remains an open design question.
+
+## 4. Trigonometric functions
+
+The sine and cosine functions require semantic kind `Angle` as well as dimensionless physical dimension:
 
 \[
-\dot\theta=\omega,\qquad
-\dot\omega=-\frac{g}{L}\sin\theta.
+\sin:\operatorname{Quantity}((0,0,0),\mathsf{Angle})
+\rightarrow
+\operatorname{Quantity}((0,0,0),\mathsf{Ratio}).
 \]
 
-With radians dimensionless:
+The output is a ratio, not an angle. Degree inputs are converted to SI radians before evaluation.
 
-- \([\theta]=(0,0,0)\)
-- \([\omega]=(0,0,-1)\)
-- \([\dot\omega]=(0,0,-2)\)
-- \([g]=(0,1,-2)\)
-- \([L]=(0,1,0)\)
+## 5. Pendulum implications
 
-Therefore:
+The pendulum state distinguishes:
 
-\[
-\left[\frac{g}{L}\sin\theta\right]
-=(0,0,-2),
-\]
+- \(\theta\): `Angle`
+- \(\omega\): `AngularVelocity`
+- \(\alpha\): `AngularAcceleration`
 
-matching angular acceleration. The sine argument must be dimensionless; radian and degree inputs are converted to SI radians before evaluating sine.
+The type checker can reject an arbitrary ratio supplied as a trigonometric argument and can distinguish angular velocity from linear velocity. Dimensional equations and semantic equations are complementary checks.
 
-Mechanical energy is:
-
-\[
-E=\frac12 mL^2\omega^2+mgL(1-\cos\theta).
-\]
-
-Both terms have dimension \((1,2,-2)\), equivalent to joules.
-
-## 4. Type-system interpretation
-
-A dimensional type can be viewed as a refinement of a scalar numeric type:
-
-\[
-\operatorname{Quantity}(\mathbf d).
-\]
-
-An expression is dimensionally well-typed only when its operator rules preserve the required dimension. This is distinct from ordinary structural typing and from model-relative truth.
-
-The prototype currently checks dimensions at runtime through explicit quantity operations. It does not yet integrate dimensional types into the Relatica signature grammar or static type checker.
-
-## 5. Validation
+## 6. Validation and limitations
 
 Run:
 
@@ -90,16 +65,8 @@ Run:
 python -m unittest discover -s tests -v
 ```
 
-Tests cover unit conversion, compatible and incompatible addition, derived velocity and acceleration dimensions, pendulum angular acceleration, energy, trigonometric arguments, and invalid unit/value inputs.
+Tests cover angle/ratio incompatibility, trigonometric argument checking, angular/linear velocity distinction, unit conversion, and selected kind propagation.
 
-## 6. Limitations and open questions
+This is a finite runtime prototype. It is not yet integrated into Relatica's static typing judgments. The current kind algebra is intentionally incomplete; compound kinds are retained rather than automatically simplified. It also does not yet model affine units, uncertainty, vector/tensor quantities, or domain-specific kind hierarchies.
 
-- Only three SI base dimensions (mass, length, time) are implemented.
-- Angle is dimensionless; angle-kind safety is not yet a separate type.
-- Unit registry is finite; compound units are represented by known entries or dimension vectors.
-- Only integer dimension exponents are supported.
-- Affine units such as Celsius require special conversion rules and are not included.
-- Uncertainty, measurement provenance, and interval-valued quantities are not included.
-- Static compile-time dimensional checking and integration with Relatica's grammar remain future work.
-
-A successful finite test suite demonstrates this prototype's behavior, not completeness of a universal dimensional type system.
+A passing test suite demonstrates the behavior of these finite rules, not the completeness or universal suitability of the proposed semantic type system.
