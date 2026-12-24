@@ -52,7 +52,7 @@ class InterpreterContractError(RuntimeError):
 
 
 RuntimeEnvironment = dict[str, Quantity]
-RuntimeFunction = Callable[[Quantity], Quantity]
+RuntimeFunction = Callable[[Quantity], Quantity | Outcome]
 
 
 def default_functions() -> dict[str, RuntimeFunction]:
@@ -177,9 +177,12 @@ def evaluate_outcome(
         left_type = infer_type(expression.left, context, signature)
         right_type = infer_type(expression.right, context, signature)
         matching_rules = [rule for rule in signature.operator_rules if rule.operator == op_name and rule.left_kind == left_type.kind and rule.right_kind == right_type.kind]
-        if len(matching_rules) != 1:
-            raise InterpreterContractError("Expected exactly one applicable operator rule.")
-        declared_failures = set(matching_rules[0].failures)
+        if op_name in {"add", "sub"}:
+            declared_failures = set()
+        else:
+            if len(matching_rules) != 1:
+                raise InterpreterContractError("Expected exactly one applicable operator rule.")
+            declared_failures = set(matching_rules[0].failures)
         left = evaluate_outcome(expression.left, context, environment, signature, runtime_functions)
         if not left.is_success:
             return left
@@ -240,6 +243,17 @@ def evaluate_outcome(
             if "NonFiniteResult" not in declared_failures:
                 raise InterpreterContractError("Function produced an undeclared failure.") from exc
             return Outcome.failed("NonFiniteResult", str(exc))
+        if isinstance(value, Outcome):
+            if value.is_success:
+                if not isinstance(value.value, Quantity):
+                    raise InterpreterContractError("Function Outcome success must contain a Quantity.")
+                value = value.value
+            else:
+                if value.failure.code not in declared_failures:
+                    raise InterpreterContractError(f"Function returned undeclared failure {value.failure.code!r}.")
+                return value
+        if not isinstance(value, Quantity):
+            raise InterpreterContractError("Runtime function must return Quantity or Outcome.")
         if not math.isfinite(value.si_value):
             if "NonFiniteResult" not in declared_failures:
                 raise InterpreterContractError("Non-finite function result without declared effect.")
