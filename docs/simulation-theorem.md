@@ -1,221 +1,172 @@
 # Cross-Semantics Simulation: Relation and First Proof
 
-**Status:** Formal relation and proof obligations specified; finite trace checks added. The proof below is a mathematical proof sketch for the stated finite language under explicit assumptions. It is not a mechanized proof and does not establish correctness of arbitrary Python execution.
+**Status:** The simulation relation and conditional proof obligations are formalized; finite trace checks are implemented. The argument below is a paper proof sketch, not a mechanized proof of the Python implementation.
 
 ## 1. Semantic domains
 
-Fix a validated signature `Σ), a static context `Γ), and a runtime environment `ρ) consistent with `Γ).
+Fix a validated signature \(\Sigma\), static context \(\Gamma\), and runtime environment \(\rho\) consistent with \(\Gamma\). Let \(\mathrm{Val}\) contain runtime quantities and language-level ResultValue values. Let \(\mathrm{Fail}\) contain declared failures \(f=(\mathit{code},\mathit{message})\).
 
-Let `Val` contain runtime quantities and language-level Result values. Let `Fail` contain declared failure values `f=(code,message)).
+\[
+\mathcal O=\operatorname{Success}(v)\mid\operatorname{Failure}(f).
+\]
 
-The observable outcome domain is:
-
-[
-mathcal O = operatorname{Success}(v) mid operatorname{Failure}(f).
-]
-
-Host defects (static type errors, missing implementations, invalid environments, and primitive contract violations) are outside `𝒪`. They are not language-level failures.
+Static type errors, invalid environments, missing implementations, and primitive contract violations are outside \(\mathcal O\).
 
 ## 2. Recursive semantics
 
 Write:
 
-[
-langle e,hoangle Downarrow_Sigma r
-]
+\[
+\langle e,\rho\rangle\Downarrow_\Sigma r
+\]
 
-when the recursive evaluator evaluates expression `e` in environment `ρ` to observable outcome `r∈𝒪`.
+when the recursive evaluator evaluates \(e\) in \(\rho\) to \(r\in\mathcal O\). Arithmetic evaluates left then right, and applies the shared primitive contract:
 
-This judgment includes left-to-right evaluation, declared primitive outcomes, failure propagation, `Attempt` capture, and selected-branch evaluation for `MatchResult`.
-
-For arithmetic, for example:
-
-[
-rac{
-langle e_1,hoangleDownarrowoperatorname{Success}(q_1)
-quad
-langle e_2,hoangleDownarrowoperatorname{Success}(q_2)
-quad
-operatorname{prim}_Sigma(op,q_1,q_2)=operatorname{Success}(q)
+\[
+\frac{
+\langle e_1,\rho\rangle\Downarrow_\Sigma\operatorname{Success}(q_1)
+\quad
+\langle e_2,\rho\rangle\Downarrow_\Sigma\operatorname{Success}(q_2)
+\quad
+\operatorname{prim}_\Sigma(op,q_1,q_2)=\operatorname{Success}(q)
 }{
-langle op(e_1,e_2),hoangleDownarrowoperatorname{Success}(q)
+\langle op(e_1,e_2),\rho\rangle\Downarrow_\Sigma\operatorname{Success}(q)
 }
-]
+\]
 
-If the left operand fails, that failure is propagated without evaluating the right operand. If the primitive returns a declared failure, that failure becomes the expression's outcome.
+A left-operand failure propagates without evaluating the right operand. A declared primitive failure becomes the expression's outcome. Function application has the analogous argument-then-primitive rule.
 
-## 3. Small-step configurations and terminal outcomes
+## 3. Small-step configurations
 
-A machine configuration is:
+A configuration is \(C=\langle e,\rho\rangle\). The abstract transition system distinguishes:
 
-[
-C=langle e,hoangle.
-]
+\[
+C\longrightarrow_\Sigma C',
+\qquad
+C\longrightarrow_\Sigma\operatorname{Done}(v),
+\qquad
+C\longrightarrow_\Sigma\operatorname{Failed}(f).
+\]
 
-We distinguish ordinary transitions from terminal outcomes:
+The current Python step API returns an expression for an ordinary transition, None for a final value, and raises EvaluationError for a declared failure. These abstract terminal transitions normalize those implementation conventions; they are not yet separate Python transition constructors.
 
-[
-Clongrightarrow_Sigma C'
-]
+## 4. Simulation relation
 
-[
-Clongrightarrow_Sigma operatorname{Done}(v)
-qquad
-Clongrightarrow_Sigma operatorname{Failed}(f).
-]
+Define the outcome-indexed relation:
 
-The implementation's `step` function represents ordinary transitions and final values with `None`; declared failures currently cross its Python API as `EvaluationError`. The two terminal forms above are the mathematical normalization of that API boundary, not yet separate Python transition constructors.
-
-Write `⇒*` for zero or more ordinary transitions followed by a terminal outcome.
-
-## 4. The simulation relation
-
-Define the recursive-result relation:
-
-[
-oxed{
-mathcal R_Sigma(langle e,hoangle,r)
-quadLongleftrightarrowquad
-langle e,hoangleDownarrow_Sigma r
+\[
+\boxed{
+\mathcal R_\Sigma(\langle e,\rho\rangle,r)
+\iff
+\langle e,\rho\rangle\Downarrow_\Sigma r
 }
-]
+\]
 
-This relates a residual small-step configuration to the outcome that the recursive semantics assigns to it.
+It relates a residual small-step configuration to the outcome assigned to it by recursive semantics. One recursive call may evaluate an entire subtree, so the correspondence is many-to-one.
 
-It is deliberately outcome-indexed. We do not require one recursive call to correspond to one small-step transition; a recursive call may evaluate an entire subtree.
+The local obligation is transition invariance:
 
-The central local simulation obligation is:
-
-**Transition invariance**
-
-[
-rac{
-langle e,hoanglelongrightarrow_Sigma
-langle e',hoangle
-qquad
-mathcal R_Sigma(langle e,hoangle,r)
+\[
+\frac{
+C\longrightarrow_\Sigma C'
+\qquad
+\mathcal R_\Sigma(C,r)
 }{
-mathcal R_Sigma(langle e',hoangle,r)
+\mathcal R_\Sigma(C',r)
 }
-]
+\]
 
-For a declared-failure terminal transition:
+Terminal transitions must agree:
 
-[
-rac{
-langle e,hoanglelongrightarrow_Sigma
-operatorname{Failed}(f)
-}{
-langle e,hoangleDownarrow_Sigmaoperatorname{Failure}(f)
-}
-]
+\[
+C\longrightarrow_\Sigma\operatorname{Done}(v)
+\implies
+\mathcal R_\Sigma(C,\operatorname{Success}(v))
+\]
 
-For a successful terminal transition:
-
-[
-rac{
-langle e,hoanglelongrightarrow_Sigma
-operatorname{Done}(v)
-}{
-langle e,hoangleDownarrow_Sigmaoperatorname{Success}(v)
-}
-]
-
-The relation is a forward simulation with a many-to-one correspondence: any finite number of small steps may preserve the same recursive outcome.
+\[
+C\longrightarrow_\Sigma\operatorname{Failed}(f)
+\implies
+\mathcal R_\Sigma(C,\operatorname{Failure}(f)).
+\]
 
 ## 5. Auxiliary substitution lemma
 
-`MatchResult` uses different implementation mechanisms in the two evaluators:
+MatchResult uses substitution in the small-step evaluator and an environment extension in the recursive evaluator. For a closed quantity value \(v\):
 
-- the small-step evaluator substitutes a successful Result's bound quantity into the success branch;
-- the recursive evaluator extends the runtime environment with the success binding.
-
-For a closed value `v), the required lemma is:
-
-[
-oxed{
-langle e[x:=v],hoangleDownarrow_Sigma r
-iff
-langle e,ho[xmapsto v]angleDownarrow_Sigma r
+\[
+\boxed{
+\langle e[x:=v],\rho\rangle\Downarrow_\Sigma r
+\iff
+\langle e,\rho[x\mapsto v]\rangle\Downarrow_\Sigma r
 }
-]
+\]
 
-provided `x` is fresh for the relevant environment domain and substitution respects nested `MatchResult` binders.
+provided substitution respects nested MatchResult binders and the environment update does not capture or overwrite an unrelated binding.
 
-Because the current executable language has no lambda abstraction or general binding forms, substitution of a closed literal quantity introduces no free variables. Nested `MatchResult` success binders must still be respected. This lemma is the bridge needed for the `MatchResult` case.
+**Proof sketch.** By structural induction on \(e\). Variables follow by whether the variable is \(x\); literals and result literals are unchanged. Arithmetic and function application follow by the induction hypotheses on their immediate subexpressions and use the same primitive rule. Attempt follows by applying the induction hypothesis to its operand and preserving the same declared-failure capture. For MatchResult, apply the induction hypothesis to the scrutinee and branches, renaming a nested success binder if it shadows \(x\). The current language has no lambda abstraction or other binding constructs. \(\square\)
 
-## 6. First theorem: outcome preservation along a trace
+This lemma covers closed literal quantity substitution. A richer language will require a general capture-avoiding substitution theorem.
 
-**Theorem 1 — Trace outcome invariance.**
+## 6. Theorem 1 — Trace outcome invariance
 
-Assume:
-1. `Σ` is validated and every primitive used has exactly one applicable signature rule.
-2. The runtime environment agrees with `Γ`.
-3. Each primitive implementation returns exactly the shared primitive outcome declared by `Σ`.
-4. The transition is one of the language's defined deterministic left-to-right transitions.
-5. For a `MatchResult` success transition, the substitution lemma above holds.
+**Theorem.** Suppose (1) \(\Sigma\) is validated and each primitive occurrence has exactly one applicable rule; (2) \(\rho\) agrees with \(\Gamma\); (3) primitive implementations realize the shared primitive outcomes declared by \(\Sigma\); (4) transitions are defined deterministic left-to-right rules; and (5) MatchResult substitution satisfies the lemma above. Then:
 
-Then:
-
-[
-mathcal R_Sigma(C,r)land Clongrightarrow_Sigma C'
-implies
-mathcal R_Sigma(C',r).
-]
+\[
+\mathcal R_\Sigma(C,r)\land C\longrightarrow_\Sigma C'
+\implies
+\mathcal R_\Sigma(C',r).
+\]
 
 **Proof sketch by cases on the transition rule.**
 
-- **Variable:** replacing a variable by its environment quantity preserves the recursive result by the environment lookup rule.
-- **Arithmetic-left:** the recursive evaluator evaluates the left operand first. By the induction hypothesis, reducing that operand preserves its outcome; the enclosing arithmetic expression therefore retains the same result.
-- **Arithmetic-right:** after the left operand is a value, the same argument applies to the right operand.
-- **Primitive contraction:** both evaluators call the same `apply_binary` primitive contract. Therefore they receive the same success quantity or declared failure.
-- **Function argument:** reducing the argument preserves its result by the induction hypothesis.
-- **Function contraction:** both evaluators call the same `apply_function` contract, so their primitive outcomes agree.
-- **Attempt:** the small-step implementation currently evaluates its inner expression to completion before producing a `ResultLiteral`. The recursive evaluator captures the same declared failure as a `ResultValue`. This case follows from the induction hypothesis for the strictly smaller inner expression and the shared failure declaration.
-- **MatchResult failure:** both evaluators select the same declared failure handler (or default handler).
-- **MatchResult success:** the recursive evaluator extends the environment, while the small-step evaluator substitutes the successful value. The auxiliary substitution lemma makes these branches observationally equivalent.
+- **Variable lookup:** the recursive variable rule reads the same \(\rho(x)\); replacing the variable by that value leaves the outcome unchanged.
+- **Arithmetic-left context:** both semantics evaluate the left operand first. The induction hypothesis preserves its outcome, so the enclosing expression retains its result.
+- **Arithmetic-right context:** once the left operand is a value, the same reasoning applies to the right operand.
+- **Arithmetic contraction:** both evaluators call the same apply_binary contract and receive the same success quantity or declared failure.
+- **Function argument and contraction:** apply the induction hypothesis to the argument, then use the shared apply_function contract.
+- **Attempt:** the abstract rule captures the operand outcome. Success becomes a successful ResultValue; declared failure becomes a failed ResultValue. The recursive rule performs the same mapping. The Python small-step implementation currently does this as a macro-step by calling evaluate internally; the abstract proof is not yet a proof that the Python implementation is a literal one-transition machine.
+- **MatchResult failure:** both semantics select the same failure handler or default branch.
+- **MatchResult success:** the recursive evaluator extends the environment, while the small-step evaluator substitutes the closed quantity. The auxiliary lemma equates the selected branch outcomes.
 
-Thus every defined transition preserves the recursive outcome. (square)
+All defined transition cases preserve \(r\). \(\square\)
 
-The proof is conditional on the stated primitive and substitution assumptions. In particular, the `Attempt` implementation is presently a macro-step that invokes the evaluator internally; a fully explicit abstract machine would instead give `Attempt` its own intermediate control states.
+This is a conditional paper proof sketch, not a machine-checked proof.
 
-## 7. Adequacy theorem
+## 7. Theorem 2 — Adequacy for terminating executions
 
-**Theorem 2 — Agreement of terminating executions.**
+Assume Theorem 1 and termination of the small-step execution. Then:
 
-Under the assumptions of Theorem 1, plus termination of the expression's small-step execution:
+\[
+\langle e,\rho\rangle\Downarrow_\Sigma r
+\iff
+\langle e,\rho\rangle\longrightarrow_\Sigma^*
+\operatorname{Terminal}(r),
+\]
 
-[
-langle e,hoangleDownarrow_Sigma r
-iff
-langle e,hoangle⇒^* operatorname{Terminal}(r).
-]
+where Terminal(Success(v))=Done(v) and Terminal(Failure(f))=Failed(f).
 
-Here `Terminal(Success(v)) = Done(v)` and `Terminal(Failure(f)) = Failed(f)`.
+**Recursive-to-small-step.** By structural induction on the recursive derivation. Left-to-right context rules reduce the selected subexpression; the induction hypothesis supplies its finite reduction to a value or declared failure; the matching primitive or control rule produces the same outcome. Attempt uses the capture rule; MatchResult uses the substitution lemma.
 
-**Proof direction (recursive to small-step):** by structural induction on the recursive evaluation derivation. The left-to-right congruence rules reduce the selected subexpression; the induction hypothesis supplies its finite reduction to a value or declared failure. The matching primitive contraction then yields the same outcome. `Attempt` and `MatchResult` use the auxiliary capture and substitution arguments above.
+**Small-step-to-recursive.** By induction on the length of the terminating trace. Transition invariance preserves the recursive outcome across every ordinary transition. The terminal rule identifies it with the terminal value or failure. \(\square\)
 
-**Proof direction (small-step to recursive):** by induction on the length of the terminating trace. Theorem 1 preserves the recursive outcome across every ordinary transition; the terminal rule identifies that outcome with the terminal value or failure.
-
-(square)
-
-This is a proof sketch for the finite expression language and its stated rules. A mechanized proof and a complete rule-by-rule formalization remain future work.
+This is an adequacy proof sketch for the abstract finite semantics. Executable conformance still requires showing that Python transitions faithfully realize every abstract rule.
 
 ## 8. Executable evidence
 
-`tests/test_evaluator_parity.py` now includes trace-level comparisons. It repeatedly applies the small-step `step` function, records intermediate expressions, checks inferred-type preservation at every recorded ordinary transition, and compares the terminal observable result with the recursive evaluator.
+tests/test_evaluator_parity.py now includes trace-level comparisons: it repeatedly applies step, records intermediate expressions, checks inferred-type preservation at every ordinary transition, and compares terminal observable results with the recursive evaluator.
 
-The current trace tests include arithmetic, nested expressions, `Attempt`, and `MatchResult`, with both successful and zero-denominator environments.
+The tests cover arithmetic, nested expressions, Attempt, and MatchResult, with successful and zero-denominator environments. The latest verified trace-test run completed with 102 passing tests.
 
-These tests support the theorem's implementation assumptions for selected cases; they do not prove the theorem. In particular, the current `Attempt` transition performs internal multi-step evaluation and should be expanded into explicit machine states before claiming a fully small-step implementation.
+These are finite tests, not a proof. Attempt currently evaluates its operand internally to completion; it should be expanded into explicit machine states before the implementation is described as a fully small-step machine.
 
-## 9. Remaining proof and implementation obligations
+## 9. Remaining obligations
 
-1. Formalize every transition and terminal rule independently of Python exceptions.
-2. Prove the substitution lemma for all expression constructors and nested binders.
-3. Make `Attempt` an explicit machine construct rather than an internal call to `evaluate`.
-4. Prove determinism and progress for the extended terminal transition system.
-5. Mechanize Theorems 1 and 2 (for example, in Lean, Coq, or another proof assistant).
-6. Expand trace generation across every AST constructor and primitive rule.
+1. Represent successful and failed terminal transitions explicitly in the executable machine API.
+2. Expand Attempt into explicit intermediate machine states rather than an internal call to evaluate.
+3. Prove determinism, progress, and preservation for the normalized transition system.
+4. Extend the substitution lemma if additional binding constructs are introduced.
+5. Mechanize Theorems 1 and 2, for example in Lean or Coq.
+6. Expand trace generation to every AST constructor and primitive rule.
 
-**Conclusion:** we now have a precise candidate simulation relation, a conditional trace-invariance theorem, and an adequacy proof sketch. The implementation has finite trace evidence, but general machine-checked conformance is not yet established.
+**Conclusion:** the simulation relation is defined; a conditional trace-invariance theorem and terminating-execution adequacy argument are written; and selected executable traces agree. General machine-checked conformance has not been established.
