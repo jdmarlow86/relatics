@@ -88,3 +88,24 @@
 - [ ] Mechanize the formal properties.
 
 **Status:** The finite executable machine and 110-test CI suite are implemented. Determinism and progress are documented as paper proofs under explicit well-formedness assumptions; general machine-checked proofs remain open.
+
+
+### Continuation typing and machine preservation
+
+**Implementation:** `validate_machine_state` and `machine_typing_judgment` in `src/relatica_machine.py`; tests in `tests/test_continuation_typing.py`; specification appended to `docs/explicit-machine.md`.
+
+- [x] Define a machine-level typing judgment for control plus continuation stack.
+- [x] Check top-frame input compatibility and adjacent continuation input/output compatibility.
+- [x] Check runtime environment bindings against active context.
+- [x] Validate Result values and declared failure codes in typed positions.
+- [x] Preserve function-expression metadata and MatchResult branch restoration metadata.
+- [x] Validate machine typing before each ordinary transition.
+- [x] Add trace tests for arithmetic, Attempt, MatchResult, unhandled failures, and malformed control/frame combinations.
+- [ ] Replace executable frame contracts with inductive formal typing rules.
+- [ ] Prove primitive preservation from signature and implementation contracts.
+- [ ] Complete the rule-by-rule machine preservation proof.
+- [ ] Re-establish progress from the formal machine-typing judgment.
+- [ ] Reconnect the explicit machine to recursive evaluation with a simulation proof.
+- [ ] Mechanize the judgments and proofs.
+
+**Status:** The runtime validator and representative preservation traces pass in CI (117 tests). The preservation theorem is documented as a conditional proof strategy, not yet a completed formal proof.
