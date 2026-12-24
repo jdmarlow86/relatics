@@ -152,6 +152,43 @@ def _frame_output_type(frame: Frame, context: dict[str, QuantityType],
     raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
 
 
+@dataclass(frozen=True)
+class ContinuationType:
+    """The normal-value input/output contract of a continuation stack."""
+    input_type: QuantityType | ResultType
+    output_type: QuantityType | ResultType
+
+
+def infer_continuation_type(
+    continuation: tuple[Frame, ...],
+    context: dict[str, QuantityType],
+    signature: QuantitySignature,
+) -> ContinuationType | None:
+    """Infer a stack contract using the continuation composition rules.
+
+    Frames are stored outermost-to-innermost; the last frame is the next
+    frame to receive control. An empty stack has no intermediate contract.
+    """
+    if not continuation:
+        return None
+    contracts = [
+        (_frame_input_type(frame, context, signature),
+         _frame_output_type(frame, context, signature))
+        for frame in continuation
+    ]
+    for index in range(len(contracts) - 1):
+        outer_input, _outer_output = contracts[index]
+        _inner_input, inner_output = contracts[index + 1]
+        if inner_output != outer_input:
+            raise InterpreterContractError(
+                f"Continuation composition mismatch: inner produces {inner_output}, "
+                f"outer expects {outer_input}.")
+    return ContinuationType(
+        input_type=contracts[-1][0],
+        output_type=contracts[0][1],
+    )
+
+
 def validate_machine_state(state: MachineState) -> None:
     """Check the executable approximation of the machine-typing judgment.
 
@@ -206,13 +243,7 @@ def validate_machine_state(state: MachineState) -> None:
             raise InterpreterContractError(
                 f"Machine typing mismatch: control has {control_type}, continuation expects {expected}.")
 
-    for outer, inner in zip(state.continuation, state.continuation[1:]):
-        inner_output = _frame_output_type(inner, state.context, state.signature)
-        outer_input = _frame_input_type(outer, state.context, state.signature)
-        if inner_output != outer_input:
-            raise InterpreterContractError(
-                f"Continuation typing mismatch: inner frame produces {inner_output}, "
-                f"outer frame expects {outer_input}.")
+    infer_continuation_type(state.continuation, state.context, state.signature)
 
 
 def machine_typing_judgment(state: MachineState) -> bool:
