@@ -10,7 +10,7 @@ from src.relatica_static_types import (
 from src.relatica_machine import (
     AttemptFrame, BinaryLeftFrame, BinaryRightFrame, FunctionArgumentFrame,
     MatchResultFrame, RestoreContextFrame, _frame_input_type,
-    _frame_output_type, machine_start, machine_step,
+    _frame_output_type, infer_continuation_type, machine_start, machine_step,
 )
 from src.relatica_outcomes import InterpreterContractError
 
@@ -99,6 +99,19 @@ class ContinuationRuleTests(unittest.TestCase):
         with self.assertRaises(InterpreterContractError):
             from src.relatica_machine import validate_machine_state
             validate_machine_state(malformed)
+
+
+    def test_continuation_stack_has_composed_input_output_contract(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        state = machine_start(expr, self.context, self.environment, self.signature)
+        state = machine_step(state)
+        contract = infer_continuation_type(
+            state.continuation, state.context, state.signature)
+        self.assertEqual(contract.input_type, self.angle)
+        self.assertEqual(contract.output_type, self.omega)
+
+    def test_empty_continuation_has_no_intermediate_contract(self):
+        self.assertIsNone(infer_continuation_type((), self.context, self.signature))
 
 
 if __name__ == "__main__":
