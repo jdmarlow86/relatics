@@ -277,3 +277,20 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Prove preservation and conditional progress for the Result-extended language.
 
 **Status:** Finite explicit Result/Attempt prototype implemented. Failure analysis and evaluator semantics remain preliminary; no general totality or soundness theorem is claimed.
+
+
+### Result matching and recovery — finite prototype
+
+**Specification:** [Partiality and Results](partiality-and-results.md), section 8.
+
+- [x] Add typed success and failure branch matching.
+- [x] Bind successful values locally in the success branch.
+- [x] Require explicit handlers for every declared failure or an explicit default.
+- [x] Reject duplicate/undeclared failure handlers and branch type disagreement.
+- [x] Evaluate selected recovery branches through the finite step evaluator.
+- [ ] Bind structured failure diagnostics in failure branches.
+- [ ] Move failure declarations into operator/function signatures.
+- [ ] Replace exception-mediated capture with direct result-producing semantics.
+- [ ] Prove preservation and conditional progress for the Result-extended language.
+
+**Status:** Finite typed matching/recovery prototype implemented; formal metatheory and signature-declared effects remain open.
