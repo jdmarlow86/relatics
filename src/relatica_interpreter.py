@@ -11,7 +11,7 @@ from typing import Callable
 
 from src.relatica_units import Quantity, cos_angle, sin_angle
 from src.relatica_static_types import (
-    Add, Apply, Attempt, Divide, Expr, Literal, Multiply, QuantitySignature,
+    Add, Apply, Attempt, Divide, Expr, Literal, MatchResult, Multiply, QuantitySignature,
     QuantityType, ResultLiteral, ResultType, StaticTypeError, Subtract, Variable, infer_type,
     _possible_errors,
 )
@@ -120,12 +120,39 @@ def _apply_function(expression: Apply, functions: dict[str, RuntimeFunction]) ->
     return _as_literal(result)
 
 
+
+def _substitute(expression: Expr, name: str, value: Expr) -> Expr:
+    """Capture-avoiding substitution for this non-function expression subset."""
+    if isinstance(expression, Variable):
+        return value if expression.name == name else expression
+    if isinstance(expression, (Literal, ResultLiteral)):
+        return expression
+    if isinstance(expression, (Add, Subtract, Multiply, Divide)):
+        return type(expression)(_substitute(expression.left, name, value),
+                                _substitute(expression.right, name, value))
+    if isinstance(expression, Apply):
+        return Apply(expression.function, _substitute(expression.argument, name, value))
+    if isinstance(expression, Attempt):
+        return Attempt(_substitute(expression.expression, name, value))
+    if isinstance(expression, MatchResult):
+        success = expression.success_branch
+        if expression.success_name != name:
+            success = _substitute(success, name, value)
+        failures = tuple((code, _substitute(branch, name, value))
+                         for code, branch in expression.failure_branches)
+        fallback = (None if expression.default_failure_branch is None else
+                    _substitute(expression.default_failure_branch, name, value))
+        return MatchResult(_substitute(expression.result, name, value),
+                           expression.success_name, success, failures, fallback)
+    raise EvaluationError(f"Cannot substitute into {type(expression).__name__}.")
+
+
 def step(expression: Expr, context: dict[str, QuantityType],
          environment: RuntimeEnvironment, signature: QuantitySignature,
          functions: dict[str, RuntimeFunction] | None = None) -> Expr | None:
     """Perform one left-to-right call-by-value reduction step.
 
-    Returns None exactly when expression is a value (a Literal). Variables
+    Returns None exactly when expression is a final value. Variables
     reduce to their environment values. Static typing is checked before stepping.
     """
     infer_type(expression, context, signature)
@@ -134,6 +161,23 @@ def step(expression: Expr, context: dict[str, QuantityType],
 
     if isinstance(expression, (Literal, ResultLiteral)):
         return None
+    if isinstance(expression, MatchResult):
+        if not isinstance(expression.result, ResultLiteral):
+            following = step(expression.result, context, environment, signature, runtime_functions)
+            if following is None:
+                raise EvaluationError("MatchResult operand did not reduce to a Result value.")
+            return MatchResult(following, expression.success_name, expression.success_branch,
+                               expression.failure_branches, expression.default_failure_branch)
+        result = expression.result
+        if result.value is not None:
+            return _substitute(expression.success_branch, expression.success_name,
+                               Literal(result.value, result.result_type.value_type))
+        for code, branch in expression.failure_branches:
+            if code == result.error_code:
+                return branch
+        if expression.default_failure_branch is not None:
+            return expression.default_failure_branch
+        raise EvaluationError(f"No handler for Result failure {result.error_code!r}.")
     if isinstance(expression, Attempt):
         return _attempt_to_literal(expression, context, environment, signature, runtime_functions)
     if isinstance(expression, Variable):
@@ -176,7 +220,7 @@ def step_checked(expression: Expr, context: dict[str, QuantityType],
 def evaluate(expression: Expr, context: dict[str, QuantityType],
              environment: RuntimeEnvironment, signature: QuantitySignature,
              functions: dict[str, RuntimeFunction] | None = None,
-             max_steps: int = 10000) -> Quantity:
+             max_steps: int = 10000) -> Quantity | ResultValue:
     """Evaluate to a runtime quantity, checking static/runtime type agreement."""
     expected = infer_type(expression, context, signature)
     _check_environment(context, environment)
