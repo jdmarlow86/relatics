@@ -918,3 +918,20 @@ The current runtime prototype requires both dimension and kind equality for addi
 Trigonometric functions require an `Angle` kind and return a `Ratio` kind. This addresses the dimensionless-angle ambiguity in the pendulum example.
 
 The implementation is not yet part of the static typing judgment. The kind algebra is finite and incomplete; a general theory of kind constructors, subkinds, conversions, and domain-specific extensions remains open.
+
+
+## 19. Static typing for declared quantity kinds
+
+The finite expression checker is specified in [Static Typing for Dimensional and Semantic Quantities](static-quantity-typing.md), implemented in `src/relatica_static_types.py`, and tested in `tests/test_static_quantity_typing.py`.
+
+The working judgment is:
+
+\[
+\Gamma\vdash_{\Sigma}e:\operatorname{Quantity}(\mathbf d,\kappa)
+\]
+
+Here \(\Sigma\) declares extensible quantity kinds, their dimensions, and explicit operator/function rules. \(\Gamma\) assigns declared quantity types to variables. The checker infers the type of a small expression tree without evaluating numerical values.
+
+Addition and subtraction require identical dimension-and-kind pairs. Multiplication and division require a unique declared kind rule; the result dimension is independently derived by exponent arithmetic and checked against the declared result kind. Function application requires a declared input-kind/output-kind rule.
+
+This is a finite static checker, not yet the complete Relatica type system. It does not establish preservation, progress, or soundness. Those require a defined evaluation semantics and proofs.
