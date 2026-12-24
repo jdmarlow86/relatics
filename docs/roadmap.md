@@ -33,3 +33,20 @@
 - [ ] Prove or mechanize a simulation relation between recursive evaluation, small-step transitions, and the formal semantics.
 
 **Status:** Primitive semantics are shared. Evaluator control flow and public failure APIs remain distinct by design for now; full evaluator equivalence is not established.
+
+
+### Unified public evaluator API and systematic equivalence
+
+**Implementation:** `src/relatica_evaluation_result.py`, `src/relatica_interpreter.py`, `src/relatica_outcomes.py`; tests in `tests/test_evaluator_parity.py`; overview in `docs/evaluator-architecture.md`.
+
+- [x] Define one public `EvaluationResult[T]` with success and declared-failure cases.
+- [x] Distinguish outer evaluation failure from the language-level `ResultValue` created by `Attempt`.
+- [x] Expose the same `evaluate_result` API shape from both execution strategies.
+- [x] Preserve static errors and implementation/contract defects as exceptions.
+- [x] Retain compatibility entry points while directing new callers to the shared API.
+- [x] Expand parity testing with a deterministic bounded family of nested typed expressions.
+- [ ] Add grammar-generated/property-based coverage for every AST constructor and primitive signature rule.
+- [ ] Compare complete small-step traces with recursive evaluation outcomes.
+- [ ] Prove or mechanize a simulation theorem establishing observable equivalence.
+
+**Status:** Shared public result contract and selected finite parity tests are implemented. General equivalence remains unproved.
