@@ -177,12 +177,9 @@ def evaluate_outcome(
         left_type = infer_type(expression.left, context, signature)
         right_type = infer_type(expression.right, context, signature)
         matching_rules = [rule for rule in signature.operator_rules if rule.operator == op_name and rule.left_kind == left_type.kind and rule.right_kind == right_type.kind]
-        if op_name in {"add", "sub"}:
-            declared_failures = set()
-        else:
-            if len(matching_rules) != 1:
-                raise InterpreterContractError("Expected exactly one applicable operator rule.")
-            declared_failures = set(matching_rules[0].failures)
+        if len(matching_rules) != 1:
+            raise InterpreterContractError("Expected exactly one applicable operator rule.")
+        declared_failures = set(matching_rules[0].failures)
         left = evaluate_outcome(expression.left, context, environment, signature, runtime_functions)
         if not left.is_success:
             return left
