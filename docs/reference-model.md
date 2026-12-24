@@ -30,15 +30,15 @@ C::z : Node
 
 Two identity equations are declared:
 
-[
+$$
 A::x\sim B::y,\qquad B::y\sim C::z
-]
+$$
 
 A separate global requirement states:
 
-[
+$$
 A::x\not\sim C::z
-]
+$$
 
 Each identity equation, considered individually, is compatible with the distinctness requirement. Together, their transitive closure puts all three members in one equivalence class, violating the separation requirement.
 
@@ -85,11 +85,11 @@ A test module, `tests/test_three_way_composition.py`, exercises three finite con
 
 Both parenthesizations were executed:
 
-[
+$$
 (A\oplus B)\oplus C
 \qquad\text{and}\qquad
 A\oplus(B\oplus C)
-]
+$$
 
 The tests cover left-associated transitive identity, right-associated transitive identity, and equality of a directed-chain structural signature for the two results. This is evidence for this finite case only, not a general associativity proof.
 
