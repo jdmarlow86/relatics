@@ -5,7 +5,6 @@ Programming defects and contract violations remain exceptions.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 from typing import Callable
 
@@ -15,38 +14,12 @@ from src.relatica_static_types import (
     QuantitySignature, QuantityType, ResultLiteral, ResultType, StaticTypeError,
     Subtract, Variable, infer_type,
 )
-from src.relatica_interpreter import ResultValue
+from src.relatica_evaluation_result import EvaluationResult, FailureValue, ResultValue
+from src.relatica_interpreter import EvaluationError
 from src.relatica_primitives import PrimitiveContractError, apply_binary, apply_function, default_functions as primitive_functions
 
 
-@dataclass(frozen=True)
-class FailureValue:
-    code: str
-    message: str
-
-
-@dataclass(frozen=True)
-class Outcome:
-    """Exactly one successful value or one declared computational failure."""
-    value: Quantity | ResultValue | None = None
-    failure: FailureValue | None = None
-
-    def __post_init__(self) -> None:
-        if (self.value is None) == (self.failure is None):
-            raise ValueError("Outcome must contain exactly one of value or failure.")
-
-    @property
-    def is_success(self) -> bool:
-        return self.failure is None
-
-    @classmethod
-    def success(cls, value: Quantity | ResultValue) -> "Outcome":
-        return cls(value=value)
-
-    @classmethod
-    def failed(cls, code: str, message: str) -> "Outcome":
-        return cls(failure=FailureValue(code, message))
-
+Outcome = EvaluationResult
 
 class InterpreterContractError(RuntimeError):
     """A runtime environment or implementation violates its declared contract."""
@@ -98,7 +71,7 @@ def _declared_effects(expression: Expr, signature: QuantitySignature) -> set[str
     return effects
 
 
-def evaluate_outcome(
+def evaluate_result(
     expression: Expr,
     context: dict[str, QuantityType],
     environment: RuntimeEnvironment,
@@ -216,3 +189,7 @@ def evaluate_outcome(
         return Outcome.success(value)
 
     raise StaticTypeError(f"Unsupported expression node: {type(expression).__name__}")
+
+
+# Backwards-compatible name; the public result type is now shared.
+evaluate_outcome = evaluate_result
