@@ -272,3 +272,239 @@ These tests show that the validator accepts the selected well-typed traces and r
 7. Mechanize the judgments and proofs in a proof assistant.
 
 **Conclusion:** Relatica now checks a meaningful machine-level typing invariant during execution. The next formal step is to turn the validator's contracts into inductive rules and prove preservation from those rules.
+
+
+---
+
+# Formal Continuation Typing Rules
+
+**Status:** The continuation contracts are now expressed as compositional typing rules and mirrored by executable inference in `src/relatica_machine.py`. Unit tests cover each frame rule, composition, and rejection of incompatible stacks. These are formal specification rules and executable checks; the preservation theorem remains conditional and is not mechanized.
+
+## 1. Continuation judgment
+
+We write:
+
+\[
+\Gamma;\Sigma\vdash K:A\Rightarrow B
+\]
+
+to mean that continuation (K), when supplied with a normal value of type (A), produces a normal value of type (B), provided its primitive contracts are respected.
+
+The judgment concerns normal-value flow. Declared failures are handled by separate propagation and capture rules below; they are not silently treated as ordinary values.
+
+For an empty continuation:
+
+\[
+\frac{}{\Gamma;\Sigma\vdash\epsilon:A\Rightarrow A}
+\quad(\textsc{K-Empty})
+\]
+
+For sequential continuation composition:
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash K_1:B\Rightarrow C
+ \qquad
+ \Gamma;\Sigma\vdash K_2:A\Rightarrow B
+}{
+ \Gamma;\Sigma\vdash K_1\circ K_2:A\Rightarrow C
+}
+\quad(\textsc{K-Compose})
+\]
+
+The rightmost continuation receives the current control first. Thus (K_1\circ K_2) means: execute (K_2), then pass its result to (K_1).
+
+## 2. Frame rules
+
+Let (e=e_1\mathbin{op}e_2), with inferred types (A,B,C) as prescribed by the unique operator rule in (Sigma).
+
+### Binary-left frame
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash e_1:A
+ \qquad
+ \Gamma;\Sigma\vdash e_2:B
+ \qquad
+ \Sigma\vdash op:A\times B\to C
+}{
+ \Gamma;\Sigma\vdash
+ \operatorname{BL}(e,e_2):A\Rightarrow C
+}
+\quad(\textsc{K-BinLeft})
+\]
+
+### Binary-right frame
+
+Once the left operand has evaluated to (v_A:A):
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash e_2:B
+ \qquad
+ \Gamma;\Sigma\vdash op:A\times B\to C
+ \qquad
+ v_A:A
+}{
+ \Gamma;\Sigma\vdash
+ \operatorname{BR}(e,v_A):B\Rightarrow C
+}
+\quad(\textsc{K-BinRight})
+\]
+
+The runtime quantity retained by the frame must have exactly the statically inferred left-operand type.
+
+### Function-argument frame
+
+For a uniquely declared function rule (f:A\to B):
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash e:A
+ \qquad
+ \Sigma\vdash f:A\to B
+}{
+ \Gamma;\Sigma\vdash
+ \operatorname{Fun}(f,e):A\Rightarrow B
+}
+\quad(\textsc{K-Fun})
+\]
+
+### Attempt frame
+
+For an attempted expression with value type (A) and statically inferred failure set (F):
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash e:A
+ \qquad
+ F=\operatorname{Errors}_{\Sigma}(e)
+}{
+ \Gamma;\Sigma\vdash
+ \operatorname{Attempt}(A,F):A\Rightarrow\operatorname{Result}(A,F)
+}
+\quad(\textsc{K-Attempt})
+\]
+
+The failure set is part of the Result type. A failure outside (F) is a contract violation, not a successful capture.
+
+### MatchResult frame
+
+Suppose the scrutinee has type (\operatorname{Result}(A,F)). The success branch is typed under (\Gamma,x:A); each failure branch is typed under (\Gamma). All branches must have the same type (B):
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash e_r:\operatorname{Result}(A,F)
+ \qquad
+ \Gamma,x:A;\Sigma\vdash e_s:B
+ \qquad
+ \forall f\in F,\;\Gamma;\Sigma\vdash e_f:B
+}{
+ \Gamma;\Sigma\vdash
+ \operatorname{Match}(e_r,x,e_s,\{e_f\}):\operatorname{Result}(A,F)\Rightarrow B
+}
+\quad(\textsc{K-Match})
+\]
+
+The premise for every (f\in F) is discharged by explicit handlers or a default branch.
+
+### Restore-context frame
+
+For a branch result of type (B), restoration does not change the value type:
+
+\[
+\frac{
+ \Gamma' = \Gamma[x:A]
+}{
+ \Gamma';\Sigma\vdash
+ \operatorname{Restore}(\Gamma,\rho):B\Rightarrow B
+}
+\quad(\textsc{K-Restore})
+\]
+
+Operationally, the frame restores the prior context and environment together. The type-level rule states that this restoration is value-type preserving; the saved environment must itself satisfy the prior context.
+
+## 3. Failure propagation and capture
+
+Normal-value continuation typing is supplemented by a failure judgment. Write:
+
+\[
+\Gamma;\Sigma\vdash K\dashv F
+\]
+
+when failures in set (F) may propagate through (K) without being converted into ordinary values.
+
+Ordinary binary, function, MatchResult-branch, and restoration frames propagate a declared failure unchanged. Attempt is the boundary that captures its admitted failure set:
+
+\[
+\frac{f\in F}{
+ \operatorname{Failure}(f)
+ \xrightarrow{\operatorname{Attempt}(A,F)}
+ \operatorname{ResultFailure}(f)
+}
+\quad(\textsc{K-Capture})
+\]
+
+If (f\notin F), capture is forbidden. If no enclosing Attempt frame captures a failure, it reaches the machine's explicit Failed terminal state.
+
+This separation prevents the continuation's normal input/output types from concealing its failure behavior. A future refinement can make the propagated failure set a first-class component of the continuation contract.
+
+## 4. Stack composition
+
+For stack (K=F_1::\cdots::F_n), with (F_1) outermost and (F_n) next to receive control, composition is valid exactly when:
+
+\[
+\operatorname{in}(F_n)=A,
+\qquad
+\operatorname{out}(F_{i+1})=\operatorname{in}(F_i),
+\qquad
+\operatorname{out}(F_1)=B.
+\]
+
+Then:
+
+\[
+\Gamma;\Sigma\vdash K:A\Rightarrow B.
+\]
+
+The executable function `infer_continuation_type` computes this composed input/output contract and rejects any adjacent mismatch. The machine-state validator uses the same composition check.
+
+## 5. Executable correspondence
+
+The Python frame contracts correspond to the rules as follows:
+
+| Formal rule | Executable frame |
+|---|---|
+| K-BinLeft | `BinaryLeftFrame` |
+| K-BinRight | `BinaryRightFrame` |
+| K-Fun | `FunctionArgumentFrame` |
+| K-Attempt | `AttemptFrame` |
+| K-Match | `MatchResultFrame` |
+| K-Restore | `RestoreContextFrame` |
+| K-Compose | `infer_continuation_type` |
+
+The test suite `tests/test_continuation_rules.py` checks the input/output types of every frame, Attempt's exact inferred error set, successful stack composition, the empty-stack identity contract, and rejection of an incompatible frame composition.
+
+These tests establish correspondence for the tested finite signature and expressions. They do not constitute a proof that the Python implementation realizes every derivation of the formal rules.
+
+## 6. Preservation obligation
+
+The next theorem is now precisely scoped:
+
+\[
+\frac{
+ \Gamma;\Sigma\vdash K:A\Rightarrow B
+ \qquad
+ \Gamma;\Sigma\vdash c:A
+ \qquad
+ \langle c,K\rangle\to\langle c',K'\rangle
+}{
+ \Gamma';\Sigma\vdash K':A'\Rightarrow B
+ \quad\text{and}\quad
+ \Gamma';\Sigma\vdash c':A'
+}
+\]
+
+where (\Gamma') may differ only through a well-typed lexical branch extension or its corresponding restoration. Failure transitions are proved separately using propagation and capture.
+
+This is the target preservation schema, not yet a completed proof. The proof must establish each machine transition preserves both the current-control typing and the continuation contract, including the declared failure effects.
