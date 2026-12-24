@@ -33,8 +33,7 @@ class DimensionalConsistencyTests(unittest.TestCase):
         length = Quantity.of(1, "m")
         angular_acceleration = gravity / length
         self.assertEqual(angular_acceleration.dimension, (0, 0, -2))
-        self.assertEqual(angular_acceleration.kind, "Quotient[LinearAcceleration,Length]")
-        # The equation's semantic role is declared by its pendulum operation profile.
+        self.assertEqual(angular_acceleration.kind, "AngularAcceleration")
         require_dimension(angular_acceleration, pendulum_dimensions()["angular_acceleration"],
                           "pendulum angular acceleration")
 
