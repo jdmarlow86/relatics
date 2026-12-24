@@ -54,6 +54,9 @@ function renderMarkdownWithMath(markdown) {
   let html = marked.parse(markdown, { gfm: true, breaks: false });
 
   mathBlocks.forEach((value, i) => {
+    // Replace the whole Markdown paragraph so the display-math block is not
+    // nested inside an invalid <p>, which can prevent MathJax from processing it.
+    html = html.replace(`<p>RELATICAMATHBLOCK${i}TOKEN</p>`, value);
     html = html.replace(`RELATICAMATHBLOCK${i}TOKEN`, value);
   });
   inlineMath.forEach((value, i) => {
@@ -82,7 +85,7 @@ async function loadDocument(i){
  $("#markdown-body").innerHTML='<div class="loading-state">Loading document<span>…</span></div>';$("#toc").innerHTML="";$("#previous-doc").disabled=i===0;$("#next-doc").disabled=i===documents.length-1;
  $("#previous-doc").onclick=()=>loadDocument(i-1);$("#next-doc").onclick=()=>loadDocument(i+1);$("#source-link").href=d.file;history.replaceState(null,"","#"+d.id);document.querySelector("[data-home]").classList.remove("active");
  try{let md=cache.get(d.id);if(!md){const response=await fetch(d.file);if(!response.ok)throw new Error("Could not load "+d.file);md=await response.text();cache.set(d.id,md);}
- $("#markdown-body").innerHTML=window.marked?renderMarkdownWithMath(md):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);MathJax.typesetPromise([$("#markdown-body")]).catch(err=>console.error("MathJax rendering failed:",err));}
+ $("#markdown-body").innerHTML=window.marked?renderMarkdownWithMath(md):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax){try{if(MathJax.startup&&MathJax.startup.promise)await MathJax.startup.promise;if(MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);await MathJax.typesetPromise([$("#markdown-body")]);}}catch(err){console.error("MathJax rendering failed:",err);}}
  }catch(err){$("#markdown-body").innerHTML='<div class="empty-search">The document could not be loaded. Open the <a href="'+d.file+'">Markdown source</a> in the repository.</div>';}
  $("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});
 }
