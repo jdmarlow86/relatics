@@ -58,13 +58,14 @@ class ContinuationRuleTests(unittest.TestCase):
                          result_type.value_type)
         self.assertEqual(_frame_output_type(frame, self.context, self.signature),
                          result_type)
-        self.assertEqual(set(result_type.errors), {"DivisionByZero"})
+        self.assertEqual(set(result_type.errors), {"DivisionByZero", "NonFiniteResult"})
 
     def test_match_result_frame_rule(self):
         attempted = Attempt(Divide(Variable("theta"), Variable("time")))
         expr = MatchResult(
             attempted, "omega", Variable("omega"),
-            (("DivisionByZero", Literal(-1.0, self.omega)),))
+            (("DivisionByZero", Literal(-1.0, self.omega)),),
+            Literal(-2.0, self.omega))
         frame = MatchResultFrame(expr)
         self.assertEqual(_frame_input_type(frame, self.context, self.signature),
                          infer_type(attempted, self.context, self.signature))
