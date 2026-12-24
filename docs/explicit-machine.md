@@ -142,3 +142,133 @@ These finite tests are implementation evidence, not a proof of determinism or pr
 5. Mechanize determinism, progress, preservation, and simulation.
 
 **Conclusion:** successful termination, declared failure, and Attempt capture are now explicit machine behavior. Determinism and progress have precise statements and paper proofs under a stated well-formedness invariant; general machine-checked verification remains future work.
+
+
+---
+
+# Continuation Typing and Machine Preservation
+
+**Status:** An executable machine-typing validator is implemented in `src/relatica_machine.py`. It checks control/frame compatibility, adjacent continuation compatibility, runtime environment bindings, and declared failures. Trace-level tests verify that the judgment holds before every tested transition. This is finite executable evidence, not a proof for all machine states.
+
+## 1. Why expression typing is insufficient
+
+Ordinary expression typing establishes:
+
+\[
+\Gamma;\Sigma\vdash e:\tau.
+\]
+
+But an abstract machine contains more than an expression. It also contains pending work. A well-typed expression can be placed beside an incompatible continuation and produce an invalid machine configuration.
+
+We therefore introduce a machine judgment.
+
+## 2. Machine typing judgment
+
+Write:
+
+\[
+\Gamma;\Sigma\vdash\langle c,K\rangle:\tau
+\]
+
+to mean that control (c), continuation stack (K), and expected final type (	au) form a compatible machine configuration under static context (Gamma) and signature (Sigma).
+
+The judgment has four obligations:
+
+1. **Control compatibility:** an expression has its inferred type; a runtime quantity has its declared dimension and semantic kind; a Result value has the value type and failure effects expected at that position.
+2. **Top-frame compatibility:** the control's type is the input type expected by the top continuation frame.
+3. **Stack compatibility:** each inner continuation frame produces exactly the type expected by the next outer frame.
+4. **Runtime consistency:** every variable in the active context has a finite runtime quantity of exactly its declared type; every failure is declared, and any active Attempt frame admits the failure it captures.
+
+For a continuation (K=F_1::F_2::cdots::F_n), with (F_1) the top frame, define:
+- (operatorname{in}(F)): the type consumed by a frame;
+- (operatorname{out}(F)): the type produced by a frame.
+
+The stack obligation is:
+
+\[
+\operatorname{out}(F_{i+1})=\operatorname{in}(F_i)
+\quad (1\le i<n).
+\]
+
+At the top:
+
+\[
+\operatorname{type}(c)=\operatorname{in}(F_1).
+\]
+
+For an empty stack, control must have the complete expression's expected type (	au).
+
+## 3. Frame typing contracts
+
+| Frame | Input type | Output type |
+|---|---|---|
+| Binary-left | Left operand type | Enclosing operator result |
+| Binary-right | Right operand type | Enclosing operator result |
+| Function-argument | Function argument type | Function result type |
+| Attempt | Attempted quantity type | Result type with declared effects |
+| MatchResult | Scrutinee Result type | Common branch type |
+| RestoreContext | Branch result type | Same branch result type |
+
+A frame stores enough syntax or type metadata to recover its input and output contracts. The function frame retains its original Apply expression; the restoration frame retains the branch result type and the prior lexical context and environment.
+
+## 4. Executable validator
+
+The implementation adds:
+
+- `validate_machine_state(state)`: raises a contract error if the machine-typing invariant is violated.
+- `machine_typing_judgment(state)`: returns whether the invariant holds.
+- Validation at the beginning of every `machine_step`.
+
+This validator is an executable approximation of the judgment. Python's ordinary type system does not enforce the invariant statically, and a runtime validator is not itself a proof of preservation.
+
+The validator also checks that MatchResult restoration restores both the static context and runtime environment. This prevents a branch-local success binding from leaking after the branch returns or fails.
+
+## 5. Preservation theorem
+
+**Theorem (machine preservation, conditional).** If:
+
+\[
+\Gamma;\Sigma\vdash\langle c,K\rangle:\tau
+\]
+
+and the machine takes a valid transition to (M'), then (M') satisfies the corresponding machine-typing judgment. If the transition changes the active lexical context, the judgment is interpreted under that updated context.
+
+**Proof strategy.** Induct/case-analyze on the transition rule:
+
+- Literal and variable transitions replace an expression with a quantity of its inferred type.
+- Result-literal transitions construct a Result value matching the declared Result type.
+- Binary decomposition pushes a frame whose input contract matches the selected operand; the adjacent stack equation is preserved.
+- Binary contraction consumes the right operand and produces the operator's statically inferred result type, using the shared primitive contract.
+- Function decomposition and contraction follow the function rule's input/output types.
+- Attempt pushes a frame whose input is the attempted quantity type and whose output is the inferred Result type. Success wraps a quantity of that type; a permitted declared failure becomes a Result failure with an admitted code.
+- MatchResult pushes a frame expecting its Result scrutinee. Its selected branch has the common inferred result type. The success branch extends the context and environment with the same value type; restoration removes both bindings.
+- Failure propagation removes an ordinary frame without changing the failure. Attempt capture converts it into a Result failure admitted by the frame.
+
+The proof relies on the shared primitive contract returning exactly the statically declared result type or a declared failure, and on well-formed continuation frames. The current implementation and finite tests support these cases, but this case analysis has not been machine-checked. In particular, a fully formal proof still needs a precise inductive definition of frame typing and a theorem for every constructor.
+
+## 6. Trace-level evidence
+
+`tests/test_continuation_typing.py` checks the machine-typing judgment before each transition in representative traces:
+
+- arithmetic;
+- Attempt success and failure;
+- unhandled failure;
+- MatchResult success and failure branches;
+- branch-scope restoration;
+- rejection of a deliberately malformed control/frame pair.
+
+The latest full CI run completed with **117 passing tests**.
+
+These tests show that the validator accepts the selected well-typed traces and rejects the selected malformed state. They do not prove preservation for every reachable state or establish the mathematical theorem without its stated assumptions.
+
+## 7. Remaining proof obligations
+
+1. Define frame typing as an inductive relation rather than a runtime helper.
+2. Give a formal typing rule for each continuation constructor.
+3. Prove primitive preservation from the signature and implementation contracts.
+4. Prove machine preservation by cases over all transition rules.
+5. Prove progress from the same well-formed machine-state invariant.
+6. Reconnect the explicit machine to recursive semantics with a simulation theorem.
+7. Mechanize the judgments and proofs in a proof assistant.
+
+**Conclusion:** Relatica now checks a meaningful machine-level typing invariant during execution. The next formal step is to turn the validator's contracts into inductive rules and prove preservation from those rules.
