@@ -260,3 +260,20 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Extend beyond scalar quantities to the wider Relatica expression language.
 
 **Status:** Finite executable AST and evaluator implemented. Runtime checks support experiments but do not constitute metatheoretic proofs.
+
+
+## Explicit partiality — Result prototype
+
+**Specification:** [Partiality and Results](partiality-and-results.md).
+
+- [x] Introduce a typed \`Result(Q, F)\` expression type.
+- [x] Add \`Attempt(e)\` to capture declared runtime failures as values.
+- [x] Represent success and failure as distinct final result values.
+- [x] Test successful division and division-by-zero capture.
+- [x] Preserve ordinary evaluator errors for failures not declared by the Result type.
+- [ ] Move failure declarations from inferred hard-coded analysis into signature/operator/function declarations.
+- [ ] Add explicit Result inspection and recovery/branching constructs.
+- [ ] Replace exception-mediated capture with direct formal result transition rules.
+- [ ] Prove preservation and conditional progress for the Result-extended language.
+
+**Status:** Finite explicit Result/Attempt prototype implemented. Failure analysis and evaluator semantics remain preliminary; no general totality or soundness theorem is claimed.
