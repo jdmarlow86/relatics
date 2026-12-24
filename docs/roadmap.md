@@ -223,3 +223,21 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Integrate semantic kinds into static Relatica typing judgments.
 
 **Status:** Finite runtime prototype implemented; general kind algebra and static integration remain open.
+
+
+## Static quantity typing — finite checker
+
+**Specification:** [Static Quantity Typing](static-quantity-typing.md).
+
+- [x] Define declared extensible quantity kinds with dimensions.
+- [x] Define a typing context for expression variables.
+- [x] Implement static type inference for variables, addition, subtraction, multiplication, division, and declared functions.
+- [x] Require explicit operator/function rules for semantic kind propagation.
+- [x] Check derived dimensions against declared result-kind dimensions.
+- [x] Demonstrate valid and invalid pendulum expressions.
+- [x] Demonstrate domain-specific custom kinds without changing the checker.
+- [ ] Define a complete Relatica expression grammar and connect it to the checker.
+- [ ] Define operational semantics and prove preservation/progress for an appropriate executable subset.
+- [ ] Add explicit conversion/coercion rules, polymorphism, and module/import semantics only where justified.
+
+**Status:** Finite static quantity-expression checker implemented. It is a prototype, not a verified or complete Relatica type system.
