@@ -901,3 +901,20 @@ This is presently a runtime prototype, not an integrated static typing rule. Rad
 The pendulum checks establish that \(g/L\) has angular-acceleration dimension when angle is dimensionless, and that both terms in the ideal mechanical-energy expression have energy dimension.
 
 Open work includes a larger SI base-dimension system, derived-unit parsing, affine units, uncertainty, static typing integration, and a decision about semantic quantity kinds such as angle.
+
+
+## 18. Semantic quantity kinds (finite prototype)
+
+The dimensional quantity prototype now distinguishes physical dimension from semantic quantity kind:
+
+\[
+\operatorname{Quantity}(\mathbf d,\kappa).
+\]
+
+Dimension \(\mathbf d\) captures SI exponent behavior; kind \(\kappa\) captures the semantic role of a quantity. This distinction matters when two quantities share dimensions but are not interchangeable, such as angle and generic ratio, or angular velocity and linear velocity.
+
+The current runtime prototype requires both dimension and kind equality for addition, subtraction, and unit conversion. Multiplication and division propagate dimensions algebraically and use a finite explicit kind-rule table. Unrecognized kind combinations remain explicit compound kinds rather than being guessed equivalent.
+
+Trigonometric functions require an `Angle` kind and return a `Ratio` kind. This addresses the dimensionless-angle ambiguity in the pendulum example.
+
+The implementation is not yet part of the static typing judgment. The kind algebra is finite and incomplete; a general theory of kind constructors, subkinds, conversions, and domain-specific extensions remains open.
