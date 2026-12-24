@@ -388,9 +388,79 @@ No other reduction rules exist in the fragment. \(\square\)
 
 Preservation says that evaluation does not change an expression's assigned type. It does not say that evaluation terminates, that every expression has a value, that a model is physically correct, or that the implementation conforms to the abstract semantics.
 
-## 8. Progress: statement and remaining proof obligation
+## 8. Progress
 
-For closed expressions, the intended progress theorem is:
+A conventional progress theorem says that a well-typed expression is either a value or can take a step. That statement is too strong for a language whose well-typed primitive operations may fail. For example, a well-typed division expression can have a zero denominator at runtime.
+
+We therefore state an effect-aware theorem first, then derive ordinary progress for the effect-free subset.
+
+### 8.1 Evaluation contexts and failure frontiers
+
+Evaluation is left-to-right and call-by-value. The ordinary evaluation contexts are:
+
+\[
+E ::= [\,]\mid E\ op\ e\mid v\ op\ E\mid f(E)
+\]
+
+These contexts do not cross an Attempt boundary or enter an unselected MatchResult branch.
+
+A primitive redex \(p\) is either \(op(v_1,v_2)\) or \(f(v)\). Its primitive outcome is supplied by \(\delta_\Sigma\).
+
+Define a failure frontier \(e\Downarrow_{\mathrm{front}}(f,d)\) when:
+
+\[
+e=E[p]
+\qquad
+\delta_\Sigma(p)=\operatorname{Failure}(f,d)
+\]
+
+and \(E\) is the active evaluation context, containing no intervening Attempt. The signature contract entails that \(f\) belongs to the declared effect set of the primitive rule and hence to the expression's accumulated, unhandled effects at that frontier.
+
+If the frontier is enclosed by an Attempt, the catch rule applies:
+
+\[
+\frac{
+\delta_\Sigma(p)=\operatorname{Failure}(f,d)
+}{
+\operatorname{Attempt}(E[p])
+\rightarrow
+\operatorname{Failure}(f,d)
+}
+\quad(\textsc{E-Attempt-Failure})
+\]
+
+The enclosing ordinary evaluation contexts propagate this step outward. If there is no enclosing Attempt, the frontier is an explicit language-level failure outcome, not an undeclared evaluator defect. A later language-design decision may choose whether top-level evaluation exposes this outcome as a diagnostic or requires callers to use Attempt; this theorem does not silently turn it into a quantity value.
+
+For success, once the operand expression reaches a quantity value \(v\):
+
+\[
+\operatorname{Attempt}(v)\rightarrow\operatorname{Success}(v)
+\quad(\textsc{E-Attempt-Value})
+\]
+
+Ordinary congruence rules evaluate inside Attempt until either this rule or the failure-capture rule applies.
+
+### 8.2 Canonical forms
+
+**Lemma 3 — Quantity canonical forms.** If \(\varnothing\vdash_\Sigma v:Q\) and \(v\) is a value, then \(v\) is a finite typed quantity literal of type \(Q\).
+
+**Lemma 4 — Result canonical forms.** If \(\varnothing\vdash_\Sigma r:\operatorname{Result}(Q,F)\) and \(r\) is a result value, then either:
+
+\[
+r=\operatorname{Success}(v),\quad \varnothing\vdash_\Sigma v:Q
+\]
+
+or:
+
+\[
+r=\operatorname{Failure}(f,d),\quad f\in F.
+\]
+
+**Proofs.** Immediate by inspection of the value grammar and inversion of the corresponding typing rules. \(\square\)
+
+### 8.3 Theorem 2 — Effect-aware progress
+
+Assume P1–P3 from Section 7 and that every declared primitive operation has a total outcome specification: for every correctly typed tuple of value arguments, \(\delta_\Sigma\) returns either a successful value of the declared output type or a declared failure from that rule's effect set.
 
 If:
 
@@ -398,15 +468,53 @@ If:
 \varnothing\vdash_\Sigma e:T
 \]
 
-then either \(e\) is a final value, or there exists a valid next transition, or a declared failure is available to the enclosing Attempt for capture.
+then one of the following broad cases applies:
 
-This is conditional on:
-- all referenced functions having implementations satisfying P2;
-- all declared failure cases having semantic rules;
-- the expression being closed (or its environment satisfying the typing context);
-- no host-language exception, missing implementation, or evaluator defect being mistaken for a language-level result.
+1. \(e\) is a final value;
+2. there exists \(e'\) such that \(e\rightarrow e'\);
+3. there exist \(f,d\) such that \(e\Downarrow_{\mathrm{front}}(f,d)\), with no enclosing Attempt available to capture that failure.
 
-A complete proof requires a case analysis over the same syntax and a precise account of failure propagation through evaluation contexts. That proof is the next metatheoretic task. The current Python evaluator still raises host exceptions for some undeclared arithmetic/runtime failures, so unconditional progress for the implementation is not claimed.
+In particular, when a failure frontier occurs inside an enclosing Attempt, the failure-capture rule provides a valid next transition, so case 2 applies rather than case 3.
+
+**Proof.** By induction on the typing derivation, with inversion on the final typing rule.
+
+- **Literal.** A typed quantity literal is a value by definition; case 1.
+- **Variable.** A closed expression cannot be a free variable, so this case is impossible.
+- **Binary operator.** By inversion, both operands are closed and have the input types required by a unique operator rule. By the induction hypothesis, evaluate the left operand first. If it can step, the left congruence rule steps the whole expression. If it is a failure frontier, that declared failure is the current outcome; an enclosing Attempt, if present, captures it by E-Attempt-Failure. If the left operand is a value, apply the induction hypothesis to the right operand and use the right congruence rule when it steps. If both operands are values, totality of \(\delta_\Sigma\) gives either a correctly typed successful result, which steps by E-Op, or a declared failure frontier. Thus the operator is never stuck for an undeclared reason.
+- **Function application.** By inversion, its argument has the declared input type. The induction hypothesis either supplies a step, a declared failure frontier, or a value. For a value argument, totality of the function outcome specification gives either a typed successful result step or a declared failure frontier.
+- **Attempt.** Its operand has quantity type. By the induction hypothesis, the operand is a value, can step, or has a declared failure frontier. In the first case, E-Attempt-Value steps to Success. In the second, congruence steps the operand under Attempt. In the third, the failure-capture rule steps to Failure; the failure is admitted by the Attempt result effect set.
+- **MatchResult.** By inversion, the scrutinee has type Result(Q,F). If it can step, the scrutinee congruence rule steps the whole match. A closed well-typed scrutinee cannot be a variable. If it is a result value, Lemma 4 gives either Success(v) with v:Q, or Failure(f,d) with f in F. In the success case, the success rule steps by substitution; Lemma 1 ensures the selected branch has the match's result type. In the failure case, exhaustiveness in T-Match guarantees either an explicit handler for f or a default branch, so the corresponding match rule steps.
+- **Result values.** Success(v) and Failure(f,d) are final values by definition; case 1.
+
+These cases exhaust the fragment's expression constructors. A failure frontier without an enclosing Attempt is an explicitly declared computation outcome; it is not an unexplained stuck state. \(\square\)
+
+### 8.4 Corollary 2 — Ordinary progress for effect-free expressions
+
+If:
+
+\[
+\varnothing\vdash_\Sigma e:Q
+\qquad\text{and}\qquad
+\operatorname{Eff}_\Sigma(e)=\varnothing
+\]
+
+then either \(e\) is a quantity value or there exists \(e'\) such that:
+
+\[
+e\rightarrow e'.
+\]
+
+**Proof.** Apply Theorem 2. A failure frontier is impossible because primitive soundness requires every primitive failure to belong to its declared effect set, while the expression's accumulated effect set is empty. The remaining cases are a value or a step. \(\square\)
+
+### 8.5 Type safety for the restricted fragment
+
+The preservation theorem (Theorem 1) and effect-aware progress theorem (Theorem 2) together establish the following restricted type-safety property:
+
+- evaluation preserves the assigned type at every ordinary transition;
+- a closed, well-typed expression does not become stuck due to a missing typing rule, impossible branch, or undeclared primitive failure;
+- a declared failure is either captured by an enclosing Attempt and represented as a typed Failure result, or exposed as an explicit failure outcome at the evaluation boundary.
+
+This is not a termination theorem. It also does not establish Python implementation conformance or cover constructs excluded from the fragment.
 
 ## 9. Prototype conformance gaps
 
