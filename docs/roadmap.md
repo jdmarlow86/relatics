@@ -327,3 +327,19 @@ Relatica v0.1 is a conceptual and notational draft. No claim of novelty, consist
 - [ ] Mechanize the proof after the definitions stabilize.
 
 **Status:** Substitution lemma and conditional preservation theorem are documented for a restricted fragment. Progress and implementation conformance remain open; no proof assistant verification has been performed.
+
+
+### Effect-aware progress — proof draft
+
+**Specification:** [Preservation and Progress](preservation-and-progress.md), section 8.
+
+- [x] Define left-to-right evaluation contexts and declared failure frontiers.
+- [x] State canonical-forms lemmas for quantity and Result values.
+- [x] Prove effect-aware progress by cases over the restricted expression grammar.
+- [x] Derive ordinary progress for the effect-free quantity subset.
+- [x] Combine progress and preservation into a restricted type-safety statement.
+- [ ] Align the Python evaluator with the direct primitive-outcome semantics.
+- [ ] Add executable tests for each progress case, including unhandled declared failure.
+- [ ] Prove implementation conformance or mechanize the metatheory after the semantics stabilizes.
+
+**Status:** Effect-aware progress and its effect-free corollary are documented as paper proofs under explicit primitive-totality and signature-soundness assumptions. No mechanized proof or implementation-conformance claim is made.
