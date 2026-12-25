@@ -56,6 +56,80 @@ theorem equivalent_refl (q : Rational) : Equivalent q q := by
 theorem equivalent_symm {a b : Rational} (h : Equivalent a b) :
     Equivalent b a := h.symm
 
+theorem equivalent_trans {a b c : Rational}
+    (hab : Equivalent a b) (hbc : Equivalent b c) :
+    Equivalent a c := by
+  have hb : Int.ofNat b.denominator ≠ 0 :=
+    Int.ofNat_ne_zero.mpr (Nat.ne_of_gt b.denominator_pos)
+  have h1 := congrArg
+    (fun z : Int => z * Int.ofNat c.denominator) hab
+  have h2 := congrArg
+    (fun z : Int => z * Int.ofNat a.denominator) hbc
+  apply Int.eq_of_mul_eq_mul_right hb
+  calc
+    (a.numerator * Int.ofNat c.denominator) *
+        Int.ofNat b.denominator
+        = (a.numerator * Int.ofNat b.denominator) *
+            Int.ofNat c.denominator := by
+              simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+    _ = (b.numerator * Int.ofNat a.denominator) *
+          Int.ofNat c.denominator := h1
+    _ = (b.numerator * Int.ofNat c.denominator) *
+          Int.ofNat a.denominator := by
+            simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+    _ = (c.numerator * Int.ofNat b.denominator) *
+          Int.ofNat a.denominator := h2
+    _ = (c.numerator * Int.ofNat a.denominator) *
+          Int.ofNat b.denominator := by
+            simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+
+theorem add_respects_equivalence
+    {a a' b b' : Rational}
+    (ha : Equivalent a a') (hb : Equivalent b b') :
+    Equivalent (add a b) (add a' b') := by
+  simp [Equivalent, add, Int.add_mul, Int.mul_add, Int.mul_assoc,
+    Int.mul_comm, Int.mul_left_comm] at *
+  calc
+    a.numerator * Int.ofNat b.denominator *
+        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) +
+      b.numerator * Int.ofNat a.denominator *
+        (Int.ofNat a'.denominator * Int.ofNat b'.denominator)
+      =
+      a'.numerator * Int.ofNat a.denominator *
+        (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
+      b'.numerator * Int.ofNat b.denominator *
+        (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
+          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm,
+            ha, hb]
+
+theorem multiply_respects_equivalence
+    {a a' b b' : Rational}
+    (ha : Equivalent a a') (hb : Equivalent b b') :
+    Equivalent (multiply a b) (multiply a' b') := by
+  simp [Equivalent, multiply, Int.mul_assoc, Int.mul_comm,
+    Int.mul_left_comm, ha, hb]
+
+theorem negate_respects_equivalence
+    {a b : Rational} (h : Equivalent a b) :
+    Equivalent (negate a) (negate b) := by
+  simpa [Equivalent, negate] using congrArg Neg.neg h
+
+theorem zero_add (a : Rational) :
+    Equivalent (add zero a) a := by
+  simp [Equivalent, add, zero, ofInt, Int.mul_assoc]
+
+theorem add_zero (a : Rational) :
+    Equivalent (add a zero) a := by
+  simp [Equivalent, add, zero, ofInt, Int.mul_assoc]
+
+theorem one_multiply (a : Rational) :
+    Equivalent (multiply one a) a := by
+  simp [Equivalent, multiply, one, ofInt, Int.mul_assoc]
+
+theorem multiply_one (a : Rational) :
+    Equivalent (multiply a one) a := by
+  simp [Equivalent, multiply, one, ofInt, Int.mul_assoc]
+
 theorem add_denominator_positive (a b : Rational) :
     0 < (add a b).denominator := by
   exact (add a b).denominator_pos
