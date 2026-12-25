@@ -185,3 +185,17 @@
 - [ ] Mechanize primitive and expression effect soundness.
 
 **Status:** Structural paper proof and finite regression tests are added. The theorem remains conditional on primitive effect soundness and evaluator/semantics correspondence; it is not machine-checked.
+
+### Continuation effect preservation
+
+**Implementation:** Combined continuation contracts in `src/relatica_machine.py`; trace tests in `tests/test_continuation_rules.py`; theorem in `docs/explicit-machine.md`.
+
+- [x] State a machine judgment combining current control, final value type, continuation stack, and escaping failure effects.
+- [x] Specify conditional preservation cases for expression decomposition, value delivery, Attempt capture, MatchResult branch selection, context restoration, failure unwinding, and terminal transitions.
+- [x] Connect the proof cases to primitive and expression-level effect soundness.
+- [x] Add per-transition trace tests for binary success/failure, function application, Attempt capture, MatchResult branches, and restoration.
+- [ ] Complete a derivation-level proof against a fully formal operational semantics.
+- [ ] Mechanize the typing/effect judgments and preservation theorem.
+- [ ] Re-establish progress and evaluator simulation from the combined machine judgment.
+
+**Status:** Conditional frame-by-frame paper proof and finite trace evidence are documented. The theorem is not machine-checked and depends on primitive/expression soundness and faithful correspondence between the Python machine and the formal transition system.
