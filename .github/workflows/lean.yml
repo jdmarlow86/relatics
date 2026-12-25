@@ -1,0 +1,28 @@
+name: Relatica Lean proofs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Relatica/**"
+      - "Relatica.lean"
+      - "lakefile.lean"
+      - "lean-toolchain"
+      - ".github/workflows/lean.yml"
+  pull_request:
+    paths:
+      - "Relatica/**"
+      - "Relatica.lean"
+      - "lakefile.lean"
+      - "lean-toolchain"
+      - ".github/workflows/lean.yml"
+  workflow_dispatch:
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
