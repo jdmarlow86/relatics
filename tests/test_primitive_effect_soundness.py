@@ -131,5 +131,27 @@ class PrimitiveEffectSoundnessTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             apply_function(rule.name, argument, self.signature, {rule.name: broken})
 
+    def test_every_operator_rule_has_a_typed_finite_success_case(self):
+        expressions = {
+            "add": Add,
+            "sub": Subtract,
+            "mul": Multiply,
+            "div": Divide,
+        }
+        for rule in self.signature.operator_rules:
+            with self.subTest(rule=rule):
+                left = self.quantity(rule.left_kind, 6.0)
+                right = self.quantity(rule.right_kind, 2.0)
+                outcome = apply_binary(
+                    expressions[rule.operator](None, None),
+                    left, right, self.signature)
+                self.assertTrue(outcome.is_success)
+                expected_kind = (rule.left_kind if rule.operator in {"add", "sub"}
+                                 else rule.result_kind)
+                self.assertEqual(outcome.value.kind, expected_kind)
+                self.assertEqual(outcome.value.dimension,
+                                 self.signature.kinds[expected_kind].dimension)
+                self.assertTrue(math.isfinite(outcome.value.si_value))
+
 if __name__ == "__main__":
     unittest.main()
