@@ -230,3 +230,53 @@ kinds.
 The policy layer is deliberately declarative. It does not hard-code a universal
 temperature ontology, nor does it yet define numeric affine offsets or unit
 conversion. Those require separate conversion semantics and proofs.
+
+
+## Exact unit conversion and affine transformation semantics
+
+The rational wrapper now exposes exact subtraction and division (with a proof
+that the divisor is nonzero). Unit declarations are signature-indexed through
+`UnitSpec`, which records a semantic kind, a conversion mode, a rational
+scale, a rational offset, and evidence that the scale is nonzero.
+
+The conversion convention is:
+
+```
+canonical = displayed × scale + offset
+```
+
+The three unit modes are deliberately distinct:
+
+- `linear`: scale is applied; no offset is applied.
+- `affinePoint`: scale and offset are applied. This represents absolute
+  positions in an affine measurement space, such as absolute temperature.
+- `affineDelta`: scale is applied but offset is ignored. This represents
+  differences, for which translating the origin would be incorrect.
+
+Conversion to a target unit subtracts the target offset for affine points and
+then divides by the target scale. All arithmetic remains exact rational
+arithmetic; no floating-point rounding is introduced.
+
+`UnitConversionCompatible` requires both units to be declared, to share a
+semantic kind and conversion mode, and to have nonzero scales. The kind must
+also be declared in the signature. This prevents converting an absolute
+temperature as though it were a temperature difference, even though both
+share the same physical dimension.
+
+The signature's examples include Celsius, Kelvin, Fahrenheit, and temperature
+difference units. Machine-checked examples establish:
+
+- 0 °C converts exactly to 273.15 K.
+- 273.15 K converts exactly to 0 °C.
+- A 10-degree temperature difference remains 10 K (no offset is applied).
+- Celsius and Fahrenheit absolute-temperature units satisfy the declared
+  conversion-compatibility judgment.
+
+**Verification:** Lean 4.19.0 / Mathlib compilation passed for commit
+`fb19b743d41e486abddaae32642d8d23781a7a35`
+([workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51850541044)).
+
+This is the exact rational conversion layer, not yet a complete measurement
+metrology system. Context-dependent conversions, uncertainty propagation,
+calendar/time scales, logarithmic units, and conversion graphs remain future
+extensions.
