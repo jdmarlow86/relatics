@@ -164,3 +164,70 @@ class ContinuationRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def _assert_typed_trace(self, expression):
+        from src.relatica_machine import (
+            MachineDone, MachineFailed, machine_typing_judgment,
+            infer_effect_continuation_type,
+        )
+        state = machine_start(expression, self.context, self.environment, self.signature)
+        for _ in range(100):
+            if isinstance(state, (MachineDone, MachineFailed)):
+                return state
+            self.assertTrue(machine_typing_judgment(state))
+            if state.continuation:
+                # Every intermediate stack must admit a compositional
+                # value/effect contract, not merely a final matching value.
+                contract = infer_effect_continuation_type(
+                    state.continuation, state.context, state.signature)
+                self.assertIsNotNone(contract)
+            state = machine_step(state)
+        self.fail('machine trace did not reach a terminal state')
+
+    def test_effect_contract_survives_binary_success_trace(self):
+        from src.relatica_machine import MachineDone
+        expression = Divide(Variable('theta'), Variable('time'))
+        terminal = self._assert_typed_trace(expression)
+        self.assertIsInstance(terminal, MachineDone)
+
+    def test_effect_contract_survives_binary_failure_unwinding(self):
+        from src.relatica_machine import MachineFailed
+        expression = Divide(Variable('theta'), Literal(0.0, self.context['time']))
+        terminal = self._assert_typed_trace(expression)
+        self.assertIsInstance(terminal, MachineFailed)
+        self.assertEqual(terminal.failure.code, 'DivisionByZero')
+
+    def test_attempt_capture_preserves_effect_contract_through_trace(self):
+        from src.relatica_machine import MachineDone
+        expression = Attempt(Divide(Variable('theta'), Literal(0.0, self.context['time'])))
+        terminal = self._assert_typed_trace(expression)
+        self.assertIsInstance(terminal, MachineDone)
+        self.assertFalse(terminal.value.is_success)
+        self.assertEqual(terminal.value.error_code, 'DivisionByZero')
+
+    def test_match_result_success_branch_restoration_preserves_contract(self):
+        from src.relatica_machine import MachineDone
+        attempted = Attempt(Divide(Variable('theta'), Variable('time')))
+        expression = MatchResult(
+            attempted, 'omega', Variable('omega'),
+            (('DivisionByZero', Literal(-1.0, self.omega)),),
+            Literal(-2.0, self.omega))
+        terminal = self._assert_typed_trace(expression)
+        self.assertIsInstance(terminal, MachineDone)
+        self.assertEqual(terminal.value.kind, 'AngularVelocity')
+
+    def test_match_result_failure_branch_preserves_contract(self):
+        from src.relatica_machine import MachineDone
+        attempted = Attempt(Divide(Variable('theta'), Literal(0.0, self.context['time'])))
+        expression = MatchResult(
+            attempted, 'omega', Variable('omega'),
+            (('DivisionByZero', Literal(-1.0, self.omega)),),
+            Literal(-2.0, self.omega))
+        terminal = self._assert_typed_trace(expression)
+        self.assertIsInstance(terminal, MachineDone)
+        self.assertEqual(terminal.value.si_value, -1.0)
+
+    def test_function_frame_preserves_effect_contract_through_trace(self):
+        from src.relatica_machine import MachineDone
+        terminal = self._assert_typed_trace(Apply('sin', Variable('theta')))
+        self.assertIsInstance(terminal, MachineDone)
