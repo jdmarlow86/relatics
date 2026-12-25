@@ -169,8 +169,10 @@ def _possible_errors(expression: Expr, context: dict[str, QuantityType],
         # Attempt converts every admitted inner failure into a Result value.
         pass
     elif isinstance(expression, MatchResult):
-        # Scrutinee failures are represented by the Result; selected branch
-        # failures remain ordinary escaping effects.
+        # The scrutinee must first produce a Result value, but evaluating that
+        # expression can itself fail. Such failures escape before any branch
+        # is selected, so include them as well as the selected-branch effects.
+        errors.update(_possible_errors(expression.result, context, signature))
         branches = [expression.success_branch]
         branches.extend(branch for _, branch in expression.failure_branches)
         if expression.default_failure_branch is not None:
@@ -255,6 +257,21 @@ def infer_type(expression: Expr, context: dict[str, QuantityType],
             raise StaticTypeError(
                 f"{type(expression).__name__} requires identical quantity types; "
                 f"received {left} and {right}."
+            )
+        operator = "add" if isinstance(expression, Add) else "sub"
+        matches = [
+            rule for rule in signature.operator_rules
+            if rule.operator == operator
+            and rule.left_kind == left.kind
+            and rule.right_kind == right.kind
+        ]
+        if len(matches) != 1:
+            raise StaticTypeError(
+                f"No unique declared {operator} rule for ({left.kind}, {right.kind})."
+            )
+        if matches[0].result_kind != left.kind:
+            raise StaticTypeError(
+                f"{operator} rule must preserve the common operand kind {left.kind!r}."
             )
         return left
     if isinstance(expression, (Multiply, Divide)):
