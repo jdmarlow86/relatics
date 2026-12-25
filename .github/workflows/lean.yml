@@ -15,6 +15,7 @@ on:
       - "Relatica/**"
       - "Relatica.lean"
       - "lakefile.lean"
+      - "lake-manifest.json"
       - "lean-toolchain"
       - ".github/workflows/lean.yml"
   workflow_dispatch:
@@ -24,6 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Resolve pinned Lake dependencies
+        run: lake update
       - uses: leanprover/lean-action@v1
         with:
           build: true
+          use-mathlib-cache: true
