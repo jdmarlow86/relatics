@@ -164,10 +164,36 @@ structure FunctionSpec where
   failures : List Nat
   deriving DecidableEq, Repr
 
+/-- A semantic quantity kind is declared by a signature and fixes its
+    dimension vector. The identifier remains open-ended: signatures may add
+    kinds without changing Relatica's core syntax. -/
+structure QuantityKindSpec where
+  dimension : List Int
+  deriving DecidableEq, Repr
+
 structure Signature where
+  dimensionArity : Nat
+  quantityKinds : Nat → Option QuantityKindSpec
   binaryRules : Nat → Option BinarySpec
   functionRules : Nat → Option FunctionSpec
   declaredFailures : List Nat
+
+/-- Dimension vectors must use the signature's declared basis arity. -/
+def DimensionWellFormed (sig : Signature) (dimension : List Int) : Prop :=
+  dimension.length = sig.dimensionArity
+
+/-- A quantity is well formed exactly when its semantic kind is declared,
+    its dimension vector has the signature's arity, and that vector agrees
+    with the dimension fixed by the kind declaration. Its magnitude is an
+    exact rational, so it is already a valid finite mathematical value. -/
+inductive QuantityWellFormed (sig : Signature) :
+    Rational → List Int → Nat → Prop where
+  | declared (magnitude : Rational) (dimension : List Int) (kind : Nat)
+      (spec : QuantityKindSpec) :
+      sig.quantityKinds kind = some spec →
+      DimensionWellFormed sig dimension →
+      spec.dimension = dimension →
+      QuantityWellFormed sig magnitude dimension kind
 
 def lookupTy : Context → Nat → Option Ty
   | [], _ => none
@@ -191,6 +217,7 @@ def AllDeclared (sig : Signature) (codes : List Nat) : Prop :=
 /-- Expression typing carries both its normal result type and failure effects. -/
 inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat → Prop where
   | literal (dimension : List Int) (kind : Nat) (payload : Rational) :
+      QuantityWellFormed sig payload dimension kind →
       HasType Γ sig (.literal dimension kind payload)
         (.quantity dimension kind) []
   | variable (name : Nat) (ty : Ty) :
@@ -231,6 +258,7 @@ inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat �
     the payload type and the declared error-code set. -/
 inductive ValueHasType (sig : Signature) : Value → Ty → Prop where
   | quantity (dimension : List Int) (kind : Nat) (payload : Rational) :
+      QuantityWellFormed sig payload dimension kind →
       ValueHasType sig (.quantity dimension kind payload)
         (.quantity dimension kind)
   | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Value) :
@@ -464,9 +492,41 @@ theorem rational_multiply_two_and_three :
 
 /-- A minimal signature used to exercise nested typed Result values. -/
 def rationalTestSignature : Signature where
+  dimensionArity := 3
+  quantityKinds := fun kind =>
+    if kind = 42 then some ⟨[1, 0, 0]⟩ else none
   binaryRules := fun _ => none
   functionRules := fun _ => none
   declaredFailures := [7, 9]
+
+/-- A declared kind admits a quantity with its exact declared dimensions. -/
+theorem declared_quantity_well_formed :
+    QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
+      [1, 0, 0] 42 := by
+  apply QuantityWellFormed.declared
+  · simp [rationalTestSignature]
+  · simp [DimensionWellFormed, rationalTestSignature]
+  · rfl
+
+/-- An undeclared semantic kind cannot be used to construct a quantity. -/
+theorem undeclared_quantity_kind_rejected :
+    ¬ QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
+      [1, 0, 0] 99 := by
+  intro h
+  cases h with
+  | declared _ _ _ _ hKind _ _ =>
+      simp [rationalTestSignature] at hKind
+
+/-- A declared kind cannot be paired with a different dimension vector. -/
+theorem mismatched_quantity_dimension_rejected :
+    ¬ QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
+      [0, 1, 0] 42 := by
+  intro h
+  cases h with
+  | declared _ _ _ spec hKind _ hDimension =>
+      simp [rationalTestSignature] at hKind
+      subst spec
+      simp at hDimension
 
 /-- Result success must contain a value of its declared payload type and keeps
     the precise error set in the resulting type. -/
@@ -476,7 +536,8 @@ theorem nested_result_success_typed :
         (.quantity [] 42 (Rational.ofInt 3)))
       (.result (.quantity [] 42) [7, 9]) := by
   apply ValueHasType.resultSuccess
-  · exact ValueHasType.quantity [] 42 (Rational.ofInt 3)
+  · apply ValueHasType.quantity
+    exact declared_quantity_well_formed
   · intro code h
     simp at h
     rcases h with h | h
