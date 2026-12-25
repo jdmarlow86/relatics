@@ -379,4 +379,62 @@ theorem terminal_failure_typed
     TerminalHasType sig ty effects (.failed code) :=
   TerminalHasType.failure ty effects code hEffect hDeclared
 
+
+/-- Distinct fraction encodings can denote the same mathematical rational. -/
+theorem rational_equivalent_one_half_two_fourths :
+    Rational.Equivalent
+      ⟨1, 2, by decide⟩
+      ⟨2, 4, by decide⟩ := by
+  decide
+
+/-- Exact rational addition agrees with cross-multiplied mathematical equality. -/
+theorem rational_add_one_and_one :
+    Rational.Equivalent
+      (Rational.add (Rational.ofInt 1) (Rational.ofInt 1))
+      (Rational.ofInt 2) := by
+  decide
+
+/-- Exact rational multiplication agrees with cross-multiplied equality. -/
+theorem rational_multiply_two_and_three :
+    Rational.Equivalent
+      (Rational.multiply (Rational.ofInt 2) (Rational.ofInt 3))
+      (Rational.ofInt 6) := by
+  decide
+
+/-- A minimal signature used to exercise nested typed Result values. -/
+def rationalTestSignature : Signature where
+  binaryRules := fun _ => none
+  functionRules := fun _ => none
+  declaredFailures := [7, 9]
+
+/-- Result success must contain a value of its declared payload type and keeps
+    the precise error set in the resulting type. -/
+theorem nested_result_success_typed :
+    ValueHasType rationalTestSignature
+      (.resultSuccess (.quantity [] 42) [7, 9]
+        (.quantity [] 42 (Rational.ofInt 3)))
+      (.result (.quantity [] 42) [7, 9]) := by
+  apply ValueHasType.resultSuccess
+  · exact ValueHasType.quantity [] 42 (Rational.ofInt 3)
+  · intro code h
+    simp at h
+    rcases h with h | h
+    · subst code
+      simp [rationalTestSignature]
+    · subst code
+      simp [rationalTestSignature]
+
+/-- A failure code outside the exact Result error set is rejected by the
+    constructor premises, even if it is globally declared. -/
+theorem result_failure_requires_membership
+    (payloadTy : Ty) (errors : List Nat) (code : Nat)
+    (hNotMember : code ∉ errors) :
+    ¬ ValueHasType rationalTestSignature
+      (.resultFailure payloadTy errors code) (.result payloadTy errors) := by
+  intro h
+  cases h with
+  | resultFailure _ _ _ hMember _ =>
+      exact hNotMember hMember
+
+
 end Relatica
