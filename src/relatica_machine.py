@@ -245,7 +245,14 @@ def infer_effect_continuation_type(
     effects = [_frame_failure_effect(frame, context, signature)
                for frame in continuation]
     # Frames are outermost-to-innermost; execute effects from inner to outer.
-    input_failures = effects[-1].input_failures
+    # Transparent frames (input_failures=None) impose no boundary.
+    # The composed input effect is determined by the first constraining frame
+    # encountered from the innermost end of the stack.
+    input_failures = next(
+        (effect.input_failures for effect in reversed(effects)
+         if effect.input_failures is not None),
+        frozenset(),
+    )
     escaping = input_failures
     for effect in reversed(effects):
         escaping = effect.apply(escaping)
