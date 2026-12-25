@@ -112,3 +112,45 @@ All algebraic laws are stated using `Rational.Equivalent`, so they concern repre
 **Verification status:** these new declarations have been committed, but a successful Lean CI run for this exact commit has not been observed. They must be treated as proof candidates until the Lean 4.19.0 build confirms them. In particular, the reciprocal constructor is present, but the reciprocal identity theorem (`a * inverse(a) ~ 1`) is not yet proved. The next proof task is to establish that identity by splitting on the sign of the numerator, then verify the full file in CI and repair any elaboration failures.
 
 The current scope does not yet establish every field law: additive/multiplicative identity laws and earlier compatibility results are present, while distributivity and associativity/commutativity are newly added candidates. Further laws such as right-distributivity (derivable from commutativity plus left-distributivity), cancellation, and nonzero-product properties can follow after verification.
+
+## Signature-indexed quantity well-formedness
+
+The Lean kernel now defines an extensible declaration record, `QuantityKindSpec`,
+whose dimension vector is attached to a semantic-kind identifier through the
+signature's partial `quantityKinds : Nat → Option QuantityKindSpec` registry.
+This keeps semantic kinds open-ended: adding a kind is a signature change, not
+a change to Relatica's core type constructors.
+
+Each signature also declares `dimensionArity`, the number of base dimensions
+used by its dimension vectors. `DimensionWellFormed` requires a vector's
+length to equal that arity. The new inductive judgment
+
+```lean
+QuantityWellFormed sig magnitude dimension kind
+```
+
+requires all three conditions:
+
+1. The kind is declared in `sig.quantityKinds`.
+2. The dimension vector has the signature's declared arity.
+3. The vector exactly matches the dimension attached to that kind.
+
+The magnitude is an exact `Rational`. Consequently, every represented
+magnitude is a finite mathematical rational; there are no NaN or infinity
+values in this semantic domain. This judgment deliberately does not impose
+physical range restrictions, positivity, or unit-conversion policy. Those
+belong in separately declared semantic constraints or conversion rules.
+
+The expression-literal typing rule and runtime quantity-value typing rule now
+both require `QuantityWellFormed`. Thus an undeclared kind or a kind paired
+with a different dimension cannot enter through either static literals or
+runtime values. The example signature declares kind `42` with dimension
+`[1, 0, 0]`; checked examples establish acceptance of that declaration and
+rejection of an undeclared kind and a mismatched dimension.
+
+**Verification:** the complete Lean 4.19.0 / Mathlib build passed for commit
+`fb9bb030b13292f0750d84b1f53c8e4e7e39e14d`
+([workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51837449914)).
+This confirms compilation of the new judgment and its example proofs. It does
+not yet prove operator dimensional compatibility, unit conversion, or global
+preservation for the machine.
