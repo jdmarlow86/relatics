@@ -60,6 +60,20 @@ def _runtime_type(value: Quantity) -> QuantityType:
     return QuantityType(value.dimension, value.kind)
 
 
+def _validate_quantity(value: Quantity, kind: str, signature: QuantitySignature,
+                         label: str) -> None:
+    declaration = signature.kinds.get(kind)
+    if declaration is None:
+        raise PrimitiveContractError(f"{label} uses undeclared quantity kind {kind!r}.")
+    if not math.isfinite(value.si_value):
+        raise PrimitiveContractError(f"{label} must be finite at the primitive boundary.")
+    if value.kind != kind or value.dimension != declaration.dimension:
+        raise PrimitiveContractError(
+            f"{label} has type {_runtime_type(value)}, expected "
+            f"{QuantityType(declaration.dimension, kind)}."
+        )
+
+
 def _operator_rule(expression: Expr, left: Quantity, right: Quantity,
                    signature: QuantitySignature) -> OperatorRule:
     op = ("add" if isinstance(expression, Add) else
@@ -71,7 +85,10 @@ def _operator_rule(expression: Expr, left: Quantity, right: Quantity,
                and rule.right_kind == right.kind]
     if len(matches) != 1:
         raise PrimitiveContractError(f"Expected exactly one {op!r} rule for operand kinds.")
-    return matches[0]
+    rule = matches[0]
+    _validate_quantity(left, rule.left_kind, signature, "Left operand")
+    _validate_quantity(right, rule.right_kind, signature, "Right operand")
+    return rule
 
 
 def apply_binary(expression: Expr, left: Quantity, right: Quantity,
@@ -101,6 +118,14 @@ def apply_binary(expression: Expr, left: Quantity, right: Quantity,
         if "NonFiniteResult" not in rule.failures:
             raise PrimitiveContractError("Non-finite result without declared effect.")
         return PrimitiveOutcome.failed("NonFiniteResult", "Operation produced a non-finite quantity.")
+    result_kind = (left.kind if isinstance(expression, (Add, Subtract))
+                   else rule.result_kind)
+    result_declaration = signature.kinds[result_kind]
+    if value.kind != result_kind or value.dimension != result_declaration.dimension:
+        raise PrimitiveContractError(
+            f"Binary primitive produced {_runtime_type(value)}, expected "
+            f"{QuantityType(result_declaration.dimension, result_kind)}."
+        )
     return PrimitiveOutcome.success(value)
 
 
@@ -112,6 +137,7 @@ def apply_function(name: str, argument: Quantity, signature: QuantitySignature,
     if len(matches) != 1:
         raise PrimitiveContractError("Expected exactly one applicable function rule.")
     rule: FunctionRule = matches[0]
+    _validate_quantity(argument, rule.input_kind, signature, "Function argument")
     registry = default_functions() if functions is None else functions
     try:
         function = registry[name]
@@ -137,4 +163,10 @@ def apply_function(name: str, argument: Quantity, signature: QuantitySignature,
         if "NonFiniteResult" not in rule.failures:
             raise PrimitiveContractError("Non-finite function result without declared effect.")
         return PrimitiveOutcome.failed("NonFiniteResult", "Function produced a non-finite quantity.")
+    output_declaration = signature.kinds[rule.output_kind]
+    if result.kind != rule.output_kind or result.dimension != output_declaration.dimension:
+        raise PrimitiveContractError(
+            f"Function produced {_runtime_type(result)}, expected "
+            f"{QuantityType(output_declaration.dimension, rule.output_kind)}."
+        )
     return PrimitiveOutcome.success(result)
