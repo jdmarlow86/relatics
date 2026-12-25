@@ -497,16 +497,39 @@ def machine_step(state: MachineState) -> MachineState:
     raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
 
 
+def machine_trace(expression: Expr, context: dict[str, QuantityType],
+                  environment: RuntimeEnvironment, signature: QuantitySignature,
+                  functions: dict[str, RuntimeFunction] | None = None,
+                  max_steps: int = 100000) -> tuple[MachineState, ...]:
+    """Return the complete small-step trace, including its terminal transition.
+
+    The first item is the initial running configuration. The final item is
+    MachineDone or MachineFailed. Every adjacent pair is one machine_step.
+    """
+    if max_steps < 1:
+        raise ValueError("max_steps must be positive.")
+    state: MachineState = machine_start(expression, context, environment, signature, functions)
+    trace: list[MachineState] = [state]
+    transitions = 0
+    while isinstance(state, MachineRunning):
+        if transitions >= max_steps:
+            raise InterpreterContractError(
+                f"Machine exceeded the {max_steps}-transition limit.")
+        state = machine_step(state)
+        trace.append(state)
+        transitions += 1
+    return tuple(trace)
+
+
 def machine_evaluate(expression: Expr, context: dict[str, QuantityType],
                      environment: RuntimeEnvironment, signature: QuantitySignature,
                      functions: dict[str, RuntimeFunction] | None = None,
                      max_steps: int = 100000) -> EvaluationResult:
-    """Run the explicit machine and expose the shared public result contract."""
-    state: MachineState = machine_start(expression, context, environment, signature, functions)
-    for _ in range(max_steps):
-        if isinstance(state, MachineDone):
-            return EvaluationResult.success(state.value)
-        if isinstance(state, MachineFailed):
-            return EvaluationResult.failed(state.failure.code, state.failure.message)
-        state = machine_step(state)
-    raise InterpreterContractError(f"Machine exceeded the {max_steps}-transition limit.")
+    """Run the normalized explicit machine and expose the shared result contract."""
+    terminal = machine_trace(
+        expression, context, environment, signature, functions, max_steps)[-1]
+    if isinstance(terminal, MachineDone):
+        return EvaluationResult.success(terminal.value)
+    if isinstance(terminal, MachineFailed):
+        return EvaluationResult.failed(terminal.failure.code, terminal.failure.message)
+    raise InterpreterContractError("Machine trace ended without a terminal state.")
