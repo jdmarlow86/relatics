@@ -14,7 +14,7 @@ from src.relatica_units import Quantity
 from src.relatica_static_types import (
     Add, Apply, Attempt, Divide, Expr, Literal, MatchResult, Multiply,
     QuantitySignature, QuantityType, ResultLiteral, ResultType, Subtract,
-    Variable, infer_type,
+    Variable, infer_type, possible_errors,
 )
 from src.relatica_evaluation_result import EvaluationResult, FailureValue, ResultValue
 from src.relatica_primitives import (
@@ -159,6 +159,89 @@ class ContinuationType:
     output_type: QuantityType | ResultType
 
 
+
+@dataclass(frozen=True)
+class FailureEffect:
+    """Failure transformation for one continuation frame.
+
+    Failures in handled are captured/consumed by the frame. Failures in
+    generated may arise after the input value has been received.
+    """
+    input_failures: frozenset[str]
+    handled_failures: frozenset[str]
+    generated_failures: frozenset[str]
+
+    def apply(self, incoming: frozenset[str]) -> frozenset[str]:
+        unexpected = incoming - self.input_failures
+        if unexpected:
+            raise InterpreterContractError(
+                f"Continuation received undeclared failure effects: {sorted(unexpected)}.")
+        return (incoming - self.handled_failures) | self.generated_failures
+
+
+@dataclass(frozen=True)
+class EffectContinuationType:
+    """Combined normal-value and failure-effect contract for a continuation."""
+    input_type: QuantityType | ResultType
+    output_type: QuantityType | ResultType
+    input_failures: frozenset[str]
+    output_failures: frozenset[str]
+
+
+def _frame_failure_effect(frame: Frame, context: dict[str, QuantityType],
+                          signature: QuantitySignature) -> FailureEffect:
+    if isinstance(frame, BinaryLeftFrame):
+        left = possible_errors(frame.operator.left, context, signature)
+        right = possible_errors(frame.right, context, signature)
+        total = possible_errors(frame.operator, context, signature)
+        return FailureEffect(left, frozenset(), total - left)
+    if isinstance(frame, BinaryRightFrame):
+        right = possible_errors(frame.operator.right, context, signature)
+        total = possible_errors(frame.operator, context, signature)
+        return FailureEffect(right, frozenset(), total - right)
+    if isinstance(frame, FunctionArgumentFrame):
+        argument = possible_errors(frame.expression.argument, context, signature)
+        total = possible_errors(frame.expression, context, signature)
+        return FailureEffect(argument, frozenset(), total - argument)
+    if isinstance(frame, AttemptFrame):
+        admitted = frozenset(frame.result_type.errors)
+        return FailureEffect(admitted, admitted, frozenset())
+    if isinstance(frame, MatchResultFrame):
+        scrutinee = possible_errors(frame.expression.result, context, signature)
+        branches = [frame.expression.success_branch]
+        branches.extend(branch for _, branch in frame.expression.failure_branches)
+        if frame.expression.default_failure_branch is not None:
+            branches.append(frame.expression.default_failure_branch)
+        generated = frozenset().union(
+            *(possible_errors(branch, context, signature) for branch in branches))
+        return FailureEffect(scrutinee, frozenset(), generated)
+    if isinstance(frame, RestoreContextFrame):
+        return FailureEffect(frozenset(), frozenset(), frozenset())
+    raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
+
+
+def infer_effect_continuation_type(
+    continuation: tuple[Frame, ...],
+    context: dict[str, QuantityType],
+    signature: QuantitySignature,
+) -> EffectContinuationType | None:
+    """Infer the composed value and failure contract for a continuation stack."""
+    value_contract = infer_continuation_type(continuation, context, signature)
+    if value_contract is None:
+        return None
+    effects = [_frame_failure_effect(frame, context, signature)
+               for frame in continuation]
+    # Frames are outermost-to-innermost; execute effects from inner to outer.
+    input_failures = effects[-1].input_failures
+    escaping = input_failures
+    for effect in reversed(effects):
+        escaping = effect.apply(escaping)
+    return EffectContinuationType(
+        value_contract.input_type, value_contract.output_type,
+        input_failures, escaping,
+    )
+
+
 def infer_continuation_type(
     continuation: tuple[Frame, ...],
     context: dict[str, QuantityType],
@@ -243,7 +326,7 @@ def validate_machine_state(state: MachineState) -> None:
             raise InterpreterContractError(
                 f"Machine typing mismatch: control has {control_type}, continuation expects {expected}.")
 
-    infer_continuation_type(state.continuation, state.context, state.signature)
+    infer_effect_continuation_type(state.continuation, state.context, state.signature)
 
 
 def machine_typing_judgment(state: MachineState) -> bool:
