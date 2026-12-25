@@ -167,12 +167,13 @@ class FailureEffect:
     Failures in handled are captured/consumed by the frame. Failures in
     generated may arise after the input value has been received.
     """
-    input_failures: frozenset[str]
+    input_failures: frozenset[str] | None
     handled_failures: frozenset[str]
     generated_failures: frozenset[str]
 
     def apply(self, incoming: frozenset[str]) -> frozenset[str]:
-        unexpected = incoming - self.input_failures
+        unexpected = (incoming - self.input_failures
+                      if self.input_failures is not None else frozenset())
         if unexpected:
             raise InterpreterContractError(
                 f"Continuation received undeclared failure effects: {sorted(unexpected)}.")
@@ -222,10 +223,13 @@ def _frame_failure_effect(frame: Frame, context: dict[str, QuantityType],
         if frame.expression.default_failure_branch is not None:
             branch_effects.append(possible_errors(
                 frame.expression.default_failure_branch, context, signature))
-        generated = frozenset().union(*branch_effects)
-        return FailureEffect(frozenset(), frozenset(), generated)
+        branch_failures = frozenset().union(*branch_effects)
+        # While a selected branch is running, its failures arrive through
+        # the continuation. The MatchResult frame propagates them unchanged.
+        return FailureEffect(branch_failures, frozenset(), frozenset())
     if isinstance(frame, RestoreContextFrame):
-        return FailureEffect(frozenset(), frozenset(), frozenset())
+        # Scope restoration is transparent to every declared failure effect.
+        return FailureEffect(None, frozenset(), frozenset())
     raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
 
 
