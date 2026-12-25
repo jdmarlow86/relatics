@@ -10,7 +10,8 @@ from src.relatica_static_types import (
 from src.relatica_machine import (
     AttemptFrame, BinaryLeftFrame, BinaryRightFrame, FunctionArgumentFrame,
     MatchResultFrame, RestoreContextFrame, _frame_input_type,
-    _frame_output_type, infer_continuation_type, machine_start, machine_step,
+    _frame_output_type, infer_continuation_type, infer_effect_continuation_type,
+    machine_start, machine_step,
 )
 from src.relatica_outcomes import InterpreterContractError
 
@@ -114,6 +115,52 @@ class ContinuationRuleTests(unittest.TestCase):
     def test_empty_continuation_has_no_intermediate_contract(self):
         self.assertIsNone(infer_continuation_type((), self.context, self.signature))
 
+
+    def test_attempt_effect_contract_captures_all_admitted_failures(self):
+        expr = Attempt(Divide(Variable("theta"), Variable("time")))
+        state = machine_start(expr, self.context, self.environment, self.signature)
+        state = machine_step(state)
+        contract = infer_effect_continuation_type(
+            state.continuation, state.context, state.signature)
+        self.assertEqual(contract.input_failures,
+                         frozenset({"DivisionByZero", "NonFiniteResult"}))
+        self.assertEqual(contract.output_failures, frozenset())
+
+    def test_binary_frame_adds_later_operand_and_operator_failures(self):
+        expr = Divide(Variable("theta"), Variable("time"))
+        frame = BinaryLeftFrame(expr, expr.right)
+        from src.relatica_machine import _frame_failure_effect
+        effect = _frame_failure_effect(frame, self.context, self.signature)
+        self.assertEqual(effect.input_failures, frozenset())
+        self.assertEqual(effect.handled_failures, frozenset())
+        self.assertEqual(effect.generated_failures,
+                         frozenset({"DivisionByZero", "NonFiniteResult"}))
+
+    def test_match_result_exposes_branch_failures_not_captured_scrutinee_failures(self):
+        attempted = Attempt(Divide(Variable("theta"), Variable("time")))
+        expr = MatchResult(
+            attempted, "omega", Variable("omega"),
+            (("DivisionByZero", Literal(-1.0, self.omega)),),
+            Literal(-2.0, self.omega))
+        frame = MatchResultFrame(expr)
+        from src.relatica_machine import _frame_failure_effect
+        effect = _frame_failure_effect(frame, self.context, self.signature)
+        self.assertEqual(effect.input_failures, frozenset())
+        self.assertEqual(effect.generated_failures, frozenset())
+
+    def test_attempt_consumes_failures_before_outer_continuation(self):
+        inner = Attempt(Divide(Variable("theta"), Variable("time")))
+        match = MatchResult(
+            inner, "omega", Variable("omega"),
+            (("DivisionByZero", Literal(-1.0, self.omega)),),
+            Literal(-2.0, self.omega))
+        state = machine_start(match, self.context, self.environment, self.signature)
+        state = machine_step(state)
+        # The current scrutinee is evaluated under MatchResult; its Attempt
+        # captures arithmetic failures before they reach this outer frame.
+        contract = infer_effect_continuation_type(
+            state.continuation, state.context, state.signature)
+        self.assertEqual(contract.output_failures, frozenset())
 
 if __name__ == "__main__":
     unittest.main()
