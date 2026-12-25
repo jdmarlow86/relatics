@@ -9,13 +9,14 @@ inductive Ty where
   deriving DecidableEq, Repr
 
 abbrev Context := List (Nat × Ty)
-abbrev Environment := List (Nat × Value)
 
 inductive Value where
   | quantity (ty : Ty) (payload : Nat)
   | resultSuccess (payloadTy : Ty) (payload : Nat)
   | resultFailure (payloadTy : Ty) (code : Nat)
   deriving DecidableEq, Repr
+
+abbrev Environment := List (Nat × Value)
 
 inductive Expr where
   | literal (ty : Ty) (payload : Nat)
@@ -92,11 +93,9 @@ inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat �
       HasType Γ sig (.attempt expression) (.result payloadTy effects) []
   | matchResult (scrutinee : Expr) (successName : Nat)
       (successBranch failureBranch : Expr) (payloadTy resultTy : Ty)
-      (scrutineeEffects successEffects failureEffects : List Nat) :
-      HasType Γ sig scrutinee (.result payloadTy
-        (match scrutinee with
-         | .attempt _ => []
-         | _ => [])) scrutineeEffects →
+      (scrutineeErrors scrutineeEffects successEffects failureEffects : List Nat) :
+      HasType Γ sig scrutinee (.result payloadTy scrutineeErrors) scrutineeEffects →
+      AllDeclared sig scrutineeErrors →
       HasType (extendContext Γ successName payloadTy) sig
         successBranch resultTy successEffects →
       HasType Γ sig failureBranch resultTy failureEffects →
@@ -187,6 +186,7 @@ inductive FrameHasContract (sig : Signature) : Frame → Prop where
       f.kind = .restoreContext →
       f.handledFailures = [] →
       f.generatedFailures = [] →
+      AllDeclared sig f.inputFailures →
       FrameHasContract sig f
 
 /-- A stack is stored outermost-to-innermost: the last frame receives control
@@ -285,10 +285,13 @@ inductive MachineStep (sig : Signature) :
   | deliverValue (config : RunningConfig) (value : Value) :
       config.continuation = [] →
       config.control = .value value →
+      ValueHasType sig value config.expectedTy →
       MachineStep sig (.running config) (.done value)
   | deliverFailure (config : RunningConfig) (code : Nat) :
       config.continuation = [] →
       config.control = .failure code →
+      code ∈ config.escapingFailures →
+      code ∈ sig.declaredFailures →
       MachineStep sig (.running config) (.failed code)
   | doneAbsorbs (value : Value) :
       MachineStep sig (.done value) (.done value)
