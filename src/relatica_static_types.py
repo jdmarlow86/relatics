@@ -171,6 +171,12 @@ def _possible_errors(expression: Expr, context: dict[str, QuantityType],
         errors.update(_possible_errors(expression.result, context, signature))
     return errors
 
+def possible_errors(expression: Expr, context: dict[str, QuantityType],
+                    signature: QuantitySignature) -> frozenset[str]:
+    """Return the signature-derived set of failures an expression may raise."""
+    return frozenset(_possible_errors(expression, context, signature))
+
+
 def infer_type(expression: Expr, context: dict[str, QuantityType],
                signature: QuantitySignature) -> QuantityType:
     """Infer a quantity or Result type without evaluating numerical values."""
