@@ -233,3 +233,21 @@
 - [ ] Mechanize determinism, simulation, and adequacy in a proof assistant.
 
 **Status:** Conditional paper proof arguments and finite executable evidence are added. Determinism excludes arbitrary impure/nondeterministic host callables. Simulation is defined over the whole continuation configuration; general local simulation and termination remain unmechanized.
+
+### Normalized operational semantics and explicit terminal transitions
+
+**Implementation:** `machine_trace` and `machine_evaluate` in `src/relatica_machine.py`; tests in `tests/test_machine_simulation.py`; unified rules in `docs/explicit-machine.md`; terminal simulation cases in `docs/simulation-theorem.md`.
+
+- [x] Specify explicit successful quantity terminal delivery.
+- [x] Specify explicit successful Result terminal delivery.
+- [x] Specify explicit declared-failure terminal delivery bounded by the original effect set.
+- [x] Specify terminal absorption.
+- [x] Expose a complete executable machine trace including the terminal state.
+- [x] Derive the public machine evaluation outcome from the terminal trace state.
+- [x] Specify one normalized transition relation covering decomposition, all continuation frames, failure propagation, restoration, and terminal delivery.
+- [x] Align preservation, progress, determinism, and simulation statements to the same relation.
+- [ ] Replace the executable state validator with inductive configuration/control/frame typing rules.
+- [ ] Prove every normalized transition rule preserves the combined judgment and satisfies progress/determinism.
+- [ ] Prove local simulation rule-by-rule against the recursive evaluator and mechanize the metatheory.
+
+**Status:** Explicit terminal delivery is exposed in traces and documented in the unified operational semantics. Finite executable evidence is being added; the universal metatheory remains a conditional paper proof until formally derived/mechanized.
