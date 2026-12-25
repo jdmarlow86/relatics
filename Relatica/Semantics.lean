@@ -165,12 +165,30 @@ inductive DimensionRule where
   | divide
   deriving DecidableEq, Repr
 
+/-- Semantic-kind policy is separate from dimensional arithmetic. A
+    declared mapping supports domain-specific transformations (including
+    affine quantity rules); sameKind is a reusable homogeneous policy;
+    distinctOperands requires different operand kinds. -/
+inductive SemanticKindPolicy where
+  | declaredMapping
+  | sameKind
+  | distinctOperands
+  deriving DecidableEq, Repr
+
+def semanticKindsAllowed (policy : SemanticKindPolicy)
+    (leftKind rightKind resultKind : Nat) : Prop :=
+  match policy with
+  | .declaredMapping => True
+  | .sameKind => leftKind = rightKind ∧ rightKind = resultKind
+  | .distinctOperands => leftKind ≠ rightKind
+
 /-- A signature declares which semantic kinds an operator accepts and
     produces, independently of its dimension calculation. -/
 structure QuantityOperatorSpec where
   leftKind : Nat
   rightKind : Nat
   resultKind : Nat
+  semanticPolicy : SemanticKindPolicy
   dimensionRule : DimensionRule
   deriving DecidableEq, Repr
 
@@ -243,6 +261,8 @@ inductive QuantityOperatorCompatible (sig : Signature) (operator : Nat) :
       operatorSpec.leftKind = leftKind →
       operatorSpec.rightKind = rightKind →
       operatorSpec.resultKind = resultKind →
+      semanticKindsAllowed operatorSpec.semanticPolicy
+        leftKind rightKind resultKind →
       sig.quantityKinds leftKind = some leftSpec →
       sig.quantityKinds rightKind = some rightSpec →
       sig.quantityKinds resultKind = some resultSpec →
@@ -572,11 +592,15 @@ def rationalTestSignature : Signature where
     if kind = 42 then some ⟨[1, 0, 0]⟩
     else if kind = 43 then some ⟨[2, 0, 0]⟩
     else if kind = 44 then some ⟨[0, 0, 0]⟩
+    else if kind = 50 then some ⟨[0, 0, 1]⟩
+    else if kind = 51 then some ⟨[0, 0, 1]⟩
     else none
   quantityOperators := fun operator =>
-    if operator = 1 then some ⟨42, 42, 42, .preserve⟩
-    else if operator = 2 then some ⟨42, 42, 43, .multiply⟩
-    else if operator = 3 then some ⟨42, 42, 44, .divide⟩
+    if operator = 1 then some ⟨42, 42, 42, .sameKind, .preserve⟩
+    else if operator = 2 then some ⟨42, 42, 43, .declaredMapping, .multiply⟩
+    else if operator = 3 then some ⟨42, 42, 44, .declaredMapping, .divide⟩
+    else if operator = 4 then some ⟨50, 51, 50, .declaredMapping, .preserve⟩
+    else if operator = 5 then some ⟨50, 50, 51, .declaredMapping, .preserve⟩
     else none
   binaryRules := fun _ => none
   functionRules := fun _ => none
@@ -623,6 +647,34 @@ theorem length_division_operator_compatible :
   apply QuantityOperatorCompatible.declared
   all_goals simp [rationalTestSignature, DimensionWellFormed,
     applyDimensionRule, combineDimensionVectors]
+
+/-- An explicit semantic mapping can express affine addition:
+    absolute temperature plus a temperature difference is absolute temperature. -/
+theorem absolute_plus_delta_temperature_allowed :
+    QuantityOperatorCompatible rationalTestSignature 4
+      [0, 0, 1] 50 [0, 0, 1] 51 [0, 0, 1] 50 := by
+  apply QuantityOperatorCompatible.declared
+  all_goals simp [rationalTestSignature, DimensionWellFormed,
+    applyDimensionRule, combineDimensionVectors, semanticKindsAllowed]
+
+/-- An explicit semantic mapping can express affine subtraction:
+    absolute temperature minus absolute temperature is a temperature difference. -/
+theorem absolute_minus_absolute_temperature_allowed :
+    QuantityOperatorCompatible rationalTestSignature 5
+      [0, 0, 1] 50 [0, 0, 1] 50 [0, 0, 1] 51 := by
+  apply QuantityOperatorCompatible.declared
+  all_goals simp [rationalTestSignature, DimensionWellFormed,
+    applyDimensionRule, combineDimensionVectors, semanticKindsAllowed]
+
+/-- The same-kind policy rejects adding two absolute temperatures when
+    the declared operator expects a temperature difference on the right. -/
+theorem affine_operator_rejects_wrong_right_kind :
+    ¬ QuantityOperatorCompatible rationalTestSignature 4
+      [0, 0, 1] 50 [0, 0, 1] 50 [0, 0, 1] 50 := by
+  intro h
+  cases h with
+  | declared _ _ _ _ _ _ _ _ hOperator hLeft hRight hResult hPolicy _ _ _ _ _ _ _ _ _ =>
+      simp [rationalTestSignature] at hRight
 
 theorem declared_quantity_well_formed :
     QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
