@@ -81,3 +81,18 @@ Result success now stores a recursively typed `Value`, rather than an untyped na
 ### Immediate follow-up
 
 Prove rational equivalence is an equivalence relation and that addition, multiplication, and negation respect it. Then add explicit quantity well-formedness and primitive contracts before extending the operational relation. Keep the exact-rational semantics distinct from any later executable floating-point refinement.
+
+## Rational equivalence and algebraic compatibility
+
+The rational kernel now includes proof declarations for:
+
+- Reflexivity and symmetry of cross-multiplied equivalence.
+- Transitivity using the nonzero-denominator invariant.
+- Compatibility of addition with equivalence.
+- Compatibility of multiplication with equivalence.
+- Compatibility of negation with equivalence.
+- Additive identity laws for zero and multiplicative identity laws for one.
+
+The compatibility theorems are stated for two independently equivalent operand pairs, so they establish that arithmetic is well-defined on equivalence classes rather than only on selected examples. These proofs are committed in the Lean module; their CI compilation status must be checked for the latest commit before treating them as verified.
+
+Associativity, commutativity, distributivity, additive inverses, and multiplicative inverses (for nonzero values) remain future algebraic laws. The current milestone proves only the laws explicitly listed above.
