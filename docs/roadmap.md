@@ -148,3 +148,24 @@
 - [ ] Re-establish simulation/adequacy and mechanize the results.
 
 **Status:** Combined value/effect contracts and finite regression tests are implemented. The effect analysis is signature-derived and conservative; universal soundness and preservation proofs remain open.
+
+
+### Primitive effect soundness
+
+**Implementation:** primitive boundary enforcement in `src/relatica_primitives.py`; finite evidence in `tests/test_primitive_effect_soundness.py`; theorem and trust boundary in `docs/explicit-machine.md`.
+
+- [x] State primitive effect soundness relative to a validated signature.
+- [x] Validate finite, correctly typed primitive inputs.
+- [x] Validate finite, correctly typed successful binary results.
+- [x] Validate finite, correctly typed successful function results.
+- [x] Reject undeclared structured function failures.
+- [x] Keep unrelated host exceptions and implementation defects outside language failure effects.
+- [x] Test every currently declared operator rule with representative finite success and failure inputs.
+- [x] Test custom function failure and result contract violations.
+- [ ] Prove arithmetic exception coverage for the selected host/runtime semantics.
+- [ ] Make function implementation effect declarations auditable or restrict arbitrary host callables.
+- [ ] Prove expression-level effect soundness by structural induction.
+- [ ] Prove machine continuation effect preservation using primitive soundness.
+- [ ] Mechanize the proof.
+
+**Status:** Runtime enforcement and finite regression evidence are implemented. The theorem is conditional on the primitive implementation and host arithmetic assumptions; universal mathematical and machine-checked proofs remain open.
