@@ -166,9 +166,17 @@ def _possible_errors(expression: Expr, context: dict[str, QuantityType],
                       and rule.input_kind == argument.kind for f in rule.failures)
         errors.update(_possible_errors(expression.argument, context, signature))
     elif isinstance(expression, Attempt):
-        errors.update(_possible_errors(expression.expression, context, signature))
+        # Attempt converts every admitted inner failure into a Result value.
+        pass
     elif isinstance(expression, MatchResult):
-        errors.update(_possible_errors(expression.result, context, signature))
+        # Scrutinee failures are represented by the Result; selected branch
+        # failures remain ordinary escaping effects.
+        branches = [expression.success_branch]
+        branches.extend(branch for _, branch in expression.failure_branches)
+        if expression.default_failure_branch is not None:
+            branches.append(expression.default_failure_branch)
+        for branch in branches:
+            errors.update(_possible_errors(branch, context, signature))
     return errors
 
 def possible_errors(expression: Expr, context: dict[str, QuantityType],
