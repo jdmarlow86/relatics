@@ -984,3 +984,59 @@ The only semantic computation delegated outside structural pattern matching is a
 ## Executable evidence
 
 `tests/test_machine_simulation.py` checks equal successors from repeated calls at every state along representative traces, including arithmetic, function application, Attempt, and MatchResult. This is finite regression evidence, not a proof for all states or arbitrary host callables.
+---
+
+# Normalized Small-Step Semantics and Explicit Terminal Delivery
+
+## 1. Configuration and terminal forms
+
+Use configurations `⟨c, Γ, ρ, Σ, Φ, K, T⟩`, where `c` is expression/value/failure control, `Γ` the active typing context, `ρ` the runtime environment, `Σ` the validated signature, `Φ` the fixed primitive registry, `K` the outermost-to-innermost continuation, and `T` the original expected result type. Terminal configurations are `Done(v)` and `Failed(f)`. They are absorbing under the extended step relation.
+
+The executable `machine_trace` API records the initial configuration and every successor, including the first terminal configuration. `machine_evaluate` now obtains its public outcome from the final trace element rather than maintaining a separate terminal-detection loop.
+
+## 2. Terminal transition rules
+
+Write `M → N` for one transition. Let `K=ε` mean the continuation is empty.
+
+**Successful quantity delivery**
+
+`⟨q, Γ, ρ, Σ, Φ, ε, T⟩ → Done(q)` provided `type(q)=T`.
+
+**Successful Result delivery**
+
+`⟨rv, Γ, ρ, Σ, Φ, ε, T_Result⟩ → Done(rv)` provided its success payload has the declared payload type or its error code belongs to `T_Result.errors`.
+
+**Failed delivery**
+
+`⟨Failure(f), Γ, ρ, Σ, Φ, ε, T⟩ → Failed(f)` provided `f.code ∈ F`, the escaping effect component of the original judgment.
+
+**Terminal absorption**
+
+`Done(v) → Done(v)` and `Failed(f) → Failed(f)`.
+
+These are semantic transitions, not merely host-language return conventions. In the Python reference machine, the empty-stack value/failure cases in `machine_step` implement the first three rules, while terminal states are absorbing by identity.
+
+## 3. Normalized transition relation
+
+The single relation is the union of the following disjoint rule families. In every rule, the signature and primitive registry are fixed for the entire trace.
+
+- **Decomposition:** Literal, ResultLiteral, and Variable controls produce their corresponding runtime values. Add/Subtract/Multiply/Divide push BinaryLeft and evaluate the left operand. Apply pushes FunctionArgument and evaluates its argument. Attempt pushes AttemptFrame and evaluates its operand. MatchResult pushes MatchResultFrame and evaluates its scrutinee.
+- **Binary delivery:** a quantity delivered to BinaryLeft replaces that frame with BinaryRight and evaluates the right operand. A quantity delivered to BinaryRight invokes the unique declared operator primitive and produces either its typed quantity or declared Failure control.
+- **Function delivery:** a quantity delivered to FunctionArgument invokes the unique registered function contract and produces its typed quantity or declared Failure control.
+- **Attempt delivery:** a quantity delivered to Attempt becomes ResultSuccess. A failure delivered to Attempt becomes ResultFailure exactly when its code is admitted by the frame's ResultType; otherwise the configuration is outside the well-formed semantics.
+- **MatchResult delivery:** ResultSuccess extends Γ and ρ together and evaluates the success branch under a RestoreContext frame. ResultFailure selects the unique matching explicit handler, or the default only when no explicit handler matches. A missing branch is excluded by static exhaustiveness.
+- **Restoration:** RestoreContext reinstates the saved Γ and ρ on both normal and failure delivery.
+- **Failure propagation:** a declared failure crossing an ordinary frame is passed unchanged to the remaining continuation.
+- **Terminal delivery:** with empty K, a typed quantity/Result value becomes Done and a failure admitted by the original effect bound becomes Failed.
+
+Constructor disjointness, the unique top frame, unique signature rules, unique MatchResult handler codes, and deterministic primitive implementations make these rule families non-overlapping.
+
+## 4. Single-relation theorem boundary
+
+Typing preservation, progress, determinism, and simulation are now stated against this same one-step relation. Preservation uses the combined `(T,F)` judgment. Progress says every well-formed nonterminal configuration has a successor. Determinism says that successor is unique. Simulation interprets the entire configuration compositionally through its continuation and proves that one step preserves its recursive observation.
+
+Host exceptions caused by missing implementations, invalid runtime contracts, or nondeterministic/impure host callables are not declared language transitions. They remain outside the semantic domain. The reference implementation's `validate_machine_state` is executable checking support, not a derivation of the inductive judgment.
+
+## 5. Trace evidence
+
+`machine_trace` exposes the complete sequence including terminal success and failure. Tests assert that every adjacent pair is exactly `machine_step`, that success and failure terminal states appear in the trace, and that Attempt captures a failure into Result data before successful outer termination. This is finite implementation evidence; a rule-by-rule mechanized proof remains open.
