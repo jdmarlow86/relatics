@@ -56,3 +56,28 @@ The module includes direct constructor theorems for typed terminal success and f
 ## Build
 
 The repository pins Lean 4.19.0 using `lean-toolchain`, provides a Lake project, and runs `lake build` through `.github/workflows/lean.yml`. The workflow's result must be checked before describing this first draft as compile-verified.
+---
+
+## Strengthened runtime value representation
+
+The Lean kernel now uses an exact rational payload instead of `Nat` placeholders:
+
+`Rational := { numerator : Int, denominator : Nat, denominator_pos : 0 < denominator }`
+
+A positive denominator is enforced by the structure itself. The initial arithmetic operations are exact addition, multiplication, and negation. `Rational.Equivalent` defines mathematical equality across unreduced representations, so `1/2` and `2/4` can be related without requiring canonical reduction.
+
+Quantity literals and runtime quantity values now carry a dimension vector and an extensible semantic-kind identifier separately from their rational magnitude. This prevents a Result type or arbitrary Ty from being smuggled into a quantity value.
+
+Result success now stores a recursively typed `Value`, rather than an untyped natural-number payload. Both success and failure alternatives carry the exact declared error-code set. `ValueHasType` checks the success payload recursively and requires every error code in the set to be signature-declared; failure additionally requires its code to belong to that exact set.
+
+### Current numeric boundary
+
+- Exact rational arithmetic is suitable for mathematical semantics and avoids silently importing host floating-point rounding.
+- It is not yet an IEEE-754 model and does not claim to match Python float behavior.
+- Rational values are not normalized; semantic equality must use `Rational.Equivalent`, not structural equality.
+- Division, ordering, dimensional conversion, and physical-unit scaling laws remain to be specified and proved.
+- The quantity's dimension and semantic kind are represented, but the signature-level admissibility of kind/dimension pairs and operator dimensional rules still need dedicated judgments.
+
+### Immediate follow-up
+
+Prove rational equivalence is an equivalence relation and that addition, multiplication, and negation respect it. Then add explicit quantity well-formedness and primitive contracts before extending the operational relation. Keep the exact-rational semantics distinct from any later executable floating-point refinement.
