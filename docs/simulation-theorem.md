@@ -220,3 +220,30 @@ Two evaluators are observationally equivalent on a domain `D` when, for every we
 `tests/test_machine_simulation.py` adds deterministic-step checks along representative machine traces and compares explicit-machine outcomes with the recursive direct evaluator for arithmetic success, unhandled division failure, Attempt capture, MatchResult success/failure, function application, and a bounded nested expression family.
 
 These tests are finite conformance evidence. They do not prove local simulation for all configurations, nor termination for arbitrary host functions. The mathematical theorem remains conditional on a precise compositional interpretation of every continuation frame and on implementation/semantics correspondence.
+---
+
+# Simulation Against the Normalized Transition Relation
+
+The simulation relation in Sections 10–14 is now interpreted over the normalized relation specified in `docs/explicit-machine.md`, including the three explicit terminal-delivery rules and terminal absorption.
+
+## 15. Terminal simulation cases
+
+- If the empty-stack control is a quantity `q` with `type(q)=T`, the machine takes the explicit success-delivery transition to `Done(q)`. The recursive observation of the configuration is `Success(q)`, matching the terminal observation.
+- If the empty-stack control is a well-typed Result value, the machine takes the explicit Result-delivery transition to `Done(rv)`. The recursive observation preserves the Result success payload or represented failure code/message.
+- If the empty-stack control is a declared failure `f` admitted by the original escaping effect set `F`, the machine takes the explicit failure-delivery transition to `Failed(f)`. The recursive observation is `Failure(f)`.
+- Done and Failed are absorbing. Their observation is unchanged by the terminal self-transition.
+
+Consequently, the terminal cases close the local simulation argument rather than treating a host return from the evaluation loop as an unmodeled semantic event.
+
+## 16. One relation for all metatheory
+
+Determinism, progress, combined preservation, and local simulation now refer to the same normalized one-step relation. The intended dependency structure is:
+
+1. Signature and environment well-formedness establish typed controls and valid primitive contracts.
+2. The inductive transition rules determine the unique next configuration.
+3. Combined preservation maintains the `(T,F)` judgment.
+4. Progress supplies a successor for every well-formed nonterminal configuration.
+5. Local simulation preserves the continuation-aware recursive observation across each successor.
+6. Explicit terminal delivery identifies that observation with the public EvaluationResult outcome.
+
+This is the normalized proof architecture. The Python validator and finite trace tests provide executable evidence but do not themselves establish the inductive premises or universal theorems.
