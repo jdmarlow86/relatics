@@ -1,0 +1,313 @@
+import Std
+
+namespace Relatica
+
+/-- Semantic quantity kinds are declared identifiers, not a closed enumeration. -/
+inductive Ty where
+  | quantity (dimension : List Int) (kind : Nat)
+  | result (payload : Ty) (errors : List Nat)
+  deriving DecidableEq, Repr
+
+abbrev Context := List (Nat × Ty)
+abbrev Environment := List (Nat × Value)
+
+inductive Value where
+  | quantity (ty : Ty) (payload : Nat)
+  | resultSuccess (payloadTy : Ty) (payload : Nat)
+  | resultFailure (payloadTy : Ty) (code : Nat)
+  deriving DecidableEq, Repr
+
+inductive Expr where
+  | literal (ty : Ty) (payload : Nat)
+  | variable (name : Nat)
+  | binary (operator : Nat) (left right : Expr)
+  | apply (function : Nat) (argument : Expr)
+  | attempt (expression : Expr)
+  | matchResult (scrutinee : Expr) (successName : Nat)
+      (successBranch failureBranch : Expr)
+  deriving DecidableEq, Repr
+
+structure BinarySpec where
+  leftTy : Ty
+  rightTy : Ty
+  resultTy : Ty
+  failures : List Nat
+  deriving DecidableEq, Repr
+
+structure FunctionSpec where
+  inputTy : Ty
+  outputTy : Ty
+  failures : List Nat
+  deriving DecidableEq, Repr
+
+structure Signature where
+  binaryRules : Nat → Option BinarySpec
+  functionRules : Nat → Option FunctionSpec
+  declaredFailures : List Nat
+
+def lookupTy : Context → Nat → Option Ty
+  | [], _ => none
+  | (name, ty) :: rest, target =>
+      if name = target then some ty else lookupTy rest target
+
+def lookupValue : Environment → Nat → Option Value
+  | [], _ => none
+  | (name, value) :: rest, target =>
+      if name = target then some value else lookupValue rest target
+
+def extendContext (Γ : Context) (name : Nat) (ty : Ty) : Context :=
+  (name, ty) :: Γ
+
+def extendEnvironment (ρ : Environment) (name : Nat) (value : Value) : Environment :=
+  (name, value) :: ρ
+
+def AllDeclared (sig : Signature) (codes : List Nat) : Prop :=
+  ∀ code, code ∈ codes → code ∈ sig.declaredFailures
+
+/-- Expression typing carries both its normal result type and failure effects. -/
+inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat → Prop where
+  | literal (ty : Ty) (payload : Nat) :
+      HasType Γ sig (.literal ty payload) ty []
+  | variable (name : Nat) (ty : Ty) :
+      lookupTy Γ name = some ty →
+      HasType Γ sig (.variable name) ty []
+  | binary (operator : Nat) (left right : Expr) (spec : BinarySpec)
+      (leftEffects rightEffects : List Nat) :
+      sig.binaryRules operator = some spec →
+      HasType Γ sig left spec.leftTy leftEffects →
+      HasType Γ sig right spec.rightTy rightEffects →
+      AllDeclared sig spec.failures →
+      HasType Γ sig (.binary operator left right) spec.resultTy
+        (leftEffects ++ rightEffects ++ spec.failures)
+  | apply (function : Nat) (argument : Expr) (spec : FunctionSpec)
+      (argumentEffects : List Nat) :
+      sig.functionRules function = some spec →
+      HasType Γ sig argument spec.inputTy argumentEffects →
+      AllDeclared sig spec.failures →
+      HasType Γ sig (.apply function argument) spec.outputTy
+        (argumentEffects ++ spec.failures)
+  | attempt (expression : Expr) (payloadTy : Ty) (effects : List Nat) :
+      HasType Γ sig expression payloadTy effects →
+      AllDeclared sig effects →
+      HasType Γ sig (.attempt expression) (.result payloadTy effects) []
+  | matchResult (scrutinee : Expr) (successName : Nat)
+      (successBranch failureBranch : Expr) (payloadTy resultTy : Ty)
+      (scrutineeEffects successEffects failureEffects : List Nat) :
+      HasType Γ sig scrutinee (.result payloadTy
+        (match scrutinee with
+         | .attempt _ => []
+         | _ => [])) scrutineeEffects →
+      HasType (extendContext Γ successName payloadTy) sig
+        successBranch resultTy successEffects →
+      HasType Γ sig failureBranch resultTy failureEffects →
+      HasType Γ sig
+        (.matchResult scrutinee successName successBranch failureBranch)
+        resultTy (scrutineeEffects ++ successEffects ++ failureEffects)
+
+/-- Runtime values carry an explicit semantic type. Result alternatives retain
+    the payload type and the declared error-code set. -/
+inductive ValueHasType (sig : Signature) : Value → Ty → Prop where
+  | quantity (ty : Ty) (payload : Nat) :
+      ValueHasType sig (.quantity ty payload) ty
+  | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Nat) :
+      ValueHasType sig (.resultSuccess payloadTy payload)
+        (.result payloadTy errors)
+  | resultFailure (payloadTy : Ty) (errors : List Nat) (code : Nat) :
+      code ∈ errors →
+      AllDeclared sig errors →
+      ValueHasType sig (.resultFailure payloadTy code)
+        (.result payloadTy errors)
+
+/-- Runtime environments must agree pointwise with their static contexts. -/
+inductive EnvironmentHasTypes (sig : Signature) :
+    Context → Environment → Prop where
+  | nil : EnvironmentHasTypes sig [] []
+  | cons (name : Nat) (ty : Ty) (value : Value)
+      (Γ : Context) (ρ : Environment) :
+      ValueHasType sig value ty →
+      EnvironmentHasTypes sig Γ ρ →
+      EnvironmentHasTypes sig ((name, ty) :: Γ) ((name, value) :: ρ)
+
+/-- The continuation frame vocabulary mirrors the executable machine. -/
+inductive FrameKind where
+  | binaryLeft
+  | binaryRight
+  | functionArgument
+  | attempt
+  | matchResult
+  | restoreContext
+  deriving DecidableEq, Repr
+
+structure Frame where
+  kind : FrameKind
+  inputTy : Ty
+  outputTy : Ty
+  inputFailures : List Nat
+  handledFailures : List Nat
+  generatedFailures : List Nat
+  deriving DecidableEq, Repr
+
+/-- Effect transformation: handled failures become Result data; generated
+    failures are added by the frame's pending computation. -/
+def escapeEffects (incoming handled generated : List Nat) : List Nat :=
+  (incoming.filter (fun code => !(handled.contains code))) ++ generated
+
+/-- A frame contract is admissible only when it handles declared incoming
+    failures and generates only signature-declared failures. Each constructor
+    names the corresponding continuation role explicitly. -/
+inductive FrameHasContract (sig : Signature) : Frame → Prop where
+  | binaryLeft (f : Frame) :
+      f.kind = .binaryLeft →
+      AllDeclared sig f.inputFailures →
+      AllDeclared sig f.generatedFailures →
+      FrameHasContract sig f
+  | binaryRight (f : Frame) :
+      f.kind = .binaryRight →
+      AllDeclared sig f.inputFailures →
+      AllDeclared sig f.generatedFailures →
+      FrameHasContract sig f
+  | functionArgument (f : Frame) :
+      f.kind = .functionArgument →
+      AllDeclared sig f.inputFailures →
+      AllDeclared sig f.generatedFailures →
+      FrameHasContract sig f
+  | attempt (f : Frame) :
+      f.kind = .attempt →
+      f.handledFailures = f.inputFailures →
+      f.generatedFailures = [] →
+      AllDeclared sig f.inputFailures →
+      FrameHasContract sig f
+  | matchResult (f : Frame) :
+      f.kind = .matchResult →
+      f.handledFailures = [] →
+      AllDeclared sig f.inputFailures →
+      AllDeclared sig f.generatedFailures →
+      FrameHasContract sig f
+  | restoreContext (f : Frame) :
+      f.kind = .restoreContext →
+      f.handledFailures = [] →
+      f.generatedFailures = [] →
+      FrameHasContract sig f
+
+/-- A stack is stored outermost-to-innermost: the last frame receives control
+    first. Its input/output types and effects compose from inner to outer. -/
+inductive ContinuationHasContract (sig : Signature) :
+    List Frame → Ty → Ty → List Nat → List Nat → Prop where
+  | empty (ty : Ty) (effects : List Nat) :
+      ContinuationHasContract sig [] ty ty effects effects
+  | compose (outer : Frame) (inner : List Frame)
+      (inputTy middleTy outputTy : Ty)
+      (inputEffects middleEffects outputEffects : List Nat) :
+      FrameHasContract sig outer →
+      ContinuationHasContract sig inner inputTy middleTy
+        inputEffects middleEffects →
+      outer.inputTy = middleTy →
+      outer.outputTy = outputTy →
+      outer.inputFailures = middleEffects →
+      escapeEffects middleEffects outer.handledFailures
+        outer.generatedFailures = outputEffects →
+      ContinuationHasContract sig (outer :: inner) inputTy outputTy
+        inputEffects outputEffects
+
+inductive Control where
+  | expression (expression : Expr)
+  | value (value : Value)
+  | failure (code : Nat)
+  deriving DecidableEq, Repr
+
+inductive ControlHasType (Γ : Context) (sig : Signature) :
+    Control → Ty → List Nat → Prop where
+  | expression (e : Expr) (ty : Ty) (effects : List Nat) :
+      HasType Γ sig e ty effects →
+      ControlHasType Γ sig (.expression e) ty effects
+  | value (v : Value) (ty : Ty) :
+      ValueHasType sig v ty →
+      ControlHasType Γ sig (.value v) ty []
+  | failure (code : Nat) (ty : Ty) (effects : List Nat) :
+      code ∈ effects →
+      code ∈ sig.declaredFailures →
+      ControlHasType Γ sig (.failure code) ty [code]
+
+structure RunningConfig where
+  control : Control
+  context : Context
+  environment : Environment
+  continuation : List Frame
+  expectedTy : Ty
+  escapingFailures : List Nat
+
+inductive MachineState where
+  | running (config : RunningConfig)
+  | done (value : Value)
+  | failed (code : Nat)
+  deriving Repr
+
+/-- Combined configuration judgment: environment consistency, typed control,
+    composable continuation, expected final type, and bounded escaping effects. -/
+inductive ConfigurationWellFormed (sig : Signature) :
+    RunningConfig → Prop where
+  | intro (config : RunningConfig) (activeTy : Ty)
+      (activeEffects finalEffects : List Nat) :
+      EnvironmentHasTypes sig config.context config.environment →
+      ControlHasType config.context sig config.control activeTy activeEffects →
+      ContinuationHasContract sig config.continuation activeTy
+        config.expectedTy activeEffects finalEffects →
+      AllDeclared sig config.escapingFailures →
+      (∀ code, code ∈ finalEffects → code ∈ config.escapingFailures) →
+      ConfigurationWellFormed sig config
+
+/-- Terminal typing is a separate judgment from running-configuration typing. -/
+inductive TerminalHasType (sig : Signature) :
+    Ty → List Nat → MachineState → Prop where
+  | success (expectedTy : Ty) (effects : List Nat) (value : Value) :
+      ValueHasType sig value expectedTy →
+      TerminalHasType sig expectedTy effects (.done value)
+  | failure (expectedTy : Ty) (effects : List Nat) (code : Nat) :
+      code ∈ effects →
+      code ∈ sig.declaredFailures →
+      TerminalHasType sig expectedTy effects (.failed code)
+
+/-- State typing distinguishes running configurations from typed terminals. -/
+inductive StateWellFormed (sig : Signature) :
+    Ty → List Nat → MachineState → Prop where
+  | running (config : RunningConfig) :
+      ConfigurationWellFormed sig config →
+      StateWellFormed sig config.expectedTy config.escapingFailures
+        (.running config)
+  | terminal (expectedTy : Ty) (effects : List Nat) (state : MachineState) :
+      TerminalHasType sig expectedTy effects state →
+      StateWellFormed sig expectedTy effects state
+
+/-- The first operational kernel makes terminal delivery explicit. The full
+    expression/frame transition relation is the next extension of this file. -/
+inductive MachineStep (sig : Signature) :
+    MachineState → MachineState → Prop where
+  | deliverValue (config : RunningConfig) (value : Value) :
+      config.continuation = [] →
+      config.control = .value value →
+      MachineStep sig (.running config) (.done value)
+  | deliverFailure (config : RunningConfig) (code : Nat) :
+      config.continuation = [] →
+      config.control = .failure code →
+      MachineStep sig (.running config) (.failed code)
+  | doneAbsorbs (value : Value) :
+      MachineStep sig (.done value) (.done value)
+  | failedAbsorbs (code : Nat) :
+      MachineStep sig (.failed code) (.failed code)
+
+/-- Every terminally well-formed value is accepted by its terminal judgment. -/
+theorem terminal_success_typed
+    (sig : Signature) (ty : Ty) (effects : List Nat) (value : Value)
+    (h : ValueHasType sig value ty) :
+    TerminalHasType sig ty effects (.done value) :=
+  TerminalHasType.success ty effects value h
+
+/-- Every terminal failure is bounded by the declared escaping effect set. -/
+theorem terminal_failure_typed
+    (sig : Signature) (ty : Ty) (effects : List Nat) (code : Nat)
+    (hEffect : code ∈ effects)
+    (hDeclared : code ∈ sig.declaredFailures) :
+    TerminalHasType sig ty effects (.failed code) :=
+  TerminalHasType.failure ty effects code hEffect hDeclared
+
+end Relatica
