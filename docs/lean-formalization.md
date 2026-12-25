@@ -191,3 +191,42 @@ of dimension vectors with mismatched arities.
 This milestone intentionally does not yet define physical-unit conversion,
 affine quantities (such as absolute temperature), or domain-specific semantic
 kind policies beyond the exact kinds named by an operator declaration.
+
+
+## Extensible semantic-kind operator policies
+
+Dimensional compatibility is necessary but not sufficient for an operator to be
+meaningful. The signature now declares a `SemanticKindPolicy` independently
+of the dimension rule:
+
+- `sameKind` requires left, right, and result kinds to be identical. This
+  supports homogeneous operations such as adding or subtracting like quantities.
+- `distinctOperands` requires the two operand kinds to differ, for operators
+  whose domain contract explicitly requires unlike concepts.
+- `declaredMapping` allows an explicitly declared left-kind, right-kind, and
+  result-kind mapping. It is intentionally the general mechanism for domain
+  policies and affine transformations.
+
+`QuantityOperatorCompatible` now requires both the policy proposition and
+the dimensional conditions. Therefore an operator cannot become valid merely
+because its exponent vectors happen to combine correctly.
+
+The example signature distinguishes absolute temperature (kind 50) from
+temperature difference (kind 51), while both use the same temperature
+dimension vector. It declares two affine mappings:
+
+- absolute temperature + temperature difference → absolute temperature;
+- absolute temperature − absolute temperature → temperature difference.
+
+The Lean proofs establish both mappings and prove that the first operator
+rejects an absolute-temperature right operand. A separate negative proof
+establishes that a `sameKind` declaration cannot accept mismatched operand
+kinds.
+
+**Verification:** the Lean 4.19.0 / Mathlib build passed for commit
+`089a76922518c13ebbe27e18e96747b15b9f8d49`
+([workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51845802289)).
+
+The policy layer is deliberately declarative. It does not hard-code a universal
+temperature ontology, nor does it yet define numeric affine offsets or unit
+conversion. Those require separate conversion semantics and proofs.
