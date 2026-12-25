@@ -158,6 +158,40 @@ structure BinarySpec where
   failures : List Nat
   deriving DecidableEq, Repr
 
+/-- Dimension behavior for a quantity operator. -/
+inductive DimensionRule where
+  | preserve
+  | multiply
+  | divide
+  deriving DecidableEq, Repr
+
+/-- A signature declares which semantic kinds an operator accepts and
+    produces, independently of its dimension calculation. -/
+structure QuantityOperatorSpec where
+  leftKind : Nat
+  rightKind : Nat
+  resultKind : Nat
+  dimensionRule : DimensionRule
+  deriving DecidableEq, Repr
+
+/-- Combine equal-length exponent vectors componentwise. -/
+def combineDimensionVectors (subtract : Bool) :
+    List Int → List Int → Option (List Int)
+  | [], [] => some []
+  | left :: leftRest, right :: rightRest => do
+      let rest ← combineDimensionVectors subtract leftRest rightRest
+      let head := if subtract then left - right else left + right
+      pure (head :: rest)
+  | _, _ => none
+
+/-- Apply the dimensional behavior declared for an operator. -/
+def applyDimensionRule (rule : DimensionRule)
+    (left right : List Int) : Option (List Int) :=
+  match rule with
+  | .preserve => if left = right then some left else none
+  | .multiply => combineDimensionVectors false left right
+  | .divide => combineDimensionVectors true left right
+
 structure FunctionSpec where
   inputTy : Ty
   outputTy : Ty
@@ -174,6 +208,7 @@ structure QuantityKindSpec where
 structure Signature where
   dimensionArity : Nat
   quantityKinds : Nat → Option QuantityKindSpec
+  quantityOperators : Nat → Option QuantityOperatorSpec
   binaryRules : Nat → Option BinarySpec
   functionRules : Nat → Option FunctionSpec
   declaredFailures : List Nat
@@ -194,6 +229,34 @@ inductive QuantityWellFormed (sig : Signature) :
       DimensionWellFormed sig dimension →
       spec.dimension = dimension →
       QuantityWellFormed sig magnitude dimension kind
+
+/-- A quantity operator is dimensionally and semantically admissible when
+    its operand kinds and dimensions match their declarations, the operator
+    accepts those kinds, and its computed result matches a declared result kind. -/
+inductive QuantityOperatorCompatible (sig : Signature) (operator : Nat) :
+    List Int → Nat → List Int → Nat → List Int → Nat → Prop where
+  | declared (leftDimension rightDimension resultDimension : List Int)
+      (leftKind rightKind resultKind : Nat)
+      (operatorSpec : QuantityOperatorSpec)
+      (leftSpec rightSpec resultSpec : QuantityKindSpec) :
+      sig.quantityOperators operator = some operatorSpec →
+      operatorSpec.leftKind = leftKind →
+      operatorSpec.rightKind = rightKind →
+      operatorSpec.resultKind = resultKind →
+      sig.quantityKinds leftKind = some leftSpec →
+      sig.quantityKinds rightKind = some rightSpec →
+      sig.quantityKinds resultKind = some resultSpec →
+      leftSpec.dimension = leftDimension →
+      rightSpec.dimension = rightDimension →
+      resultSpec.dimension = resultDimension →
+      DimensionWellFormed sig leftDimension →
+      DimensionWellFormed sig rightDimension →
+      DimensionWellFormed sig resultDimension →
+      applyDimensionRule operatorSpec.dimensionRule
+        leftDimension rightDimension = some resultDimension →
+      QuantityOperatorCompatible sig operator
+        leftDimension leftKind rightDimension rightKind
+        resultDimension resultKind
 
 def lookupTy : Context → Nat → Option Ty
   | [], _ => none
@@ -226,11 +289,23 @@ inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat �
   | binary (operator : Nat) (left right : Expr) (spec : BinarySpec)
       (leftEffects rightEffects : List Nat) :
       sig.binaryRules operator = some spec →
+      (∀ dimension kind, spec.resultTy ≠ .quantity dimension kind) →
       HasType Γ sig left spec.leftTy leftEffects →
       HasType Γ sig right spec.rightTy rightEffects →
       AllDeclared sig spec.failures →
       HasType Γ sig (.binary operator left right) spec.resultTy
         (leftEffects ++ rightEffects ++ spec.failures)
+  | quantityBinary (operator : Nat) (left right : Expr)
+      (leftDimension rightDimension resultDimension : List Int)
+      (leftKind rightKind resultKind : Nat)
+      (leftEffects rightEffects : List Nat) :
+      QuantityOperatorCompatible sig operator
+        leftDimension leftKind rightDimension rightKind
+        resultDimension resultKind →
+      HasType Γ sig left (.quantity leftDimension leftKind) leftEffects →
+      HasType Γ sig right (.quantity rightDimension rightKind) rightEffects →
+      HasType Γ sig (.binary operator left right)
+        (.quantity resultDimension resultKind) (leftEffects ++ rightEffects)
   | apply (function : Nat) (argument : Expr) (spec : FunctionSpec)
       (argumentEffects : List Nat) :
       sig.functionRules function = some spec →
@@ -494,7 +569,15 @@ theorem rational_multiply_two_and_three :
 def rationalTestSignature : Signature where
   dimensionArity := 3
   quantityKinds := fun kind =>
-    if kind = 42 then some ⟨[1, 0, 0]⟩ else none
+    if kind = 42 then some ⟨[1, 0, 0]⟩
+    else if kind = 43 then some ⟨[2, 0, 0]⟩
+    else if kind = 44 then some ⟨[0, 0, 0]⟩
+    else none
+  quantityOperators := fun operator =>
+    if operator = 1 then some ⟨42, 42, 42, .preserve⟩
+    else if operator = 2 then some ⟨42, 42, 43, .multiply⟩
+    else if operator = 3 then some ⟨42, 42, 44, .divide⟩
+    else none
   binaryRules := fun _ => none
   functionRules := fun _ => none
   declaredFailures := [7, 9]
