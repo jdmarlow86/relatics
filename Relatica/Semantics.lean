@@ -81,7 +81,7 @@ inductive Value where
 abbrev Environment := List (Nat × Value)
 
 inductive Expr where
-  | literal (ty : Ty) (payload : Rational)
+  | literal (dimension : List Int) (kind : Nat) (payload : Rational)
   | variable (name : Nat)
   | binary (operator : Nat) (left right : Expr)
   | apply (function : Nat) (argument : Expr)
@@ -129,8 +129,9 @@ def AllDeclared (sig : Signature) (codes : List Nat) : Prop :=
 
 /-- Expression typing carries both its normal result type and failure effects. -/
 inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat → Prop where
-  | literal (ty : Ty) (payload : Rational) :
-      HasType Γ sig (.literal (.quantity dimension kind) payload) (.quantity dimension kind) []
+  | literal (dimension : List Int) (kind : Nat) (payload : Rational) :
+      HasType Γ sig (.literal dimension kind payload)
+        (.quantity dimension kind) []
   | variable (name : Nat) (ty : Ty) :
       lookupTy Γ name = some ty →
       HasType Γ sig (.variable name) ty []
