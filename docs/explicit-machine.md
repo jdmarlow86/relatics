@@ -884,3 +884,75 @@ Combining primitive effect soundness, expression-level effect soundness, and the
 `tests/test_continuation_rules.py` now includes full machine-trace checks that validate the machine typing judgment and infer the combined continuation contract at every intermediate state for: binary success, division failure unwinding, Attempt capture, MatchResult success and failure branches (including context restoration), and function application.
 
 These tests are finite evidence over the executable reference model. They do not prove the theorem for arbitrary signatures, arbitrary host functions, or future language extensions. The paper theorem remains conditional until the operational semantics and typing/effect judgments are mechanized or otherwise independently formalized.
+---
+
+# Combined Machine Preservation and Progress
+
+## 1. Strong machine judgment
+
+Write `Gamma; Sigma; rho |- M : (T,F)` for a running machine configuration when:
+
+1. `Gamma` and runtime environment `rho` agree on every binding's semantic quantity type and finite value representation;
+2. the active control is well-typed in `Gamma`, or is a declared failure admitted by the top frame;
+3. the top frame accepts the control's normal type, and adjacent frame contracts compose;
+4. the complete continuation's normal-value contract returns the original expected type `T`; and
+5. the continuation effect contract admits the currently possible escaping failures, with Attempt-captured failures represented as Result alternatives rather than outer effects.
+
+The judgment is indexed by the original computation's expected result type and escaping failure bound. MatchResult success selection changes `Gamma` and `rho` together; its restoration frame records the prior pair and restores both.
+
+## 2. Complete machine preservation
+
+**Theorem (combined machine preservation, conditional).** If a running configuration satisfies `Gamma; Sigma; rho |- M : (T,F)` and takes one specified machine transition `M -> M'`, then either:
+
+- `M'` is a terminal success containing a value of type `T` (or a Result whose payload/error alternatives match `T`);
+- `M'` is a terminal declared failure with code in `F`; or
+- `M'` is running and satisfies the corresponding judgment with the same original `T` and no escaping effect outside `F`.
+
+### Proof by cases on the transition
+
+- **Literal / ResultLiteral:** construction follows the literal's validated finite value and declared type. A Result failure literal must use a code in its Result type.
+- **Variable:** the environment-consistency premise supplies a finite value matching the context type.
+- **Binary decomposition:** the selected left operand has the input type of the pushed BinaryLeft frame; the frame's output matches the enclosing operator type. The same contract equation holds when BinaryLeft becomes BinaryRight after the left value arrives.
+- **Binary contraction:** both operand values match the unique signature rule. Primitive soundness yields either its declared result type or a failure in its declared effect set; the expression-level effect theorem places that failure in `F`.
+- **Function decomposition / contraction:** the argument frame accepts the inferred argument type. The shared function primitive returns the declared output type or a declared failure, covered by expression effect soundness.
+- **Attempt decomposition / success:** the Attempt frame accepts the inner expression's value type and returns its Result type. A successful value is wrapped with exactly that payload type.
+- **Attempt failure capture:** expression effect soundness places the failure code in the Attempt Result error set. The frame converts it to Result data and removes it from the outer escaping effect set; no failure is lost.
+- **MatchResult decomposition:** the frame accepts the inferred Result scrutinee type. Scrutinee evaluation failures remain in the outer effect bound.
+- **MatchResult success selection:** the Result payload has the declared success type. The machine extends context and environment with the same typed binding; the success branch's inferred type equals the common MatchResult result type. The restoration frame records the previous context/environment.
+- **MatchResult failure selection:** exhaustiveness and Result typing guarantee a matching explicit or default branch. The selected branch has the same common result type; represented Result failure codes are data, not escaping machine failures.
+- **RestoreContext:** restoration changes only the active context/environment pair back to the saved pair. The branch result's type and escaping effect contract are unchanged. On failure unwinding, the same failure is propagated while restoring the saved pair.
+- **Ordinary failure unwinding:** binary, function, and MatchResult frames propagate the same declared failure code. Expression effect soundness ensures it belongs to `F`.
+- **Terminal delivery:** a final value is checked against `T`; a final failure is checked against `F`. Terminal states are absorbing.
+
+The proof depends on primitive effect soundness, expression-level effect soundness, unique validated signature rules, environment consistency, exhaustive Result matching, and correspondence between the Python transition implementation and these abstract rules. It is a conditional paper proof, not a machine-checked derivation.
+
+## 3. Progress under the combined judgment
+
+**Theorem (progress, conditional).** If `M` is a well-formed running configuration satisfying the combined judgment, then either `M` is already terminal (when the judgment is extended to terminal configurations), or there exists a configuration `M'` such that `M -> M'`.
+
+More directly for the current state representation: every `MachineRunning` state satisfying the judgment has a next transition. The proof is by cases on control and the top continuation frame:
+
+- An expression control is one of the supported constructors; its unique decomposition rule pushes the corresponding frame or evaluates its immediate subexpression.
+- A normal runtime value with an empty stack transitions to `MachineDone` after its type check.
+- A declared failure with an empty stack transitions to `MachineFailed` because the combined effect bound admits its code.
+- A normal value with a nonempty stack matches exactly one frame-delivery case by the frame input contract.
+- A declared failure with a nonempty stack either propagates through a transparent/ordinary frame or is captured by an Attempt frame whose Result error set admits the code.
+- MatchResult receives a well-formed Result value and, by exhaustive branch typing, selects exactly one branch.
+
+Determinism follows because the control form and top frame select at most one transition rule, and MatchResult handlers are unique with a default used only when no explicit code matches.
+
+Progress and determinism rely on the same well-formedness and evaluator-correspondence assumptions. A Python exception caused by an implementation defect, missing primitive implementation, or violated host contract is not a language-level stuck state; it is outside the theorem's semantic domain.
+
+## 4. Executable regression evidence
+
+`tests/test_machine_preservation_progress.py` checks combined typing before and after every running transition, final value types, final failure membership in the original inferred effect set, Attempt capture as Result data, both MatchResult branches, and deterministic non-stuttering progress on representative expressions.
+
+These are finite tests over selected expressions and runtime environments. They do not establish the universal theorems for all values, signatures, or future AST extensions.
+
+## 5. Remaining formal obligations
+
+- Replace helper-based machine validation with inductively defined control/frame/configuration typing judgments.
+- Define terminal typing judgments explicitly for both success and failure.
+- Prove primitive and expression soundness within the same formal semantics.
+- Prove every transition case from the inductive judgments, without relying on Python execution as a proof.
+- Mechanize preservation, progress, determinism, and simulation in a proof assistant.
