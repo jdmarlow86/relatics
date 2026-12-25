@@ -199,3 +199,19 @@
 - [ ] Re-establish progress and evaluator simulation from the combined machine judgment.
 
 **Status:** Conditional frame-by-frame paper proof and finite trace evidence are documented. The theorem is not machine-checked and depends on primitive/expression soundness and faithful correspondence between the Python machine and the formal transition system.
+
+### Combined machine preservation and progress
+
+**Implementation evidence:** `tests/test_machine_preservation_progress.py`; machine validator and transition semantics in `src/relatica_machine.py`; theorem in `docs/explicit-machine.md`.
+
+- [x] State a combined configuration judgment carrying expected normal result type and escaping failure bound.
+- [x] State machine preservation for running successors and typed terminal success/failure outcomes.
+- [x] Give transition-case arguments for literals, variables, arithmetic, functions, Attempt, MatchResult, restoration, failure unwinding, and terminals.
+- [x] Revisit progress using the same combined judgment, including ordinary value delivery, failure propagation/capture, and exhaustive Result matching.
+- [x] State determinism from unique decomposition, unique handlers, and the top-frame rule.
+- [x] Add finite tests checking invariant validity at every transition, terminal result/failure bounds, Attempt capture, MatchResult branches, and non-stuttering deterministic progress.
+- [ ] Replace executable validation helpers with inductive formal configuration and frame typing judgments.
+- [ ] Prove all cases in a fully specified operational semantics and mechanize preservation/progress.
+- [ ] Re-establish recursive evaluator simulation and adequacy from the strengthened judgment.
+
+**Status:** Conditional paper theorems and finite regression evidence are documented. Universal preservation/progress remain unmechanized and depend on primitive/expression soundness and faithful correspondence between the reference Python machine and the formal transition rules.
