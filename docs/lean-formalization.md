@@ -62,9 +62,7 @@ The repository pins Lean 4.19.0 using `lean-toolchain`, provides a Lake project,
 
 The Lean kernel now uses an exact rational payload instead of `Nat` placeholders:
 
-`Rational := { numerator : Int, denominator : Nat, denominator_pos : 0 < denominator }`
-
-A positive denominator is enforced by the structure itself. The initial arithmetic operations are exact addition, multiplication, and negation. `Rational.Equivalent` defines mathematical equality across unreduced representations, so `1/2` and `2/4` can be related without requiring canonical reduction.
+`Rational` is a public Relatica wrapper around Mathlib's canonical `Rat` field (`structure Rational where value : Rat`). This delegates canonical rational arithmetic and equality to the established exact rational type while keeping a stable Relatica-facing abstraction. `Rational.Equivalent` is equality of the wrapped values; distinct fraction spellings such as `1/2` and `2/4` therefore denote the same canonical value.
 
 Quantity literals and runtime quantity values now carry a dimension vector and an extensible semantic-kind identifier separately from their rational magnitude. This prevents a Result type or arbitrary Ty from being smuggled into a quantity value.
 
@@ -95,7 +93,7 @@ The rational kernel now includes proof declarations for:
 
 The compatibility theorems are stated for two independently equivalent operand pairs, so they establish that arithmetic is well-defined on equivalence classes rather than only on selected examples. These proofs are committed in the Lean module; their CI compilation status must be checked for the latest commit before treating them as verified.
 
-Associativity, commutativity, distributivity, additive inverses, and multiplicative inverses (for nonzero values) remain future algebraic laws. The current milestone proves only the laws explicitly listed above.
+Associativity, commutativity, distributivity, additive inverses, and multiplicative inverses (for nonzero values) were subsequently added and compiled in the field-verification milestone below.
 
 ## Extended algebraic foundation (proof candidates)
 
@@ -109,9 +107,9 @@ The rational module has been extended with theorem declarations for:
 
 All algebraic laws are stated using `Rational.Equivalent`, so they concern represented rational values rather than structural equality of numerator/denominator pairs.
 
-**Verification status:** these new declarations have been committed, but a successful Lean CI run for this exact commit has not been observed. They must be treated as proof candidates until the Lean 4.19.0 build confirms them. In particular, the reciprocal constructor is present, but the reciprocal identity theorem (`a * inverse(a) ~ 1`) is not yet proved. The next proof task is to establish that identity by splitting on the sign of the numerator, then verify the full file in CI and repair any elaboration failures.
+**Verification status:** the field-law declarations, including both reciprocal identities for nonzero values and `zero_ne_one`, compile successfully in the Lean 4.19.0 build recorded above. They are machine-checked proofs, not merely declarations or proof sketches.
 
-The current scope does not yet establish every field law: additive/multiplicative identity laws and earlier compatibility results are present, while distributivity and associativity/commutativity are newly added candidates. Further laws such as right-distributivity (derivable from commutativity plus left-distributivity), cancellation, and nonzero-product properties can follow after verification.
+The current field layer covers the standard additive and multiplicative identities, associativity, commutativity, left distributivity, additive inverses, multiplicative inverses for nonzero values, and zero distinct from one. Further derived results such as cancellation and nonzero-product properties can be added as useful lemmas.
 
 ## Signature-indexed quantity well-formedness
 
