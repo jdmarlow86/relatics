@@ -152,3 +152,42 @@ rejection of an undeclared kind and a mismatched dimension.
 This confirms compilation of the new judgment and its example proofs. It does
 not yet prove operator dimensional compatibility, unit conversion, or global
 preservation for the machine.
+
+
+## Dimensional compatibility for quantity operators
+
+Quantity operators now have a dedicated signature declaration,
+`QuantityOperatorSpec`, separate from generic `BinarySpec`. A declaration
+specifies the left, right, and result semantic-kind identifiers together with
+a `DimensionRule`. The core currently supports three dimension behaviors:
+
+- `preserve`: operands must have identical dimension vectors and the result
+  retains that vector (suitable for addition/subtraction).
+- `multiply`: add corresponding integer exponents.
+- `divide`: subtract corresponding integer exponents.
+
+Dimension-vector combination is partial: vectors of different lengths return
+`none`. This prevents implicit truncation or padding when signatures use
+different base-dimension arities.
+
+The judgment `QuantityOperatorCompatible` combines the operator declaration,
+the declared semantic-kind specifications, dimension well-formedness, and the
+computed result dimension. The quantity-specific `HasType.quantityBinary`
+rule requires this judgment for both operands and the result. The generic
+binary typing rule is restricted to non-quantity result types, so a quantity
+result cannot bypass dimensional checking through the generic operator path.
+
+The test signature declares kind 42 as length `[1, 0, 0]`, kind 43 as area
+`[2, 0, 0]`, and kind 44 as dimensionless `[0, 0, 0]`. It declares
+multiplication and division operators with the corresponding kind contracts.
+Machine-checked examples establish length × length → area, length ÷ length →
+dimensionless, rejection of unequal dimensions for preservation, and rejection
+of dimension vectors with mismatched arities.
+
+**Verification:** the Lean 4.19.0 build passed for commit
+`d765ae172c8e90901b2f71b612ccbffe30db4809`
+([workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51842597853)).
+
+This milestone intentionally does not yet define physical-unit conversion,
+affine quantities (such as absolute temperature), or domain-specific semantic
+kind policies beyond the exact kinds named by an operator declaration.
