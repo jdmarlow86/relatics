@@ -25,9 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
       - name: Resolve pinned Lake dependencies
         run: lake update
-      - uses: leanprover/lean-action@v1
+      - name: Build Relatica
+        uses: leanprover/lean-action@v1
         with:
           build: true
           use-mathlib-cache: true
