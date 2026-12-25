@@ -145,3 +145,41 @@ class MachineSimulationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_machine_trace_includes_explicit_success_terminal(self):
+        from src.relatica_machine import MachineDone, machine_trace
+        trace = machine_trace(Variable('theta'), self.context, self.environment, self.signature)
+        self.assertIsInstance(trace[0], MachineRunning)
+        self.assertIsInstance(trace[-1], MachineDone)
+        self.assertEqual(len(trace), 3)
+        for before, after in zip(trace, trace[1:]):
+            self.assertEqual(machine_step(before), after)
+
+    def test_machine_trace_includes_explicit_failure_terminal(self):
+        from src.relatica_machine import MachineFailed, machine_trace
+        env = dict(self.environment)
+        env['time'] = Quantity.of(0.0, 's')
+        trace = machine_trace(Divide(Variable('theta'), Variable('time')),
+                              self.context, env, self.signature)
+        self.assertIsInstance(trace[-1], MachineFailed)
+        self.assertEqual(trace[-1].failure.code, 'DivisionByZero')
+        for before, after in zip(trace, trace[1:]):
+            self.assertEqual(machine_step(before), after)
+
+    def test_attempt_trace_captures_failure_before_success_terminal(self):
+        from src.relatica_machine import MachineDone, machine_trace
+        env = dict(self.environment)
+        env['time'] = Quantity.of(0.0, 's')
+        trace = machine_trace(Attempt(Divide(Variable('theta'), Variable('time'))),
+                              self.context, env, self.signature)
+        self.assertTrue(any(
+            getattr(state, 'control', None).__class__.__name__ == 'ResultValue'
+            for state in trace[:-1]))
+        self.assertIsInstance(trace[-1], MachineDone)
+        self.assertFalse(trace[-1].value.is_success)
+
+    def test_machine_trace_rejects_nonpositive_transition_budget(self):
+        from src.relatica_machine import machine_trace
+        with self.assertRaises(ValueError):
+            machine_trace(Variable('theta'), self.context, self.environment,
+                          self.signature, max_steps=0)
