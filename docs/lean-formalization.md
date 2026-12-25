@@ -96,3 +96,19 @@ The rational kernel now includes proof declarations for:
 The compatibility theorems are stated for two independently equivalent operand pairs, so they establish that arithmetic is well-defined on equivalence classes rather than only on selected examples. These proofs are committed in the Lean module; their CI compilation status must be checked for the latest commit before treating them as verified.
 
 Associativity, commutativity, distributivity, additive inverses, and multiplicative inverses (for nonzero values) remain future algebraic laws. The current milestone proves only the laws explicitly listed above.
+
+## Extended algebraic foundation (proof candidates)
+
+The rational module has been extended with theorem declarations for:
+
+- Associativity of addition and multiplication.
+- Commutativity of addition and multiplication.
+- Multiplication distributing over addition.
+- Additive inverses on both sides.
+- A reciprocal constructor for any rational whose numerator is nonzero.
+
+All algebraic laws are stated using `Rational.Equivalent`, so they concern represented rational values rather than structural equality of numerator/denominator pairs.
+
+**Verification status:** these new declarations have been committed, but a successful Lean CI run for this exact commit has not been observed. They must be treated as proof candidates until the Lean 4.19.0 build confirms them. In particular, the reciprocal constructor is present, but the reciprocal identity theorem (`a * inverse(a) ~ 1`) is not yet proved. The next proof task is to establish that identity by splitting on the sign of the numerator, then verify the full file in CI and repair any elaboration failures.
+
+The current scope does not yet establish every field law: additive/multiplicative identity laws and earlier compatibility results are present, while distributivity and associativity/commutativity are newly added candidates. Further laws such as right-distributivity (derivable from commutativity plus left-distributivity), cancellation, and nonzero-product properties can follow after verification.
