@@ -128,3 +128,23 @@
 - [ ] Mechanize the formal properties.
 
 **Status:** Formal continuation rules and executable correspondence checks are added. The rules are a specification and the tests are finite evidence; a general soundness/preservation proof remains open.
+
+
+### Combined continuation value-and-effect contracts
+
+**Implementation:** `FailureEffect`, `EffectContinuationType`, and `infer_effect_continuation_type` in `src/relatica_machine.py`; `possible_errors` in `src/relatica_static_types.py`; tests in `tests/test_continuation_rules.py`; specification in `docs/explicit-machine.md`.
+
+- [x] Extend continuation contracts with input and escaping failure sets.
+- [x] Model per-frame admitted, captured, and generated failures.
+- [x] Make Attempt consume admitted failures into its Result value.
+- [x] Make MatchResult propagate branch effects rather than Result scrutinee alternatives.
+- [x] Compose effect transformers in execution order.
+- [x] Integrate combined contract validation into machine-state validation.
+- [x] Add regression tests for Attempt capture, binary generated effects, MatchResult branch effects, and combined stack inference.
+- [ ] Prove primitive effect soundness against runtime implementations.
+- [ ] Prove effect preservation for every machine transition.
+- [ ] Refine effects with path-sensitive information where useful.
+- [ ] Complete combined value/effect progress and preservation theorems.
+- [ ] Re-establish simulation/adequacy and mechanize the results.
+
+**Status:** Combined value/effect contracts and finite regression tests are implemented. The effect analysis is signature-derived and conservative; universal soundness and preservation proofs remain open.
