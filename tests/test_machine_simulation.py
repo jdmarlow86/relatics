@@ -143,8 +143,6 @@ class MachineSimulationTests(unittest.TestCase):
                 self.assert_outcomes_equal(machine, recursive)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_machine_trace_includes_explicit_success_terminal(self):
         from src.relatica_machine import MachineDone, machine_trace
@@ -183,3 +181,6 @@ if __name__ == "__main__":
         with self.assertRaises(ValueError):
             machine_trace(Variable('theta'), self.context, self.environment,
                           self.signature, max_steps=0)
+
+if __name__ == "__main__":
+    unittest.main()
