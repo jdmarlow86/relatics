@@ -170,3 +170,53 @@ These are finite tests, not a proof. Attempt currently evaluates its operand int
 6. Expand trace generation to every AST constructor and primitive rule.
 
 **Conclusion:** the simulation relation is defined; a conditional trace-invariance theorem and terminating-execution adequacy argument are written; and selected executable traces agree. General machine-checked conformance has not been established.
+
+
+# Simulation for the Explicit Continuation Machine
+
+## 10. Machine configurations and continuation meaning
+
+An explicit running configuration is `M = <c, Gamma, rho, Sigma, phi, K, T>`, where `c` is the control (expression, quantity, Result value, or declared failure), `K` is the outermost-to-innermost continuation stack, `phi` is the fixed primitive registry, and `T` is the original expected result type. Let `Obs(M)` be the recursive evaluator's observable outcome for the computation represented by the entire configuration.
+
+For an expression control and empty stack, `Obs(<e,...,epsilon,T>)` is the recursive result of evaluating `e`. For a value control and nonempty stack, `Obs` is defined compositionally by plugging the control into the next frame and recursively interpreting the rest of the stack. Binary frames represent the pending right operand/operator contraction; function frames represent pending application; Attempt frames map an admitted failure to ResultFailure and success to ResultSuccess; MatchResult frames select a branch; RestoreContext frames restore the saved context/environment pair. A failure passed through ordinary frames remains the same failure. This continuation interpretation is the missing bridge between a residual machine state and the original recursive expression.
+
+Define the simulation relation:
+
+`M ~ r` iff `Obs(M) = r`.
+
+This is a continuation-aware refinement of the earlier expression-only relation. It does not incorrectly assert that a machine control expression alone denotes the entire remaining computation.
+
+## 11. Local simulation theorem
+
+**Theorem (local simulation, conditional).** For every well-formed running configuration `M` under a validated signature and fixed deterministic primitive registry, if `M -> M'`, then `Obs(M) = Obs(M')`. For terminal delivery, `Obs(M) = Success(v)` when `M -> Done(v)`, and `Obs(M) = Failure(f)` when `M -> Failed(f)`.
+
+**Proof outline by machine transition.**
+
+- Expression decomposition pushes exactly the frame that represents the expression's pending evaluation context. By the recursive evaluator's left-to-right clauses, plugging the selected subexpression into that frame has the same outcome as evaluating the original expression.
+- Literal and variable evaluation replace control with the corresponding quantity. Environment consistency makes the variable case identical to recursive lookup.
+- Binary-left and binary-right delivery correspond to recursive left-then-right evaluation. If the left operand fails, the right operand is not evaluated. Once both values exist, both semantics call the same `apply_binary` contract.
+- Function argument delivery and contraction follow the same argument-first rule and shared `apply_function` contract.
+- Attempt delivery maps successful quantities to ResultSuccess and admitted declared failures to ResultFailure. Both recursive and machine semantics use the same Result error set. Unlike the older small-step adapter, the explicit machine does not recursively evaluate the Attempt operand internally.
+- MatchResult success uses an environment extension in the machine. The earlier closed-value substitution lemma equates this with the recursive evaluator's environment semantics; the branch result is then interpreted under the same extended binding. Failure selection uses the unique explicit handler or the default and leaves represented failure data non-escaping.
+- RestoreContext changes only the lexical scope used for the remaining outer continuation; its saved context and environment are restored together. The branch's observable result is unchanged.
+- Failure unwinding through ordinary frames preserves the same failure. Attempt is the only frame that changes a declared failure into Result data.
+
+Every case preserves `Obs`; therefore one machine step preserves the recursive meaning of the whole configuration. The proof relies on frame interpretation being defined compositionally and on primitive calls being deterministic and outcome-identical.
+
+## 12. Trace correspondence and termination
+
+**Theorem (terminating machine adequacy).** If `M0` is the initial machine state for expression `e`, and a finite machine trace reaches `Done(v)` or `Failed(f)`, then the recursive evaluator returns the same observable outcome. Conversely, if the recursive evaluator returns a declared outcome and the machine transition system is progress-preserving and terminating for that expression/environment, the machine reaches the corresponding terminal state.
+
+Forward direction: apply local simulation at every transition. At the terminal state, its observation is the corresponding success or failure. Backward direction: the recursive derivation is finite; by structural induction on that derivation, each expression's selected machine subcomputation takes finitely many decomposition/delivery steps, and shared primitive contraction or control selection advances to the next subcomputation. Attempt and MatchResult are handled by their explicit frames and the substitution/environment lemma.
+
+Termination is a separate premise for the general converse. The current language has no general recursion, but termination still depends on primitive termination and finite host-function behavior. The machine's `max_steps` guard is an implementation safeguard, not a proof of semantic termination.
+
+## 13. Observable equivalence
+
+Two evaluators are observationally equivalent on a domain `D` when, for every well-typed expression and consistent environment in `D`, they agree on success/failure, quantity dimension and semantic kind, finite SI value (under the selected numeric equality policy), Result success/failure data, declared failure code, and specified message policy. Static errors and implementation-contract defects must remain outside the declared language outcome domain for both evaluators.
+
+## 14. Executable evidence and limits
+
+`tests/test_machine_simulation.py` adds deterministic-step checks along representative machine traces and compares explicit-machine outcomes with the recursive direct evaluator for arithmetic success, unhandled division failure, Attempt capture, MatchResult success/failure, function application, and a bounded nested expression family.
+
+These tests are finite conformance evidence. They do not prove local simulation for all configurations, nor termination for arbitrary host functions. The mathematical theorem remains conditional on a precise compositional interpretation of every continuation frame and on implementation/semantics correspondence.
