@@ -169,3 +169,19 @@
 - [ ] Mechanize the proof.
 
 **Status:** Runtime enforcement and finite regression evidence are implemented. The theorem is conditional on the primitive implementation and host arithmetic assumptions; universal mathematical and machine-checked proofs remain open.
+
+
+### Expression-level effect soundness
+
+**Implementation:** `possible_errors` in `src/relatica_static_types.py`; regression evidence in `tests/test_expression_effect_soundness.py`; theorem in `docs/explicit-machine.md`.
+
+- [x] State expression-level effect soundness relative to a validated signature and consistent runtime environment.
+- [x] Give structural proof cases for literals, variables, arithmetic, function application, Attempt, and MatchResult.
+- [x] Include failures arising while evaluating a MatchResult scrutinee, before branch selection.
+- [x] Require unique declared Add/Subtract rules during static inference, matching primitive execution.
+- [x] Add finite regression tests for constructor coverage and effect composition.
+- [ ] Prove the induction against a fully formal operational semantics.
+- [ ] Prove effect preservation for every explicit-machine transition using the expression theorem.
+- [ ] Mechanize primitive and expression effect soundness.
+
+**Status:** Structural paper proof and finite regression tests are added. The theorem remains conditional on primitive effect soundness and evaluator/semantics correspondence; it is not machine-checked.
