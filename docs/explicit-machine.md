@@ -678,3 +678,92 @@ The executable implementation checks the represented contracts. It does not yet 
 - composed value and effect contracts are inferred together.
 
 These are finite regression tests, not a universal proof.
+
+
+---
+
+# Primitive Effect Soundness
+
+**Status:** The primitive boundary now checks typed inputs and typed successful outputs for binary and registered function primitives. Finite regression tests cover every currently declared operator rule, representative declared failures, and hostile custom-function outcomes. This establishes executable contract enforcement for the finite prototype, not a mathematical proof for arbitrary host-language implementations.
+
+## 1. The theorem and its trust boundary
+
+For a validated signature \(\Sigma\), primitive \(p\), and well-typed finite inputs \(\vec v\), the desired effect-soundness property is:
+
+\[
+\operatorname{FailureCodes}(\operatorname{run}(p,\vec v))
+\subseteq
+\operatorname{DeclaredFailures}_{\Sigma}(p).
+\]
+
+The property concerns language-level computational failures returned as \(\operatorname{PrimitiveOutcome}\). It does not classify arbitrary host exceptions, malformed runtime values, missing implementations, or contract violations as language failures.
+
+The theorem is conditional on:
+1. the signature being validated;
+2. primitive input values satisfying the declared input types and finiteness invariant;
+3. the primitive implementation being the implementation checked at the primitive boundary;
+4. the host arithmetic/library behavior satisfying the documented primitive assumptions.
+
+## 2. Binary primitive argument
+
+For a binary operator rule \(r=(op,A,B,C,F)\), the runtime checks:
+- exactly one applicable rule exists;
+- both operands have the declared kinds and dimensions;
+- both operands are finite;
+- zero division is returned only when \(\texttt{DivisionByZero}\in F\);
+- arithmetic/value errors are returned only as \(\texttt{NonFiniteResult}\), and only when declared;
+- every successful result is finite and has the rule's declared result type (for addition/subtraction, the common operand type).
+
+Thus, if apply_binary returns a failure, its code is checked against F; if it returns success, its value is checked against the declared result type.
+
+This argument is conditional on Python's arithmetic operations raising the documented exceptions or producing a finite/non-finite scalar result. Unexpected host exceptions remain implementation defects and are not converted into language failures.
+
+## 3. Registered function primitive argument
+
+For a function rule \(r=(f,A,B,F)\), the runtime checks:
+- exactly one applicable rule exists;
+- the argument is finite and has the declared input type;
+- the registered implementation exists;
+- a returned failure outcome with code c has c in F;
+- a successful return is a finite Quantity of the declared output type;
+- caught arithmetic/value exceptions are mapped to NonFiniteResult only if that effect is declared.
+
+A custom function may therefore return only declared language failures through the structured outcome channel. A custom function that raises an unrelated host exception remains outside the language failure semantics and is surfaced as an implementation defect.
+
+## 4. Executable enforcement and finite evidence
+
+The implementation is in src/relatica_primitives.py:
+- _validate_quantity checks finite input and declared kind/dimension;
+- _operator_rule validates both binary operands;
+- apply_binary validates successful result kind/dimension and declared failure codes;
+- apply_function validates input, returned failure code, finiteness, and output kind/dimension.
+
+The tests in tests/test_primitive_effect_soundness.py cover:
+- a finite successful case for every declared operator rule;
+- a failure case for every operator rule, checking every returned failure against its declaration;
+- default function outcomes;
+- rejection of undeclared custom function failures;
+- acceptance of declared custom function failures;
+- rejection of wrong input and output types;
+- propagation of unrelated host exceptions as defects;
+- rejection of signature references to undeclared failure names.
+
+These tests are finite executable evidence. They are not a universal proof over all real values, all Python implementations, or arbitrary user-supplied callables.
+
+## 5. Consequence for continuation effects
+
+The continuation effect theorem can now use the primitive boundary as a lemma:
+
+\[
+\operatorname{PrimitiveFailure}(p,\vec v)
+\Rightarrow
+c\in\operatorname{DeclaredFailures}_{\Sigma}(p).
+\]
+
+The remaining machine proof must show that:
+- failures from subexpressions are propagated unchanged;
+- a primitive's declared effects are included in the enclosing expression's inferred effect set;
+- Attempt captures only failures included in its Result type;
+- MatchResult branch effects are included in the enclosing continuation contract.
+
+Primitive soundness is therefore one necessary lemma for machine effect preservation, not by itself a proof of whole-machine preservation.
