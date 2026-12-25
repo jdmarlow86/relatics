@@ -82,5 +82,54 @@ class PrimitiveEffectSoundnessTests(unittest.TestCase):
             bad.validate()
 
 
+    def test_binary_rejects_wrong_runtime_input_type_before_execution(self):
+        from src.relatica_static_types import Divide
+        wrong_left = Quantity(1.0, self.signature.kinds["Time"].dimension, "Time")
+        right = self.quantity("Time", 2.0)
+        with self.assertRaises(PrimitiveContractError):
+            apply_binary(Divide(None, None), wrong_left, right, self.signature)
+
+    def test_binary_rejects_wrong_runtime_result_kind(self):
+        from dataclasses import replace
+        from src.relatica_static_types import OperatorRule, Divide
+        # A deliberately inconsistent runtime kind algebra must be caught
+        # at the primitive boundary rather than leak as a typed success.
+        signature = replace(
+            self.signature,
+            operator_rules=tuple(
+                OperatorRule(r.operator, r.left_kind, r.right_kind,
+                             "Ratio" if r.operator == "div" and
+                             r.left_kind == "Angle" and r.right_kind == "Time"
+                             else r.result_kind, r.failures)
+                for r in self.signature.operator_rules
+            ),
+        )
+        left = self.quantity("Angle", 1.0)
+        right = self.quantity("Time", 2.0)
+        with self.assertRaises(PrimitiveContractError):
+            apply_binary(Divide(None, None), left, right, signature)
+
+    def test_function_rejects_wrong_runtime_argument_type(self):
+        rule = self.signature.function_rules[0]
+        wrong = self.quantity("Time", 1.0)
+        with self.assertRaises(PrimitiveContractError):
+            apply_function(rule.name, wrong, self.signature)
+
+    def test_function_rejects_wrong_runtime_output_type(self):
+        rule = self.signature.function_rules[0]
+        argument = self.quantity(rule.input_kind, 0.5)
+        wrong_output = self.quantity("Angle", 0.25)
+        with self.assertRaises(PrimitiveContractError):
+            apply_function(rule.name, argument, self.signature,
+                           {rule.name: lambda _value: wrong_output})
+
+    def test_custom_function_host_exception_is_not_misreported_as_declared_failure(self):
+        rule = self.signature.function_rules[0]
+        argument = self.quantity(rule.input_kind, 0.5)
+        def broken(_value):
+            raise RuntimeError("implementation defect")
+        with self.assertRaises(RuntimeError):
+            apply_function(rule.name, argument, self.signature, {rule.name: broken})
+
 if __name__ == "__main__":
     unittest.main()
