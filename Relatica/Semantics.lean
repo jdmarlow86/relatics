@@ -583,6 +583,47 @@ def rationalTestSignature : Signature where
   declaredFailures := [7, 9]
 
 /-- A declared kind admits a quantity with its exact declared dimensions. -/
+/-- Multiplying two length dimensions produces an area dimension. -/
+theorem length_times_length_dimension :
+    applyDimensionRule .multiply [1, 0, 0] [1, 0, 0] =
+      some [2, 0, 0] := by
+  rfl
+
+/-- Dividing length by length produces a dimensionless result. -/
+theorem length_divided_by_length_dimension :
+    applyDimensionRule .divide [1, 0, 0] [1, 0, 0] =
+      some [0, 0, 0] := by
+  rfl
+
+/-- Addition-style preservation requires identical dimensions. -/
+theorem preserve_rejects_mismatched_dimensions :
+    applyDimensionRule .preserve [1, 0, 0] [0, 1, 0] = none := by
+  rfl
+
+/-- Componentwise dimensional arithmetic rejects vectors with different
+    basis arities instead of silently truncating or padding them. -/
+theorem multiplication_rejects_dimension_arity_mismatch :
+    applyDimensionRule .multiply [1, 0] [0, 1, 0] = none := by
+  rfl
+
+/-- The signature's declared multiplication operator accepts length × length
+    and returns the declared area kind. -/
+theorem length_multiplication_operator_compatible :
+    QuantityOperatorCompatible rationalTestSignature 2
+      [1, 0, 0] 42 [1, 0, 0] 42 [2, 0, 0] 43 := by
+  apply QuantityOperatorCompatible.declared
+  all_goals simp [rationalTestSignature, DimensionWellFormed,
+    applyDimensionRule, combineDimensionVectors]
+
+/-- The signature's declared division operator accepts length ÷ length
+    and returns the declared dimensionless kind. -/
+theorem length_division_operator_compatible :
+    QuantityOperatorCompatible rationalTestSignature 3
+      [1, 0, 0] 42 [1, 0, 0] 42 [0, 0, 0] 44 := by
+  apply QuantityOperatorCompatible.declared
+  all_goals simp [rationalTestSignature, DimensionWellFormed,
+    applyDimensionRule, combineDimensionVectors]
+
 theorem declared_quantity_well_formed :
     QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
       [1, 0, 0] 42 := by
