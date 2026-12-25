@@ -831,3 +831,56 @@ Primitive effect soundness supplies the local inclusion at primitive contraction
 `tests/test_expression_effect_soundness.py` checks literal and variable base cases; all four binary constructors; operand/operator composition; function effects; Attempt capture and Result error typing; MatchResult branch analysis; and rejection of Add/Subtract expressions without a unique signature rule.
 
 These are finite regression tests, not a universal proof. Each new expression constructor must add a typing rule, effect-analysis case, evaluator rule, and induction case.
+---
+
+# Continuation Effect Preservation
+
+**Status:** The combined value/effect contract is executable and trace-tested for representative machine paths. A frame-by-frame conditional paper proof is specified below. It is not a mechanized proof, and the current Python validator is not itself a formal derivation checker.
+
+## 1. Judgment and theorem
+
+Write `Gamma; Sigma |- <c,K> : (T,F)` when the current control and continuation stack are well-typed, the stack's normal-value contracts compose to the machine's expected result type `T`, and its escaping declared failures are bounded by `F`.
+
+**Continuation effect preservation (conditional).** If a well-formed running configuration `M` has judgment `(T,F)`, and `M -> M'` is one transition of the specified abstract machine, then `M'` has the corresponding judgment with the same final value type `T` and no newly escaping failure outside `F`. The active lexical context may change only through the typed MatchResult success binding or its paired restoration.
+
+The theorem assumes: (i) expression-level effect soundness; (ii) primitive effect soundness; (iii) unique, validated signature rules; (iv) a runtime environment satisfying the active context; (v) exhaustive MatchResult handling for the Result error alternatives; and (vi) the transition rules below faithfully describe the implementation.
+
+## 2. Proof by transition cases
+
+### Expression decomposition
+
+Entering a binary expression pushes `BinaryLeftFrame`. Its input type is the left operand type; its output is the enclosing expression type. The frame effect contract includes failures from evaluating the left operand, the later right operand, and the primitive operation. The expression effect theorem bounds these by the enclosing expression effect set.
+
+Entering a function application pushes `FunctionArgumentFrame`. Its input is the argument type and output is the declared function result type. Argument effects and the signature-declared function effects are included by expression effect soundness.
+
+Entering `Attempt(e)` pushes `AttemptFrame(Result(T,F_e))`. The frame accepts exactly the inner expression's inferred failures and converts each admitted failure into a `ResultFailure` value. The escaping effect set is therefore reduced by the captured set; no failure is silently discarded.
+
+Entering `MatchResult(e_r,...)` pushes `MatchResultFrame`. Failures while evaluating `e_r` remain escaping effects and are covered by the scrutinee's expression effect set. Once a Result value is produced, the frame selects one statically typed branch. The selected branch's effects are included in the union of all branch effects.
+
+### Value delivery
+
+A successful left operand changes `BinaryLeftFrame` into `BinaryRightFrame`, retaining a quantity whose runtime type equals the statically inferred left operand type. The right frame's input/output contract therefore composes with the remaining stack.
+
+A successful function argument contracts through the shared primitive boundary. Primitive effect soundness bounds any returned declared failure; a successful result has the declared output type.
+
+A successful Attempt operand becomes `ResultSuccess`, matching the frame's `Result(T,F)` output type. A failed Attempt operand becomes `ResultFailure` only when its code belongs to `F`; the same code is removed from escaping effects and represented in the Result type.
+
+A successful MatchResult scrutinee extends both static context and runtime environment with the same typed binding. The success branch is evaluated under that extended context, and `RestoreContextFrame` restores the saved pair without changing the branch result type or its failure effects. A failure branch is evaluated under the original context. Exhaustiveness ensures a branch is selected for every represented Result failure.
+
+### Failure unwinding
+
+A declared failure crossing an ordinary binary, function, or MatchResult branch frame is propagated unchanged. A RestoreContext frame restores its saved context/environment pair and propagates the same failure. An Attempt frame captures only a code admitted by its Result error set. With no remaining frame, the failure reaches `MachineFailed`; it remains within the enclosing expression effect set by expression-level effect soundness.
+
+### Terminal transitions
+
+Successful terminal delivery produces `MachineDone` with a value matching the original expected type. Failed terminal delivery produces `MachineFailed` with a code in the expression's inferred effect set. Terminal states are absorbing and do not alter either contract.
+
+## 3. Corollary
+
+Combining primitive effect soundness, expression-level effect soundness, and the frame cases above yields the intended machine-level bound: every declared failure observable at termination belongs to the statically inferred escaping effect set of the original expression. Attempt-captured failures occur as Result data and are not counted as escaping machine failures.
+
+## 4. Executable evidence
+
+`tests/test_continuation_rules.py` now includes full machine-trace checks that validate the machine typing judgment and infer the combined continuation contract at every intermediate state for: binary success, division failure unwinding, Attempt capture, MatchResult success and failure branches (including context restoration), and function application.
+
+These tests are finite evidence over the executable reference model. They do not prove the theorem for arbitrary signatures, arbitrary host functions, or future language extensions. The paper theorem remains conditional until the operational semantics and typing/effect judgments are mechanized or otherwise independently formalized.
