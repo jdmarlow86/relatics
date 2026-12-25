@@ -601,6 +601,7 @@ def rationalTestSignature : Signature where
     else if operator = 3 then some ⟨42, 42, 44, .declaredMapping, .divide⟩
     else if operator = 4 then some ⟨50, 51, 50, .declaredMapping, .preserve⟩
     else if operator = 5 then some ⟨50, 50, 51, .declaredMapping, .preserve⟩
+    else if operator = 6 then some ⟨50, 51, 50, .sameKind, .preserve⟩
     else none
   binaryRules := fun _ => none
   functionRules := fun _ => none
@@ -675,6 +676,16 @@ theorem affine_operator_rejects_wrong_right_kind :
   cases h with
   | declared _ _ _ _ _ _ _ _ hOperator hLeft hRight hResult hPolicy _ _ _ _ _ _ _ _ _ =>
       simp [rationalTestSignature] at hRight
+
+/-- The homogeneous same-kind policy rejects an operator declaration
+    that mixes distinct operand kinds. -/
+theorem same_kind_policy_rejects_mixed_operands :
+    ¬ QuantityOperatorCompatible rationalTestSignature 6
+      [0, 0, 1] 50 [0, 0, 1] 51 [0, 0, 1] 50 := by
+  intro h
+  cases h with
+  | declared _ _ _ _ _ _ _ _ _ _ _ _ hPolicy _ _ _ _ _ _ _ _ _ =>
+      simp [semanticKindsAllowed] at hPolicy
 
 theorem declared_quantity_well_formed :
     QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
