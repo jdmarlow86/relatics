@@ -956,3 +956,31 @@ These are finite tests over selected expressions and runtime environments. They 
 - Prove primitive and expression soundness within the same formal semantics.
 - Prove every transition case from the inductive judgments, without relying on Python execution as a proof.
 - Mechanize preservation, progress, determinism, and simulation in a proof assistant.
+---
+
+# Determinism of the Explicit Machine
+
+## Determinism theorem
+
+Let `M -> M1` and `M -> M2` be transitions from the same well-formed running configuration under the same validated signature, runtime environment, function registry, and immutable semantic snapshot. If every primitive implementation is deterministic and total on contract-valid inputs, then:
+
+`M1 = M2`.
+
+Terminal states are absorbing (`step(Done(v)) = Done(v)` and `step(Failed(f)) = Failed(f)`), so they also have a unique successor.
+
+## Proof
+
+Proceed by cases on the control form and, for values/failures, the top continuation frame.
+
+- **Expression control:** the AST constructors are disjoint. Literal, ResultLiteral, Variable, each binary constructor, Apply, Attempt, and MatchResult each select exactly one decomposition rule. Binary evaluation always selects the left operand first; function application selects its argument; no alternative evaluation context is enabled.
+- **Value control with empty stack:** the unique terminal rule produces Done after the final type check (or the Result-specific terminal check).
+- **Failure control with empty stack:** the unique terminal rule produces Failed.
+- **Failure with a nonempty stack:** Attempt captures exactly when it is the top frame and the code is admitted; RestoreContext restores the saved pair; every other frame propagates the same failure. These cases are mutually exclusive.
+- **Quantity with a nonempty stack:** the top frame determines one delivery rule. BinaryLeft creates BinaryRight; BinaryRight and FunctionArgument invoke one shared primitive contract; Attempt wraps one ResultSuccess; MatchResult selects success or exactly one matching failure handler/default; RestoreContext restores the saved scope.
+- **ResultValue with a nonempty stack:** only a well-typed MatchResult frame accepts it, and success/failure data determine one branch. Handler uniqueness and the default-only-if-no-explicit-match condition prevent overlap.
+
+The only semantic computation delegated outside structural pattern matching is a primitive call. Its determinism is an explicit premise; it is not guaranteed for arbitrary user-supplied Python callables. Thus the theorem applies to deterministic registered primitives and fixed function registries, not to impure or nondeterministic host functions.
+
+## Executable evidence
+
+`tests/test_machine_simulation.py` checks equal successors from repeated calls at every state along representative traces, including arithmetic, function application, Attempt, and MatchResult. This is finite regression evidence, not a proof for all states or arbitrary host callables.
