@@ -207,14 +207,23 @@ def _frame_failure_effect(frame: Frame, context: dict[str, QuantityType],
         admitted = frozenset(frame.result_type.errors)
         return FailureEffect(admitted, admitted, frozenset())
     if isinstance(frame, MatchResultFrame):
-        scrutinee = possible_errors(frame.expression.result, context, signature)
-        branches = [frame.expression.success_branch]
-        branches.extend(branch for _, branch in frame.expression.failure_branches)
+        scrutinee_type = infer_type(frame.expression.result, context, signature)
+        if not isinstance(scrutinee_type, ResultType):
+            raise InterpreterContractError("MatchResult frame has a non-Result scrutinee.")
+        success_context = dict(context)
+        success_context[frame.expression.success_name] = scrutinee_type.value_type
+        branch_effects = [
+            possible_errors(frame.expression.success_branch, success_context, signature)
+        ]
+        branch_effects.extend(
+            possible_errors(branch, context, signature)
+            for _, branch in frame.expression.failure_branches
+        )
         if frame.expression.default_failure_branch is not None:
-            branches.append(frame.expression.default_failure_branch)
-        generated = frozenset().union(
-            *(possible_errors(branch, context, signature) for branch in branches))
-        return FailureEffect(scrutinee, frozenset(), generated)
+            branch_effects.append(possible_errors(
+                frame.expression.default_failure_branch, context, signature))
+        generated = frozenset().union(*branch_effects)
+        return FailureEffect(frozenset(), frozenset(), generated)
     if isinstance(frame, RestoreContextFrame):
         return FailureEffect(frozenset(), frozenset(), frozenset())
     raise InterpreterContractError(f"Unknown continuation frame: {type(frame).__name__}.")
