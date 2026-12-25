@@ -10,16 +10,60 @@ inductive Ty where
 
 abbrev Context := List (Nat × Ty)
 
+/-- Exact rational payloads. A positive denominator excludes invalid numeric
+    values at construction time. Equivalent fractions need not be structurally
+    equal; use Rational.Equivalent for mathematical equality. -/
+structure Rational where
+  numerator : Int
+  denominator : Nat
+  denominator_pos : 0 < denominator
+  deriving DecidableEq
+
+instance : Repr Rational where
+  reprPrec q _ :=
+    repr "(" ++ repr q.numerator ++ repr " / " ++
+      repr q.denominator ++ repr ")"
+
+namespace Rational
+
+def ofInt (n : Int) : Rational :=
+  ⟨n, 1, by decide⟩
+
+def zero : Rational := ofInt 0
+def one : Rational := ofInt 1
+
+def Equivalent (a b : Rational) : Prop :=
+  a.numerator * Int.ofNat b.denominator =
+    b.numerator * Int.ofNat a.denominator
+
+def add (a b : Rational) : Rational :=
+  ⟨a.numerator * Int.ofNat b.denominator +
+      b.numerator * Int.ofNat a.denominator,
+    a.denominator * b.denominator,
+    Nat.mul_pos a.denominator_pos b.denominator_pos⟩
+
+def multiply (a b : Rational) : Rational :=
+  ⟨a.numerator * b.numerator,
+    a.denominator * b.denominator,
+    Nat.mul_pos a.denominator_pos b.denominator_pos⟩
+
+def negate (a : Rational) : Rational :=
+  ⟨-a.numerator, a.denominator, a.denominator_pos⟩
+
+end Rational
+
+/-- Result success stores a typed value, allowing Result payloads to be
+    quantities or other values. Both alternatives retain the exact error set. -/
 inductive Value where
-  | quantity (ty : Ty) (payload : Nat)
-  | resultSuccess (payloadTy : Ty) (payload : Nat)
-  | resultFailure (payloadTy : Ty) (code : Nat)
+  | quantity (ty : Ty) (payload : Rational)
+  | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Value)
+  | resultFailure (payloadTy : Ty) (errors : List Nat) (code : Nat)
   deriving DecidableEq, Repr
 
 abbrev Environment := List (Nat × Value)
 
 inductive Expr where
-  | literal (ty : Ty) (payload : Nat)
+  | literal (ty : Ty) (payload : Rational)
   | variable (name : Nat)
   | binary (operator : Nat) (left right : Expr)
   | apply (function : Nat) (argument : Expr)
@@ -67,7 +111,7 @@ def AllDeclared (sig : Signature) (codes : List Nat) : Prop :=
 
 /-- Expression typing carries both its normal result type and failure effects. -/
 inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat → Prop where
-  | literal (ty : Ty) (payload : Nat) :
+  | literal (ty : Ty) (payload : Rational) :
       HasType Γ sig (.literal ty payload) ty []
   | variable (name : Nat) (ty : Ty) :
       lookupTy Γ name = some ty →
@@ -106,15 +150,17 @@ inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat �
 /-- Runtime values carry an explicit semantic type. Result alternatives retain
     the payload type and the declared error-code set. -/
 inductive ValueHasType (sig : Signature) : Value → Ty → Prop where
-  | quantity (ty : Ty) (payload : Nat) :
+  | quantity (ty : Ty) (payload : Rational) :
       ValueHasType sig (.quantity ty payload) ty
-  | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Nat) :
-      ValueHasType sig (.resultSuccess payloadTy payload)
+  | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Value) :
+      ValueHasType sig payload payloadTy →
+      AllDeclared sig errors →
+      ValueHasType sig (.resultSuccess payloadTy errors payload)
         (.result payloadTy errors)
   | resultFailure (payloadTy : Ty) (errors : List Nat) (code : Nat) :
       code ∈ errors →
       AllDeclared sig errors →
-      ValueHasType sig (.resultFailure payloadTy code)
+      ValueHasType sig (.resultFailure payloadTy errors code)
         (.result payloadTy errors)
 
 /-- Runtime environments must agree pointwise with their static contexts. -/
