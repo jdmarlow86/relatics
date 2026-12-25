@@ -50,12 +50,30 @@ def multiply (a b : Rational) : Rational :=
 def negate (a : Rational) : Rational :=
   ⟨-a.numerator, a.denominator, a.denominator_pos⟩
 
+theorem equivalent_refl (q : Rational) : Equivalent q q := by
+  simp [Equivalent]
+
+theorem equivalent_symm {a b : Rational} (h : Equivalent a b) :
+    Equivalent b a := h.symm
+
+theorem add_denominator_positive (a b : Rational) :
+    0 < (add a b).denominator := by
+  exact (add a b).denominator_pos
+
+theorem multiply_denominator_positive (a b : Rational) :
+    0 < (multiply a b).denominator := by
+  exact (multiply a b).denominator_pos
+
+theorem negate_denominator_positive (a : Rational) :
+    0 < (negate a).denominator := by
+  exact (negate a).denominator_pos
+
 end Rational
 
 /-- Result success stores a typed value, allowing Result payloads to be
     quantities or other values. Both alternatives retain the exact error set. -/
 inductive Value where
-  | quantity (ty : Ty) (payload : Rational)
+  | quantity (dimension : List Int) (kind : Nat) (payload : Rational)
   | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Value)
   | resultFailure (payloadTy : Ty) (errors : List Nat) (code : Nat)
   deriving DecidableEq, Repr
@@ -112,7 +130,7 @@ def AllDeclared (sig : Signature) (codes : List Nat) : Prop :=
 /-- Expression typing carries both its normal result type and failure effects. -/
 inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat → Prop where
   | literal (ty : Ty) (payload : Rational) :
-      HasType Γ sig (.literal ty payload) ty []
+      HasType Γ sig (.literal (.quantity dimension kind) payload) (.quantity dimension kind) []
   | variable (name : Nat) (ty : Ty) :
       lookupTy Γ name = some ty →
       HasType Γ sig (.variable name) ty []
@@ -150,8 +168,9 @@ inductive HasType (Γ : Context) (sig : Signature) : Expr → Ty → List Nat �
 /-- Runtime values carry an explicit semantic type. Result alternatives retain
     the payload type and the declared error-code set. -/
 inductive ValueHasType (sig : Signature) : Value → Ty → Prop where
-  | quantity (ty : Ty) (payload : Rational) :
-      ValueHasType sig (.quantity ty payload) ty
+  | quantity (dimension : List Int) (kind : Nat) (payload : Rational) :
+      ValueHasType sig (.quantity dimension kind payload)
+        (.quantity dimension kind)
   | resultSuccess (payloadTy : Ty) (errors : List Nat) (payload : Value) :
       ValueHasType sig payload payloadTy →
       AllDeclared sig errors →
