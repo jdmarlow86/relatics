@@ -87,27 +87,49 @@ theorem add_respects_equivalence
     {a a' b b' : Rational}
     (ha : Equivalent a a') (hb : Equivalent b b') :
     Equivalent (add a b) (add a' b') := by
-  simp [Equivalent, add, Int.add_mul, Int.mul_add, Int.mul_assoc,
-    Int.mul_comm, Int.mul_left_comm] at *
+  change
+    (a.numerator * Int.ofNat b.denominator +
+      b.numerator * Int.ofNat a.denominator) *
+        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) =
+    (a'.numerator * Int.ofNat b'.denominator +
+      b'.numerator * Int.ofNat a'.denominator) *
+        (Int.ofNat a.denominator * Int.ofNat b.denominator)
   calc
-    a.numerator * Int.ofNat b.denominator *
-        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) +
-      b.numerator * Int.ofNat a.denominator *
-        (Int.ofNat a'.denominator * Int.ofNat b'.denominator)
-      =
-      a'.numerator * Int.ofNat a.denominator *
-        (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
-      b'.numerator * Int.ofNat b.denominator *
-        (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
-          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm,
-            ha, hb]
+    _ =
+      (a.numerator * Int.ofNat a'.denominator) *
+          (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
+      (b.numerator * Int.ofNat b'.denominator) *
+          (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
+            simp [Int.add_mul, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+    _ =
+      (a'.numerator * Int.ofNat a.denominator) *
+          (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
+      (b'.numerator * Int.ofNat b.denominator) *
+          (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
+            rw [ha, hb]
+    _ = _ := by
+          simp [Int.add_mul, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
 
 theorem multiply_respects_equivalence
     {a a' b b' : Rational}
     (ha : Equivalent a a') (hb : Equivalent b b') :
     Equivalent (multiply a b) (multiply a' b') := by
-  simp [Equivalent, multiply, Int.mul_assoc, Int.mul_comm,
-    Int.mul_left_comm, ha, hb]
+  change
+    (a.numerator * b.numerator) *
+        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) =
+    (a'.numerator * b'.numerator) *
+        (Int.ofNat a.denominator * Int.ofNat b.denominator)
+  calc
+    _ =
+      (a.numerator * Int.ofNat a'.denominator) *
+        (b.numerator * Int.ofNat b'.denominator) := by
+          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+    _ =
+      (a'.numerator * Int.ofNat a.denominator) *
+        (b'.numerator * Int.ofNat b.denominator) := by
+          rw [ha, hb]
+    _ = _ := by
+          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
 
 theorem negate_respects_equivalence
     {a b : Rational} (h : Equivalent a b) :
