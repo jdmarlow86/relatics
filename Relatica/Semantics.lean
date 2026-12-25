@@ -10,208 +10,124 @@ inductive Ty where
 
 abbrev Context := List (Nat × Ty)
 
-/-- Exact rational payloads. A positive denominator excludes invalid numeric
-    values at construction time. Equivalent fractions need not be structurally
-    equal; use Rational.Equivalent for mathematical equality. -/
+/-- Canonical exact rational values are backed by Mathlib's field `Rat`.
+    This removes representational ambiguity from arithmetic while preserving
+    Rational as Relatica's public numeric wrapper. -/
 structure Rational where
-  numerator : Int
-  denominator : Nat
-  denominator_pos : 0 < denominator
-  deriving DecidableEq
-
-instance : Repr Rational where
-  reprPrec q _ :=
-    repr "(" ++ repr q.numerator ++ repr " / " ++
-      repr q.denominator ++ repr ")"
+  value : Rat
+  deriving DecidableEq, Repr
 
 namespace Rational
 
-def ofInt (n : Int) : Rational :=
-  ⟨n, 1, by decide⟩
+def ofInt (n : Int) : Rational := ⟨n⟩
+def zero : Rational := ⟨0⟩
+def one : Rational := ⟨1⟩
 
-def zero : Rational := ofInt 0
-def one : Rational := ofInt 1
+/-- Equality in the canonical rational field. -/
+def Equivalent (a b : Rational) : Prop := a.value = b.value
 
-def Equivalent (a b : Rational) : Prop :=
-  a.numerator * Int.ofNat b.denominator =
-    b.numerator * Int.ofNat a.denominator
+def add (a b : Rational) : Rational := ⟨a.value + b.value⟩
+def multiply (a b : Rational) : Rational := ⟨a.value * b.value⟩
+def negate (a : Rational) : Rational := ⟨-a.value⟩
 
-def add (a b : Rational) : Rational :=
-  ⟨a.numerator * Int.ofNat b.denominator +
-      b.numerator * Int.ofNat a.denominator,
-    a.denominator * b.denominator,
-    Nat.mul_pos a.denominator_pos b.denominator_pos⟩
+/-- Reciprocal is defined only with evidence that the value is nonzero. -/
+def inverse (a : Rational) (h : a.value ≠ 0) : Rational :=
+  ⟨a.value⁻¹⟩
 
-def multiply (a b : Rational) : Rational :=
-  ⟨a.numerator * b.numerator,
-    a.denominator * b.denominator,
-    Nat.mul_pos a.denominator_pos b.denominator_pos⟩
-
-def negate (a : Rational) : Rational :=
-  ⟨-a.numerator, a.denominator, a.denominator_pos⟩
-
-theorem equivalent_refl (q : Rational) : Equivalent q q := by
-  simp [Equivalent]
+theorem equivalent_refl (a : Rational) : Equivalent a a := rfl
 
 theorem equivalent_symm {a b : Rational} (h : Equivalent a b) :
     Equivalent b a := h.symm
 
 theorem equivalent_trans {a b c : Rational}
     (hab : Equivalent a b) (hbc : Equivalent b c) :
-    Equivalent a c := by
-  have hb : Int.ofNat b.denominator ≠ 0 :=
-    Int.ofNat_ne_zero.mpr (Nat.ne_of_gt b.denominator_pos)
-  have h1 := congrArg
-    (fun z : Int => z * Int.ofNat c.denominator) hab
-  have h2 := congrArg
-    (fun z : Int => z * Int.ofNat a.denominator) hbc
-  apply Int.eq_of_mul_eq_mul_right hb
-  calc
-    (a.numerator * Int.ofNat c.denominator) *
-        Int.ofNat b.denominator
-        = (a.numerator * Int.ofNat b.denominator) *
-            Int.ofNat c.denominator := by
-              simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
-    _ = (b.numerator * Int.ofNat a.denominator) *
-          Int.ofNat c.denominator := h1
-    _ = (b.numerator * Int.ofNat c.denominator) *
-          Int.ofNat a.denominator := by
-            simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
-    _ = (c.numerator * Int.ofNat b.denominator) *
-          Int.ofNat a.denominator := h2
-    _ = (c.numerator * Int.ofNat a.denominator) *
-          Int.ofNat b.denominator := by
-            simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+    Equivalent a c := hab.trans hbc
 
 theorem add_respects_equivalence
     {a a' b b' : Rational}
     (ha : Equivalent a a') (hb : Equivalent b b') :
     Equivalent (add a b) (add a' b') := by
-  change
-    (a.numerator * Int.ofNat b.denominator +
-      b.numerator * Int.ofNat a.denominator) *
-        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) =
-    (a'.numerator * Int.ofNat b'.denominator +
-      b'.numerator * Int.ofNat a'.denominator) *
-        (Int.ofNat a.denominator * Int.ofNat b.denominator)
-  calc
-    _ =
-      (a.numerator * Int.ofNat a'.denominator) *
-          (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
-      (b.numerator * Int.ofNat b'.denominator) *
-          (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
-            simp [Int.add_mul, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
-    _ =
-      (a'.numerator * Int.ofNat a.denominator) *
-          (Int.ofNat b.denominator * Int.ofNat b'.denominator) +
-      (b'.numerator * Int.ofNat b.denominator) *
-          (Int.ofNat a.denominator * Int.ofNat a'.denominator) := by
-            rw [ha, hb]
-    _ = _ := by
-          simp [Int.add_mul, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  simp [Equivalent, add, ha, hb]
 
 theorem multiply_respects_equivalence
     {a a' b b' : Rational}
     (ha : Equivalent a a') (hb : Equivalent b b') :
     Equivalent (multiply a b) (multiply a' b') := by
-  change
-    (a.numerator * b.numerator) *
-        (Int.ofNat a'.denominator * Int.ofNat b'.denominator) =
-    (a'.numerator * b'.numerator) *
-        (Int.ofNat a.denominator * Int.ofNat b.denominator)
-  calc
-    _ =
-      (a.numerator * Int.ofNat a'.denominator) *
-        (b.numerator * Int.ofNat b'.denominator) := by
-          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
-    _ =
-      (a'.numerator * Int.ofNat a.denominator) *
-        (b'.numerator * Int.ofNat b.denominator) := by
-          rw [ha, hb]
-    _ = _ := by
-          simp [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  simp [Equivalent, multiply, ha, hb]
 
 theorem negate_respects_equivalence
     {a b : Rational} (h : Equivalent a b) :
     Equivalent (negate a) (negate b) := by
-  simpa [Equivalent, negate] using congrArg Neg.neg h
+  simp [Equivalent, negate, h]
 
 theorem zero_add (a : Rational) :
     Equivalent (add zero a) a := by
-  simp [Equivalent, add, zero, ofInt, Int.mul_assoc]
+  simp [Equivalent, add, zero]
 
 theorem add_zero (a : Rational) :
     Equivalent (add a zero) a := by
-  simp [Equivalent, add, zero, ofInt, Int.mul_assoc]
+  simp [Equivalent, add, zero]
 
 theorem one_multiply (a : Rational) :
     Equivalent (multiply one a) a := by
-  simp [Equivalent, multiply, one, ofInt, Int.mul_assoc]
+  simp [Equivalent, multiply, one]
 
 theorem multiply_one (a : Rational) :
     Equivalent (multiply a one) a := by
-  simp [Equivalent, multiply, one, ofInt, Int.mul_assoc]
+  simp [Equivalent, multiply, one]
 
-/-- Addition is associative up to mathematical rational equivalence. -/
 theorem add_assoc (a b c : Rational) :
     Equivalent (add (add a b) c) (add a (add b c)) := by
-  simp [Equivalent, add, Int.add_mul, Int.mul_add,
-    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  change (a.value + b.value) + c.value =
+    a.value + (b.value + c.value)
+  exact _root_.add_assoc _ _ _
 
-/-- Multiplication is associative up to mathematical rational equivalence. -/
 theorem multiply_assoc (a b c : Rational) :
     Equivalent (multiply (multiply a b) c)
       (multiply a (multiply b c)) := by
-  simp [Equivalent, multiply, Int.mul_assoc]
+  change (a.value * b.value) * c.value =
+    a.value * (b.value * c.value)
+  exact _root_.mul_assoc _ _ _
 
-/-- Addition is commutative up to mathematical rational equivalence. -/
 theorem add_comm (a b : Rational) :
     Equivalent (add a b) (add b a) := by
-  simp [Equivalent, add, Int.mul_comm, Int.add_comm,
-    Int.mul_assoc, Int.mul_left_comm]
+  change a.value + b.value = b.value + a.value
+  exact _root_.add_comm _ _
 
-/-- Multiplication is commutative up to mathematical rational equivalence. -/
 theorem multiply_comm (a b : Rational) :
     Equivalent (multiply a b) (multiply b a) := by
-  simp [Equivalent, multiply, Int.mul_comm, Int.mul_assoc]
+  change a.value * b.value = b.value * a.value
+  exact _root_.mul_comm _ _
 
-/-- Multiplication distributes over addition. -/
 theorem multiply_add_distrib (a b c : Rational) :
     Equivalent (multiply a (add b c))
       (add (multiply a b) (multiply a c)) := by
-  simp [Equivalent, add, multiply, Int.mul_add, Int.add_mul,
-    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  change a.value * (b.value + c.value) =
+    a.value * b.value + a.value * c.value
+  exact _root_.mul_add _ _ _
 
-/-- Every rational has an additive inverse. -/
 theorem add_negate (a : Rational) :
     Equivalent (add a (negate a)) zero := by
-  simp [Equivalent, add, negate, zero, ofInt,
-    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  change a.value + -a.value = 0
+  exact add_neg_cancel a.value
 
-/-- The additive inverse also works on the left. -/
 theorem negate_add (a : Rational) :
     Equivalent (add (negate a) a) zero := by
-  simpa [add_comm] using add_negate a
+  change -a.value + a.value = 0
+  exact neg_add_cancel a.value
 
-/-- A nonzero rational has a reciprocal with positive denominator.
-    The sign of the reciprocal is carried by its numerator. -/
-def inverse (a : Rational) (h : a.numerator ≠ 0) : Rational :=
-  ⟨if a.numerator < 0 then -(Int.ofNat a.denominator)
-    else Int.ofNat a.denominator,
-    a.numerator.natAbs,
-    Int.natAbs_pos.mpr h⟩
+theorem multiply_inverse (a : Rational) (h : a.value ≠ 0) :
+    Equivalent (multiply a (inverse a h)) one := by
+  change a.value * a.value⁻¹ = 1
+  exact mul_inv_cancel₀ h
 
-theorem add_denominator_positive (a b : Rational) :
-    0 < (add a b).denominator := by
-  exact (add a b).denominator_pos
+theorem inverse_multiply (a : Rational) (h : a.value ≠ 0) :
+    Equivalent (multiply (inverse a h) a) one := by
+  change a.value⁻¹ * a.value = 1
+  exact inv_mul_cancel₀ h
 
-theorem multiply_denominator_positive (a b : Rational) :
-    0 < (multiply a b).denominator := by
-  exact (multiply a b).denominator_pos
-
-theorem negate_denominator_positive (a : Rational) :
-    0 < (negate a).denominator := by
-  exact (negate a).denominator_pos
+theorem zero_ne_one : ¬ Equivalent zero one := by
+  simp [Equivalent, zero, one]
 
 end Rational
 
@@ -528,8 +444,8 @@ theorem terminal_failure_typed
 /-- Distinct fraction encodings can denote the same mathematical rational. -/
 theorem rational_equivalent_one_half_two_fourths :
     Rational.Equivalent
-      ⟨1, 2, by decide⟩
-      ⟨2, 4, by decide⟩ := by
+      ⟨(1 : Rat) / 2⟩
+      ⟨(2 : Rat) / 4⟩ := by
   decide
 
 /-- Exact rational addition agrees with cross-multiplied mathematical equality. -/
