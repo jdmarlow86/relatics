@@ -215,3 +215,21 @@
 - [ ] Re-establish recursive evaluator simulation and adequacy from the strengthened judgment.
 
 **Status:** Conditional paper theorems and finite regression evidence are documented. Universal preservation/progress remain unmechanized and depend on primitive/expression soundness and faithful correspondence between the reference Python machine and the formal transition rules.
+
+### Explicit machine determinism and recursive simulation
+
+**Implementation evidence:** `src/relatica_machine.py`; finite regression tests in `tests/test_machine_simulation.py`; specifications in `docs/explicit-machine.md` and `docs/simulation-theorem.md`.
+
+- [x] State machine determinism under a fixed signature, environment, function registry, and deterministic primitive implementations.
+- [x] Prove by control/frame cases that each well-formed state selects at most one transition.
+- [x] Define a continuation-aware observation of a whole machine configuration, not just its active control expression.
+- [x] State local simulation: one machine transition preserves the recursive observable outcome.
+- [x] Cover binary evaluation order, shared primitive contraction, function application, explicit Attempt capture, MatchResult scope, restoration, and failure unwinding.
+- [x] State terminating machine adequacy and the converse under progress and termination assumptions.
+- [x] Add finite tests for repeated-step determinism and machine/recursive outcome parity across representative and bounded nested expressions.
+- [ ] Prove the compositional continuation observation and every local simulation case in a formal derivation.
+- [ ] Expand systematic grammar/property-based coverage to every AST constructor and primitive signature rule.
+- [ ] Prove termination for the language's primitive/function domain, or explicitly restrict the theorem to terminating computations.
+- [ ] Mechanize determinism, simulation, and adequacy in a proof assistant.
+
+**Status:** Conditional paper proof arguments and finite executable evidence are added. Determinism excludes arbitrary impure/nondeterministic host callables. Simulation is defined over the whole continuation configuration; general local simulation and termination remain unmechanized.
