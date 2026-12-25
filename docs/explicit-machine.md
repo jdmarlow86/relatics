@@ -767,3 +767,67 @@ The remaining machine proof must show that:
 - MatchResult branch effects are included in the enclosing continuation contract.
 
 Primitive soundness is therefore one necessary lemma for machine effect preservation, not by itself a proof of whole-machine preservation.
+
+---
+
+# Expression-Level Effect Soundness
+
+**Status:** Static effect analysis is specified compositionally over the supported expression grammar. Primitive effect soundness is a premise for the binary and function cases. Finite regression tests exercise the cases; the universal structural theorem remains a paper proof obligation and is not machine-checked.
+
+## 1. Effect judgment
+
+We write `Sigma; Gamma |- e : T ! F` when expression `e`, under context `Gamma` and validated signature `Sigma`, has value type `T` and may produce only declared language-level failures in `F`.
+
+The executable projection is `possible_errors(e, context, signature)`. The theorem concerns language-level evaluation failures, not host exceptions, static typing errors, or primitive contract defects.
+
+## 2. Theorem
+
+**Expression effect soundness.** For every expression `e` in the supported grammar, validated signature `Sigma`, and runtime environment satisfying `Gamma`, if evaluation returns a declared failure `f`, then:
+
+`FailureCode(Eval_Sigma(e, rho)) = f` implies `f in PossibleErrors_Sigma,Gamma(e)`.
+
+The theorem is conditional on primitive effect soundness, runtime-environment consistency, and the evaluator implementing the stated left-to-right semantics. It excludes implementation defects and contract violations, which are not language outcomes.
+
+## 3. Structural induction
+
+The proof is by induction on the syntax of `e`.
+
+### Literal
+
+A finite literal evaluates successfully and introduces no failure. Its effect set is empty.
+
+### Variable
+
+For an environment satisfying `Gamma`, variable lookup succeeds with the declared quantity type. Missing or ill-typed bindings violate the environment premise and are contract errors, not declared effects.
+
+### Addition and subtraction
+
+The induction hypotheses cover failures while evaluating the left and right operands. If both operands succeed, primitive effect soundness says any operator failure belongs to the unique applicable signature rule. Static analysis unions both operand effects and the rule's declared effects.
+
+### Multiplication and division
+
+Operand failures are covered by the induction hypotheses. Once both operands are values, primitive effect soundness covers the operation's declared failures, including division by zero and non-finite results where declared.
+
+### Function application
+
+The induction hypothesis covers argument evaluation. If the argument succeeds, primitive function effect soundness ensures every structured function failure is declared by the unique applicable function rule. Static analysis unions argument effects with that rule's failure set.
+
+### Attempt
+
+By induction, every failure of the inner expression belongs to its inferred effect set `F`. Attempt captures exactly those admitted failures into the language-level Result value. Therefore the outer expression has no escaping failure effect, while its Result type records `F`. This case depends on runtime capture rejecting any failure outside `F`.
+
+### MatchResult
+
+First evaluate the Result-valued scrutinee. Any failure while evaluating that scrutinee occurs before branch selection and must be included by the induction hypothesis. If it produces a Result value, exactly one exhaustive branch is selected. The induction hypothesis for that branch covers its escaping failures. Since branch analysis unions the effects of all possible branches, it covers the selected branch. Result alternatives stored as data are not themselves escaping machine failures.
+
+Thus the scrutinee's evaluation effects and all selected-branch effects are included in the enclosing effect set.
+
+## 4. Consequence for continuation effects
+
+Primitive effect soundness supplies the local inclusion at primitive contraction. The induction hypothesis supplies it for subexpressions. Attempt removes only effects represented in its Result type, and MatchResult contributes the effects of scrutinee evaluation and branches. These facts are the expression-level lemma required by machine continuation effect preservation.
+
+## 5. Executable evidence and limits
+
+`tests/test_expression_effect_soundness.py` checks literal and variable base cases; all four binary constructors; operand/operator composition; function effects; Attempt capture and Result error typing; MatchResult branch analysis; and rejection of Add/Subtract expressions without a unique signature rule.
+
+These are finite regression tests, not a universal proof. Each new expression constructor must add a typing rule, effect-analysis case, evaluator rule, and induction case.
