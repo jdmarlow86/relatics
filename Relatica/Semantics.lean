@@ -152,6 +152,55 @@ theorem multiply_one (a : Rational) :
     Equivalent (multiply a one) a := by
   simp [Equivalent, multiply, one, ofInt, Int.mul_assoc]
 
+/-- Addition is associative up to mathematical rational equivalence. -/
+theorem add_assoc (a b c : Rational) :
+    Equivalent (add (add a b) c) (add a (add b c)) := by
+  simp [Equivalent, add, Int.add_mul, Int.mul_add,
+    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+
+/-- Multiplication is associative up to mathematical rational equivalence. -/
+theorem multiply_assoc (a b c : Rational) :
+    Equivalent (multiply (multiply a b) c)
+      (multiply a (multiply b c)) := by
+  simp [Equivalent, multiply, Int.mul_assoc]
+
+/-- Addition is commutative up to mathematical rational equivalence. -/
+theorem add_comm (a b : Rational) :
+    Equivalent (add a b) (add b a) := by
+  simp [Equivalent, add, Int.mul_comm, Int.add_comm,
+    Int.mul_assoc, Int.mul_left_comm]
+
+/-- Multiplication is commutative up to mathematical rational equivalence. -/
+theorem multiply_comm (a b : Rational) :
+    Equivalent (multiply a b) (multiply b a) := by
+  simp [Equivalent, multiply, Int.mul_comm, Int.mul_assoc]
+
+/-- Multiplication distributes over addition. -/
+theorem multiply_add_distrib (a b c : Rational) :
+    Equivalent (multiply a (add b c))
+      (add (multiply a b) (multiply a c)) := by
+  simp [Equivalent, add, multiply, Int.mul_add, Int.add_mul,
+    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+
+/-- Every rational has an additive inverse. -/
+theorem add_negate (a : Rational) :
+    Equivalent (add a (negate a)) zero := by
+  simp [Equivalent, add, negate, zero, ofInt,
+    Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+
+/-- The additive inverse also works on the left. -/
+theorem negate_add (a : Rational) :
+    Equivalent (add (negate a) a) zero := by
+  simpa [add_comm] using add_negate a
+
+/-- A nonzero rational has a reciprocal with positive denominator.
+    The sign of the reciprocal is carried by its numerator. -/
+def inverse (a : Rational) (h : a.numerator ≠ 0) : Rational :=
+  ⟨if a.numerator < 0 then -(Int.ofNat a.denominator)
+    else Int.ofNat a.denominator,
+    a.numerator.natAbs,
+    Int.natAbs_pos.mpr h⟩
+
 theorem add_denominator_positive (a b : Rational) :
     0 < (add a b).denominator := by
   exact (add a b).denominator_pos
