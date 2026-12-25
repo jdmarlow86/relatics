@@ -29,6 +29,9 @@ def Equivalent (a b : Rational) : Prop := a.value = b.value
 def add (a b : Rational) : Rational := ⟨a.value + b.value⟩
 def multiply (a b : Rational) : Rational := ⟨a.value * b.value⟩
 def negate (a : Rational) : Rational := ⟨-a.value⟩
+def subtract (a b : Rational) : Rational := ⟨a.value - b.value⟩
+def divide (a b : Rational) (h : b.value ≠ 0) : Rational :=
+  ⟨a.value / b.value⟩
 
 /-- Reciprocal is defined only with evidence that the value is nonzero. -/
 def inverse (a : Rational) (h : a.value ≠ 0) : Rational :=
@@ -223,9 +226,27 @@ structure QuantityKindSpec where
   dimension : List Int
   deriving DecidableEq, Repr
 
+/-- Unit modes distinguish ordinary linear quantities, absolute affine
+    points, and affine differences. Differences scale but never translate. -/
+inductive UnitMode where
+  | linear
+  | affinePoint
+  | affineDelta
+  deriving DecidableEq, Repr
+
+/-- A unit maps a displayed magnitude to a canonical magnitude by
+    canonical = displayed * scale + offset. Scale must be nonzero. -/
+structure UnitSpec where
+  semanticKind : Nat
+  mode : UnitMode
+  scale : Rational
+  offset : Rational
+  scaleNonzero : scale.value ≠ 0
+
 structure Signature where
   dimensionArity : Nat
   quantityKinds : Nat → Option QuantityKindSpec
+  units : Nat → Option UnitSpec
   quantityOperators : Nat → Option QuantityOperatorSpec
   binaryRules : Nat → Option BinarySpec
   functionRules : Nat → Option FunctionSpec
@@ -247,6 +268,32 @@ inductive QuantityWellFormed (sig : Signature) :
       DimensionWellFormed sig dimension →
       spec.dimension = dimension →
       QuantityWellFormed sig magnitude dimension kind
+
+/-- Convert a magnitude between units using exact rational arithmetic.
+    Affine points include the offset; linear values and differences do not. -/
+def convertMagnitude (source target : UnitSpec) (magnitude : Rational) : Rational :=
+  let canonical := match source.mode with
+    | .affinePoint => Rational.add (Rational.multiply magnitude source.scale) source.offset
+    | .linear => Rational.multiply magnitude source.scale
+    | .affineDelta => Rational.multiply magnitude source.scale
+  let targetCanonical := match target.mode with
+    | .affinePoint => Rational.subtract canonical target.offset
+    | .linear => canonical
+    | .affineDelta => canonical
+  Rational.divide targetCanonical target.scale target.scaleNonzero
+
+/-- Units are convertible only when their semantic kind and mode agree,
+    both units are declared, and their kind has a declared dimension. -/
+inductive UnitConversionCompatible (sig : Signature) (sourceId targetId : Nat) : Prop where
+  | declared (source target : UnitSpec) (kindSpec : QuantityKindSpec) :
+      sig.units sourceId = some source →
+      sig.units targetId = some target →
+      source.semanticKind = target.semanticKind →
+      source.mode = target.mode →
+      sig.quantityKinds source.semanticKind = some kindSpec →
+      source.scaleNonzero →
+      target.scaleNonzero →
+      UnitConversionCompatible sig sourceId targetId
 
 /-- A quantity operator is dimensionally and semantically admissible when
     its operand kinds and dimensions match their declarations, the operator
@@ -595,6 +642,13 @@ def rationalTestSignature : Signature where
     else if kind = 50 then some ⟨[0, 0, 1]⟩
     else if kind = 51 then some ⟨[0, 0, 1]⟩
     else none
+  units := fun unit =>
+    if unit = 100 then some ⟨50, .affinePoint, Rational.one, ⟨27315 / 100⟩, by norm_num⟩
+    else if unit = 101 then some ⟨50, .affinePoint, Rational.one, Rational.zero, by norm_num⟩
+    else if unit = 102 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
+    else if unit = 103 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
+    else if unit = 104 then some ⟨50, .affinePoint, ⟨5 / 9⟩, ⟨45967 / 180⟩, by norm_num⟩
+    else none
   quantityOperators := fun operator =>
     if operator = 1 then some ⟨42, 42, 42, .sameKind, .preserve⟩
     else if operator = 2 then some ⟨42, 42, 43, .declaredMapping, .multiply⟩
@@ -686,6 +740,52 @@ theorem same_kind_policy_rejects_mixed_operands :
   cases h with
   | declared _ _ _ _ _ _ _ _ _ _ _ _ hPolicy _ _ _ _ _ _ _ _ _ =>
       simp [semanticKindsAllowed] at hPolicy
+
+/-- Zero Celsius converts exactly to 273.15 Kelvin. -/
+theorem celsius_zero_to_kelvin :
+    convertMagnitude
+      (Option.getD (rationalTestSignature.units 100)
+        ⟨50, .affinePoint, Rational.one, ⟨27315 / 100⟩, by norm_num⟩)
+      (Option.getD (rationalTestSignature.units 101)
+        ⟨50, .affinePoint, Rational.one, Rational.zero, by norm_num⟩)
+      Rational.zero = ⟨27315 / 100⟩ := by
+  norm_num [convertMagnitude, rationalTestSignature, Rational.zero,
+    Rational.one, Rational.add, Rational.multiply, Rational.subtract,
+    Rational.divide]
+
+/-- 273.15 Kelvin converts exactly back to zero Celsius. -/
+theorem kelvin_273_15_to_celsius_zero :
+    convertMagnitude
+      (Option.getD (rationalTestSignature.units 101)
+        ⟨50, .affinePoint, Rational.one, Rational.zero, by norm_num⟩)
+      (Option.getD (rationalTestSignature.units 100)
+        ⟨50, .affinePoint, Rational.one, ⟨27315 / 100⟩, by norm_num⟩)
+      ⟨27315 / 100⟩ = Rational.zero := by
+  norm_num [convertMagnitude, rationalTestSignature, Rational.zero,
+    Rational.one, Rational.add, Rational.multiply, Rational.subtract,
+    Rational.divide]
+
+/-- Temperature differences convert by scale only: a ten-degree Celsius
+    difference remains ten kelvin, with no affine offset applied. -/
+theorem delta_celsius_to_delta_kelvin :
+    convertMagnitude
+      (Option.getD (rationalTestSignature.units 102)
+        ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩)
+      (Option.getD (rationalTestSignature.units 103)
+        ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩)
+      ⟨10⟩ = ⟨10⟩ := by
+  norm_num [convertMagnitude, rationalTestSignature, Rational.one,
+    Rational.zero, Rational.multiply, Rational.divide]
+
+/-- Celsius and Fahrenheit absolute temperatures are compatible units of
+    the same semantic kind and affine mode. -/
+theorem celsius_fahrenheit_units_compatible :
+    UnitConversionCompatible rationalTestSignature 100 104 := by
+  apply UnitConversionCompatible.declared
+    (source := ⟨50, .affinePoint, Rational.one, ⟨27315 / 100⟩, by norm_num⟩)
+    (target := ⟨50, .affinePoint, ⟨5 / 9⟩, ⟨45967 / 180⟩, by norm_num⟩)
+    (kindSpec := ⟨[0, 0, 1]⟩)
+  all_goals simp [rationalTestSignature, Rational.one, Rational.zero]
 
 theorem declared_quantity_well_formed :
     QuantityWellFormed rationalTestSignature (Rational.ofInt 3)
