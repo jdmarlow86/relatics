@@ -1871,6 +1871,26 @@ theorem subtract_sign_propagation (a b : RationalInterval) (x y : Rat)
   apply RationalInterval.inferSign_sound
   exact RationalInterval.subtract_sound a b x y hx hy
 
+ /-- Sign inference propagates soundly through interval multiplication:
+    every product of represented operands satisfies the sign evidence
+    inferred for the product interval. -/
+theorem multiply_sign_propagation (a b : RationalInterval) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    (RationalInterval.inferSign (multiply a b)).SoundAt (x * y) := by
+  apply RationalInterval.inferSign_sound
+  exact multiply_sound a b x y hx hy
+
+/-- Sign inference propagates soundly through interval division whenever
+    the divisor interval is certified to exclude zero. -/
+theorem divide_sign_propagation (a b : RationalInterval)
+    (h : RationalInterval.DivisionSafe b) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    (RationalInterval.inferSign (divide a b h)).SoundAt (x / y) := by
+  apply RationalInterval.inferSign_sound
+  exact divide_sound a b h x y hx hy
+
 theorem multiply_interval_ordered (a b : RationalInterval) :
     (multiply a b).lower ≤ (multiply a b).upper :=
   (multiply a b).ordered
