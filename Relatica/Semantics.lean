@@ -1450,4 +1450,100 @@ theorem quantityOperatorCompatibility_is_required
       exact ⟨spec, hSpec, hLeft, hRight, hResult⟩
 
 
+
+/-! ## Signed multiplication and division order laws -/
+
+namespace Rational
+
+/-- Multiplication by a positive rational is strictly order preserving. -/
+theorem multiply_left_strictMono_of_pos
+    (a : Rational) (ha : 0 < a.value) :
+    StrictMono (fun b : Rational => (multiply a b).value) := by
+  intro b c h
+  change a.value * b.value < a.value * c.value
+  exact mul_lt_mul_of_pos_left h ha
+
+/-- Multiplication by a negative rational strictly reverses order. -/
+theorem multiply_left_strictAnti_of_neg
+    (a : Rational) (ha : a.value < 0) :
+    StrictAnti (fun b : Rational => (multiply a b).value) := by
+  intro b c h
+  change a.value * c.value < a.value * b.value
+  exact mul_lt_mul_of_neg_left h ha
+
+/-- A nonnegative multiplier preserves non-strict order. -/
+theorem multiply_left_mono_of_nonneg
+    (a : Rational) (ha : 0 ≤ a.value) :
+    Monotone (fun b : Rational => (multiply a b).value) := by
+  intro b c h
+  change a.value * b.value ≤ a.value * c.value
+  exact mul_le_mul_of_nonneg_left h ha
+
+/-- A nonpositive multiplier reverses non-strict order. -/
+theorem multiply_left_antitone_of_nonpos
+    (a : Rational) (ha : a.value ≤ 0) :
+    Antitone (fun b : Rational => (multiply a b).value) := by
+  intro b c h
+  change a.value * c.value ≤ a.value * b.value
+  exact mul_le_mul_of_nonpos_left h ha
+
+/-- Multiplication by zero collapses every pair to equal results. -/
+theorem multiply_zero_left (a : Rational) :
+    multiply zero a = zero := by
+  apply Rational.ext
+  simp [multiply, zero]
+
+/-- Division is defined only with explicit evidence that the divisor is
+    nonzero; this wrapper theorem exposes that precondition to callers. -/
+theorem divide_requires_nonzero (a b : Rational) (h : b.value ≠ 0) :
+    (divide a b h).value = a.value / b.value := rfl
+
+/-- Division by a positive fixed rational preserves non-strict order. -/
+theorem divide_right_mono_of_pos
+    (d : Rational) (hd : 0 < d.value) :
+    Monotone (fun n : Rational => (divide n d (ne_of_gt hd)).value) := by
+  intro a b hab
+  change a.value / d.value ≤ b.value / d.value
+  exact div_le_div_of_nonneg_right hab (le_of_lt hd)
+
+/-- Division by a positive fixed rational preserves strict order. -/
+theorem divide_right_strictMono_of_pos
+    (d : Rational) (hd : 0 < d.value) :
+    StrictMono (fun n : Rational => (divide n d (ne_of_gt hd)).value) := by
+  intro a b hab
+  change a.value / d.value < b.value / d.value
+  exact div_lt_div_of_pos_right hab hd
+
+/-- Division by a negative fixed rational reverses non-strict order. -/
+theorem divide_right_antitone_of_neg
+    (d : Rational) (hd : d.value < 0) :
+    Antitone (fun n : Rational => (divide n d (ne_of_gt (ne_of_lt hd))).value) := by
+  intro a b hab
+  change b.value / d.value ≤ a.value / d.value
+  exact div_le_div_of_nonpos_right hab (le_of_lt hd)
+
+/-- Division by a negative fixed rational strictly reverses order. -/
+theorem divide_right_strictAnti_of_neg
+    (d : Rational) (hd : d.value < 0) :
+    StrictAnti (fun n : Rational => (divide n d (ne_of_lt hd)).value) := by
+  intro a b hab
+  change b.value / d.value < a.value / d.value
+  exact div_lt_div_of_neg_right hab hd
+
+end Rational
+
+/-- A signed multiplication/division law is only used after the
+    operator's signature declaration has established operand and result
+    semantic kinds and dimensional behavior. -/
+theorem signedArithmetic_requires_declared_operator
+    {sig : Signature} {operator : Nat}
+    {ld rd resultD : List Int} {lk rk resultK : Nat}
+    (h : QuantityOperatorCompatible sig operator ld lk rd rk resultD resultK) :
+    ∃ spec, sig.quantityOperators operator = some spec ∧
+      spec.leftKind = lk ∧ spec.rightKind = rk ∧ spec.resultKind = resultK := by
+  cases h with
+  | declared _ _ _ _ _ _ spec _ hSpec hLeft hRight hResult _ _ _ _ _ _ _ _ _ _ _ =>
+      exact ⟨spec, hSpec, hLeft, hRight, hResult⟩
+
+
 end Relatica
