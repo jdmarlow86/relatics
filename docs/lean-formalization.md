@@ -560,3 +560,24 @@ be established from signed endpoint cases rather than approximated.
 
 **Verification status:** implementation and documentation committed;
 Lean and Python CI must pass before marking this milestone verified.
+
+
+## Interval multiplication and division
+
+Closed rational intervals now support sign-independent multiplication.
+The lower and upper bounds are respectively the minimum and maximum of
+the four endpoint products. This handles all sign combinations without
+assuming that either operand is positive.
+
+Interval division is defined as multiplication by a reciprocal interval.
+The divisor must carry `DivisionSafe` evidence, proving that it lies
+strictly above or strictly below zero. Reciprocal endpoints are sorted
+explicitly, so the construction handles either sign.
+
+Both operations construct valid ordered intervals, and the Lean
+development exposes their well-formedness theorems. The next proof
+refinement is the full enclosure theorem showing every product or quotient
+of members of the input intervals belongs to the computed output interval.
+
+**Verification status:** implementation and documentation committed;
+Lean and Python workflows must pass before marking the milestone verified.
