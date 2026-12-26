@@ -413,3 +413,35 @@ normalization milestone passed Lean 4.19.0 / Mathlib at commit
 The canonical quantity equivalence extension is committed as
 `400c27635c15a732734b6574c15a8c2bfbbc121d`; its Lean verification is
 pending at [workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51876519853).
+
+
+## Quantity comparison and order-preserving normalization
+
+The canonical quantity layer now defines `CanonicalQuantitiesComparable`,
+which requires matching dimension vectors, semantic kinds, unit modes, and
+canonical unit identifiers. Strict ordering is defined only for quantities
+satisfying that compatibility relation; numerical magnitude alone cannot
+authorize a cross-dimension comparison.
+
+`CanonicalQuantityLT` supplies strict ordering, with Lean proofs of
+irreflexivity and transitivity. Canonical semantic equivalence implies
+comparable metadata and equality of exact magnitudes.
+
+At the conversion layer, `convertMagnitude_strictMono` states that exact
+conversion preserves strict order when both source and target scales are
+positive. Offsets cancel in the difference, and division by a positive target
+scale preserves the inequality. `normalizeMagnitude_strictMono` lifts this
+to normalization, while `normalizeMagnitude_orderEmbedding` states both
+order preservation and order reflection.
+
+The positive-scale hypotheses are explicit: the existing unit declaration
+requires a nonzero scale, but does not yet require it to be positive. The
+comparison theorem therefore does not silently assume all declared units
+have positive orientation.
+
+The canonical quantity equality milestone passed at commit
+`400c27635c15a732734b6574c15a8c2bfbbc121d`
+([Lean workflow](https://github.com/jdmarlow86/relatics/actions/runs/51876519853)).
+The comparison extension is committed as
+`f44fdb1478a5de7cd51983aadbc3730e0f9d3538`; its Lean workflow is pending:
+[verification run](https://github.com/jdmarlow86/relatics/actions/runs/51883690261).
