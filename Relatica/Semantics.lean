@@ -331,6 +331,67 @@ inductive UnitConversionCompatible (sig : Signature) (sourceId targetId : Nat) :
       target.scaleNonzero →
       UnitConversionCompatible sig sourceId targetId
 
+/-- Two unit declarations are in the same conversion family when they
+    share a semantic kind and conversion mode. The kind declaration in a
+    signature fixes the physical dimension. -/
+def UnitFamilyEquivalent (a b : UnitSpec) : Prop :=
+  a.semanticKind = b.semanticKind ∧ a.mode = b.mode
+
+theorem unitFamilyEquivalent_refl (a : UnitSpec) :
+    UnitFamilyEquivalent a a := by
+  exact ⟨rfl, rfl⟩
+
+theorem unitFamilyEquivalent_symm {a b : UnitSpec}
+    (h : UnitFamilyEquivalent a b) : UnitFamilyEquivalent b a := by
+  exact ⟨h.1.symm, h.2.symm⟩
+
+theorem unitFamilyEquivalent_trans {a b c : UnitSpec}
+    (hab : UnitFamilyEquivalent a b) (hbc : UnitFamilyEquivalent b c) :
+    UnitFamilyEquivalent a c := by
+  exact ⟨hab.1.trans hbc.1, hab.2.trans hbc.2⟩
+
+/-- Unit families form equivalence classes by semantic kind and mode. -/
+def unitFamilySetoid : Setoid UnitSpec where
+  r := UnitFamilyEquivalent
+  iseqv := ⟨unitFamilyEquivalent_refl, unitFamilyEquivalent_symm,
+    unitFamilyEquivalent_trans⟩
+
+/-- Conversion compatibility is symmetric: a declared conversion can be
+    traversed in either direction. -/
+theorem unitConversionCompatible_symm
+    {sig : Signature} {a b : Nat}
+    (h : UnitConversionCompatible sig a b) :
+    UnitConversionCompatible sig b a := by
+  cases h with
+  | declared source target kindSpec hs ht hk hm hkind hsource htarget =>
+      exact UnitConversionCompatible.declared target source kindSpec
+        ht hs hk.symm hm.symm hkind htarget hsource
+
+/-- Compatible conversion edges compose transitively. -/
+theorem unitConversionCompatible_trans
+    {sig : Signature} {a b c : Nat}
+    (hab : UnitConversionCompatible sig a b)
+    (hbc : UnitConversionCompatible sig b c) :
+    UnitConversionCompatible sig a c := by
+  cases hab with
+  | declared source middle kindSpec hs hm hk hmode hkind hsource hmiddle =>
+    cases hbc with
+    | declared middle' target kindSpec' hm' ht hk' hmode' hkind' hmiddle' htarget =>
+      have hmiddleEq : middle = middle' := Option.some.inj (hm.symm.trans hm')
+      subst middle'
+      exact UnitConversionCompatible.declared source target kindSpec
+        hs ht hk (hmode.trans hmode') hkind hsource htarget
+
+/-- A two-edge path A → B → C agrees exactly with the direct A → C
+    conversion. This is the local path-independence law for a conversion graph. -/
+theorem conversion_triangle_path_consistent
+    (a b c : UnitSpec) (x : Rational)
+    (hab : UnitFamilyEquivalent a b)
+    (hbc : UnitFamilyEquivalent b c) :
+    convertMagnitude b c (convertMagnitude a b x) =
+      convertMagnitude a c x := by
+  exact convertMagnitude_compose a b c x hab.2 hbc.2
+
 /-- A quantity operator is dimensionally and semantically admissible when
     its operand kinds and dimensions match their declarations, the operator
     accepts those kinds, and its computed result matches a declared result kind. -/
