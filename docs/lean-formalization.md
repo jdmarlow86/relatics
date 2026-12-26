@@ -536,3 +536,27 @@ dimensional behavior.
 
 **Verification status:** implementation and documentation committed;
 awaiting Lean and Python CI results.
+
+
+## Exact rational intervals and sign inference
+
+The interval foundation introduces `RationalInterval`, a closed interval
+whose constructor carries proof that its lower endpoint does not exceed its
+upper endpoint. Membership is represented by exact rational inequalities.
+
+The sign layer uses evidence-bearing `SignEvidence` cases: strictly
+positive, nonnegative, strictly negative, nonpositive, exactly zero, and
+sign-indeterminate. The classifier derives one of these cases from endpoint
+inequalities; it does not sample values or use floating-point approximations.
+
+Exact interval addition and subtraction are implemented with outward-safe
+endpoints and accompanied by containment proofs. Division is gated by
+`DivisionSafe`, which requires the divisor interval to lie strictly on one
+side of zero; a proof establishes that such an interval cannot contain zero.
+
+**Scope of this milestone:** multiplication interval bounds and interval
+division bounds are intentionally left for the next proof layer. They must
+be established from signed endpoint cases rather than approximated.
+
+**Verification status:** implementation and documentation committed;
+Lean and Python CI must pass before marking this milestone verified.
