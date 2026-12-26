@@ -357,6 +357,7 @@ structure CanonicalQuantity where
   magnitude : Rational
   dimension : List Int
   semanticKind : Nat
+  mode : UnitMode
   canonicalUnitId : Nat
   deriving DecidableEq, Repr
 
@@ -368,6 +369,7 @@ def normalizeQuantity (source canonical : UnitSpec)
   magnitude := normalizeMagnitude source canonical magnitude
   dimension := dimension
   semanticKind := source.semanticKind
+  mode := source.mode
   canonicalUnitId := canonicalUnitId
 
 theorem normalizeQuantity_preserves_semantic_kind
@@ -383,6 +385,60 @@ theorem normalizeQuantity_preserves_dimension
     (hKind : source.semanticKind = canonical.semanticKind) :
     (normalizeQuantity source canonical unitId dimension magnitude hKind).dimension =
       dimension := rfl
+
+/-- Canonical quantities are semantically equivalent when their exact
+    normalized magnitudes, dimensions, semantic kinds, unit modes, and
+    canonical-unit identities agree. -/
+def CanonicalQuantityEquivalent (a b : CanonicalQuantity) : Prop :=
+  a.magnitude = b.magnitude ∧
+  a.dimension = b.dimension ∧
+  a.semanticKind = b.semanticKind ∧
+  a.mode = b.mode ∧
+  a.canonicalUnitId = b.canonicalUnitId
+
+theorem canonicalQuantityEquivalent_refl (a : CanonicalQuantity) :
+    CanonicalQuantityEquivalent a a := by
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem canonicalQuantityEquivalent_symm {a b : CanonicalQuantity}
+    (h : CanonicalQuantityEquivalent a b) :
+    CanonicalQuantityEquivalent b a := by
+  exact ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm,
+    h.2.2.2.1.symm, h.2.2.2.2.symm⟩
+
+theorem canonicalQuantityEquivalent_trans
+    {a b c : CanonicalQuantity}
+    (hab : CanonicalQuantityEquivalent a b)
+    (hbc : CanonicalQuantityEquivalent b c) :
+    CanonicalQuantityEquivalent a c := by
+  exact ⟨hab.1.trans hbc.1, hab.2.1.trans hbc.2.1,
+    hab.2.2.1.trans hbc.2.2.1,
+    hab.2.2.2.1.trans hbc.2.2.2.1,
+    hab.2.2.2.2.trans hbc.2.2.2.2⟩
+
+/-- Semantic equivalence classes of normalized quantities form a setoid. -/
+def canonicalQuantitySetoid : Setoid CanonicalQuantity where
+  r := CanonicalQuantityEquivalent
+  iseqv := ⟨canonicalQuantityEquivalent_refl,
+    canonicalQuantityEquivalent_symm, canonicalQuantityEquivalent_trans⟩
+
+/-- Equivalent canonical quantities have identical exact normalized
+    magnitudes, so clients may safely compare these magnitudes directly. -/
+theorem canonical_equivalence_implies_equal_magnitude
+    {a b : CanonicalQuantity}
+    (h : CanonicalQuantityEquivalent a b) :
+    a.magnitude = b.magnitude := h.1
+
+/-- Equality of all canonical fields is sufficient for semantic equivalence. -/
+theorem canonical_quantity_ext
+    (a b : CanonicalQuantity)
+    (hMagnitude : a.magnitude = b.magnitude)
+    (hDimension : a.dimension = b.dimension)
+    (hKind : a.semanticKind = b.semanticKind)
+    (hMode : a.mode = b.mode)
+    (hUnit : a.canonicalUnitId = b.canonicalUnitId) :
+    CanonicalQuantityEquivalent a b :=
+  ⟨hMagnitude, hDimension, hKind, hMode, hUnit⟩
 
 /-- Normalizing a value already expressed in the canonical unit is identity. -/
 theorem normalizeMagnitude_identity (canonical : UnitSpec) (x : Rational) :
@@ -868,6 +924,30 @@ theorem canonical_normalization_idempotent
     normalizeMagnitude canonical canonical
       (normalizeMagnitude canonical canonical x) = x := by
   simp [normalizeMagnitude, convertMagnitude_identity]
+
+/-- 100 centimetres and 1 metre denote semantically equivalent
+    canonical quantities after normalization. -/
+theorem centimetre_metre_canonical_quantity_equivalent :
+    CanonicalQuantityEquivalent
+      (normalizeQuantity
+        (Option.getD (rationalTestSignature.units 105)
+          ⟨42, .linear, ⟨1 / 100⟩, Rational.zero, by norm_num⟩)
+        (Option.getD (rationalTestSignature.units 106)
+          ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+        106 [1, 0, 0] ⟨100⟩ rfl)
+      (normalizeQuantity
+        (Option.getD (rationalTestSignature.units 106)
+          ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+        (Option.getD (rationalTestSignature.units 106)
+          ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+        106 [1, 0, 0] ⟨1⟩ rfl) := by
+  apply canonical_quantity_ext
+  · norm_num [normalizeQuantity, normalizeMagnitude, convertMagnitude,
+      effectiveUnitOffset, rationalTestSignature, Rational.one, Rational.zero]
+  · rfl
+  · rfl
+  · rfl
+  · rfl
 
 /-- A declared kind admits a quantity with its exact declared dimensions. -/
 /-- Multiplying two length dimensions produces an area dimension. -/
