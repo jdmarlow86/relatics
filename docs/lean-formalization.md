@@ -321,3 +321,32 @@ the magnitude representation.
 The laws currently require a shared `UnitMode`. More expressive cross-mode
 transformations, contextual conversions, uncertainty propagation, and
 conversion-path consistency remain separate future topics.
+
+
+## Conversion path consistency and unit-family equivalence
+
+Unit declarations now induce an equivalence relation, `UnitFamilyEquivalent`,
+when they share both semantic kind and unit mode. The proofs establish
+reflexivity, symmetry, and transitivity, and package the relation as
+`unitFamilySetoid`. Thus the corresponding equivalence classes group units
+that represent the same declared semantic quantity under compatible
+linear/affine-point/affine-delta behavior.
+
+The conversion graph's edge relation, `UnitConversionCompatible`, is also
+proved symmetric and transitive. Symmetry reverses a declared conversion edge;
+transitivity composes two compatible declarations through their shared
+intermediate unit.
+
+At the magnitude level, `conversion_triangle_path_consistent` proves the
+two-edge path A → B → C equals direct A → C conversion for units in the same
+family. It reuses the general exact-rational composition theorem, so path
+independence is not tied to particular Celsius/Kelvin/Fahrenheit examples.
+
+Together with the previously established identity and round-trip laws, this
+gives the conversion family the expected identity, inverse, and composition
+structure. The setoid is on unit specifications; it does not quotient
+magnitudes or erase unit identifiers.
+
+**Verification:** Lean 4.19.0 / Mathlib workflow for commit
+`56015e60cab505ab0ab0c2974472348835491079`:
+[Relatica Lean proofs](https://github.com/jdmarlow86/relatics/actions/runs/51872869719).
