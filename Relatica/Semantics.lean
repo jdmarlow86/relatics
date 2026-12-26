@@ -1668,6 +1668,78 @@ theorem inferOrder_sound (a b : RationalInterval) (x y : Rat)
   | greaterOrEqual h => exact le_trans hy.2 (le_trans h hx.1)
   | overlap h₁ h₂ => trivial
 
+inductive ComparisonEvidence (a b : RationalInterval) : Type where
+  | less (h : a.upper < b.lower)
+  | equal (h₁ : a.lower = a.upper) (h₂ : b.lower = b.upper)
+      (h₃ : a.lower = b.lower)
+  | greater (h : b.upper < a.lower)
+  | indeterminate
+
+/-- A comparison result states the relation shared by every represented
+    pair. Equality therefore requires both intervals to be singletons. -/
+def ComparisonEvidence.SoundAt {a b : RationalInterval}
+    (e : ComparisonEvidence a b) (x y : Rat) : Prop :=
+  match e with
+  | .less _ => x < y
+  | .equal _ _ _ => x = y
+  | .greater _ => y < x
+  | .indeterminate => True
+
+/-- Compare two intervals using only universally valid conclusions:
+    strict separation, equality of matching singleton intervals, or
+    indeterminate when no such conclusion is justified. -/
+def inferComparison (a b : RationalInterval) : ComparisonEvidence a b := by
+  by_cases hlt : a.upper < b.lower
+  · exact .less hlt
+  · by_cases hgt : b.upper < a.lower
+    · exact .greater hgt
+    · by_cases ha : a.lower = a.upper
+      · by_cases hb : b.lower = b.upper
+        · by_cases hab : a.lower = b.lower
+          · exact .equal ha hb hab
+          · exact .indeterminate
+        · exact .indeterminate
+      · exact .indeterminate
+
+/-- Soundness of all four comparison outcomes for arbitrary contained
+    values. -/
+theorem inferComparison_sound (a b : RationalInterval) (x y : Rat)
+    (hx : Contains a x) (hy : Contains b y) :
+    (inferComparison a b).SoundAt x y := by
+  cases inferComparison a b with
+  | less h => exact lt_of_le_of_lt hx.2 (lt_of_lt_of_le h hy.1)
+  | equal ha hb hab =>
+      have hxEq : x = a.lower := le_antisymm
+        (le_trans hx.2 ha) hx.1
+      have hyEq : y = b.lower := le_antisymm
+        (le_trans hy.2 hb) hy.1
+      calc
+        x = a.lower := hxEq
+        _ = b.lower := hab
+        _ = y := hyEq.symm
+  | greater h => exact lt_of_le_of_lt hy.2 (lt_of_lt_of_le h hx.1)
+  | indeterminate => trivial
+
+/-- Strict interval separation is transitive. -/
+theorem definitelyLess_trans (a b c : RationalInterval)
+    (hab : a.upper < b.lower) (hbc : b.upper < c.lower) :
+    a.upper < c.lower :=
+  lt_trans hab (lt_of_le_of_lt b.ordered hbc)
+
+/-- Strict interval separation cannot hold in both directions. -/
+theorem definitelyLess_asymm (a b : RationalInterval)
+    (hab : a.upper < b.lower) : ¬ b.upper < a.lower := by
+  intro hba
+  exact (not_lt_of_ge (le_trans (le_trans b.ordered hba.le) hab.le)) hba
+
+/-- Equality of singleton intervals is transitive. -/
+theorem singletonEquality_trans (a b c : RationalInterval)
+    (ha : a.lower = a.upper) (hb : b.lower = b.upper)
+    (hc : c.lower = c.upper)
+    (hab : a.lower = b.lower) (hbc : b.lower = c.lower) :
+    a.lower = c.lower :=
+  hab.trans hbc
+
 theorem positive_interval_excludes_zero (i : RationalInterval)
     (h : IsStrictlyPositive i) (x : Rat) (hx : Contains i x) : 0 < x :=
   lt_of_lt_of_le h hx.1
