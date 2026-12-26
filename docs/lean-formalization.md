@@ -445,3 +445,39 @@ The canonical quantity equality milestone passed at commit
 The comparison extension is committed as
 `f44fdb1478a5de7cd51983aadbc3730e0f9d3538`; its Lean workflow is pending:
 [verification run](https://github.com/jdmarlow86/relatics/actions/runs/51883690261).
+
+
+## Non-strict quantity ordering and equality interaction
+
+Canonical quantities now support non-strict comparison through
+`CanonicalQuantityLE`. As with strict ordering, a comparison is defined
+only when dimensions, semantic kinds, unit modes, and canonical unit
+identifiers agree. Numeric magnitude alone never permits comparison across
+incompatible quantity families.
+
+The Lean development establishes the order laws:
+
+- Reflexivity: every canonical quantity is less than or equal to itself.
+- Transitivity: compatible non-strict comparisons compose.
+- Antisymmetry: comparisons in both directions imply
+  `CanonicalQuantityEquivalent`.
+- Totality within a compatible family: either a ≤ b or b ≤ a.
+
+Equality and strict ordering are connected explicitly:
+
+```
+a ≤ b  ↔  (a < b) ∨ CanonicalQuantityEquivalent a b
+```
+
+It also proves that semantic equivalence is exactly mutual non-strict
+ordering, and that strict ordering implies non-strict ordering. These laws
+make the comparison interface coherent rather than treating equality,
+strict order, and non-strict order as unrelated predicates.
+
+The order is total only *within a compatible canonical family*. Relatica
+does not impose a global order over quantities with different dimensions or
+semantic meanings.
+
+**Verification status:** implementation and documentation have been committed;
+the Lean 4.19.0 / Mathlib workflow must pass before this extension is marked
+verified.
