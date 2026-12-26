@@ -1719,6 +1719,17 @@ theorem multiply_sound (a b : RationalInterval) (x y : Rat)
     x * y ≤ multiplyUpper a b
   exact multiply_mem_Icc_min_max hx.1 hx.2 hy.1 hy.2
 
+private theorem one_div_antitone_of_mul_pos
+    {a b : Rat} (hab : a ≤ b) (hprod : 0 < a * b) :
+    1 / b ≤ 1 / a := by
+  have hden : a * b ≠ 0 := ne_of_gt hprod
+  have hdiff : 0 ≤ (b - a) / (a * b) :=
+    div_nonneg (sub_nonneg.mpr hab) (le_of_lt hprod)
+  have heq : 1 / a - 1 / b = (b - a) / (a * b) := by
+    field_simp
+    <;> ring
+  nlinarith
+
 /-- Reciprocal interval for an interval proved to exclude zero.
     Endpoint reciprocals are sorted explicitly, so this definition works
     for both positive and negative divisor intervals. -/
