@@ -247,6 +247,8 @@ structure Signature where
   dimensionArity : Nat
   quantityKinds : Nat → Option QuantityKindSpec
   units : Nat → Option UnitSpec
+  /-- Each semantic-kind/mode family may designate one canonical unit. -/
+  canonicalUnits : Nat → UnitMode → Option Nat
   quantityOperators : Nat → Option QuantityOperatorSpec
   binaryRules : Nat → Option BinarySpec
   functionRules : Nat → Option FunctionSpec
@@ -330,6 +332,57 @@ inductive UnitConversionCompatible (sig : Signature) (sourceId targetId : Nat) :
       source.scaleNonzero →
       target.scaleNonzero →
       UnitConversionCompatible sig sourceId targetId
+
+/-- Normalize a displayed magnitude into a designated canonical unit. -/
+def normalizeMagnitude (source canonical : UnitSpec)
+    (magnitude : Rational) : Rational :=
+  convertMagnitude source canonical magnitude
+
+/-- A canonical unit is a declared unit selected by the signature for a
+    semantic kind and unit mode. Its kind must itself be declared. -/
+inductive CanonicalUnitDeclared (sig : Signature)
+    (kind : Nat) (mode : UnitMode) (unitId : Nat) : Prop where
+  | declared (unit kindSpec : UnitSpec) (quantitySpec : QuantityKindSpec) :
+      sig.canonicalUnits kind mode = some unitId →
+      sig.units unitId = some unit →
+      unit.semanticKind = kind →
+      unit.mode = mode →
+      sig.quantityKinds kind = some quantitySpec →
+      unit.scaleNonzero →
+      CanonicalUnitDeclared sig kind mode unitId
+
+/-- Canonical quantity values retain semantic identity and dimension while
+    storing their magnitude in the signature's designated canonical unit. -/
+structure CanonicalQuantity where
+  magnitude : Rational
+  dimension : List Int
+  semanticKind : Nat
+  canonicalUnitId : Nat
+  deriving DecidableEq, Repr
+
+/-- Normalize a quantity's magnitude while retaining its kind and dimension. -/
+def normalizeQuantity (source canonical : UnitSpec)
+    (dimension : List Int) (magnitude : Rational)
+    : CanonicalQuantity where
+  magnitude := normalizeMagnitude source canonical magnitude
+  dimension := dimension
+  semanticKind := source.semanticKind
+  canonicalUnitId := 0
+
+/-- Normalizing a value already expressed in the canonical unit is identity. -/
+theorem normalizeMagnitude_identity (canonical : UnitSpec) (x : Rational) :
+    normalizeMagnitude canonical canonical x = x :=
+  convertMagnitude_identity canonical x
+
+/-- Normalization is independent of the chosen intermediate representation:
+    convert A → B, then normalize B → C, equals normalize A → C. -/
+theorem normalizeMagnitude_invariant
+    (a b canonical : UnitSpec) (x : Rational)
+    (hab : UnitFamilyEquivalent a b)
+    (hbc : UnitFamilyEquivalent b canonical) :
+    normalizeMagnitude b canonical (convertMagnitude a b x) =
+      normalizeMagnitude a canonical x := by
+  exact convertMagnitude_compose a b canonical x hab.2 hbc.2
 
 /-- Two unit declarations are in the same conversion family when they
     share a semantic kind and conversion mode. The kind declaration in a
@@ -745,6 +798,10 @@ def rationalTestSignature : Signature where
     else if unit = 102 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
     else if unit = 103 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
     else if unit = 104 then some ⟨50, .affinePoint, ⟨5 / 9⟩, ⟨45967 / 180⟩, by norm_num⟩
+    else none
+  canonicalUnits := fun kind mode =>
+    if kind = 50 && mode = .affinePoint then some 101
+    else if kind = 51 && mode = .affineDelta then some 103
     else none
   quantityOperators := fun operator =>
     if operator = 1 then some ⟨42, 42, 42, .sameKind, .preserve⟩
