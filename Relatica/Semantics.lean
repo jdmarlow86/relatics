@@ -1666,7 +1666,7 @@ def multiply (a b : RationalInterval) : RationalInterval where
   upper := multiplyUpper a b
   ordered := by
     unfold multiplyLower multiplyUpper
-    exact le_trans (min_le_left _ _) (le_max_left _ _)
+    exact le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (le_trans (le_max_left _ _) (le_max_left _ _)))
 
 /-- Reciprocal interval for an interval proved to exclude zero.
     Endpoint reciprocals are sorted explicitly, so this definition works
