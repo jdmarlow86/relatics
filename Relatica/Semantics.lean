@@ -1668,6 +1668,57 @@ def multiply (a b : RationalInterval) : RationalInterval where
     unfold multiplyLower multiplyUpper
     exact le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (le_trans (le_max_left _ _) (le_max_left _ _)))
 
+/-- A product of two values from closed rational intervals lies between
+    the minimum and maximum of the four endpoint products. The proof first
+    bounds the product in the first operand, then bounds those endpoint
+    products in the second operand. -/
+private theorem multiply_mem_Icc_min_max
+    {l₁ u₁ l₂ u₂ x y : Rat}
+    (hx1 : l₁ ≤ x) (hx2 : x ≤ u₁)
+    (hy1 : l₂ ≤ y) (hy2 : y ≤ u₂) :
+    min (min (l₁ * l₂) (l₁ * u₂))
+        (min (u₁ * l₂) (u₁ * u₂)) ≤ x * y ∧
+    x * y ≤
+      max (max (l₁ * l₂) (l₁ * u₂))
+          (max (u₁ * l₂) (u₁ * u₂)) := by
+  have hxy : min (l₁ * y) (u₁ * y) ≤ x * y ∧
+      x * y ≤ max (l₁ * y) (u₁ * y) := by
+    by_cases hy : 0 ≤ y
+    · exact ⟨(min_le_left _ _).trans
+          (mul_le_mul_of_nonneg_right hx1 hy),
+        (mul_le_mul_of_nonneg_right hx2 hy).trans
+          (le_max_right _ _)⟩
+    · have hy' : y ≤ 0 := le_of_not_ge hy
+      exact ⟨(min_le_right _ _).trans
+          (mul_le_mul_of_nonpos_right hx2 hy'),
+        (mul_le_mul_of_nonpos_right hx1 hy').trans
+          (le_max_left _ _)⟩
+  have hleft (c : Rat) :
+      min (c * l₂) (c * u₂) ≤ c * y ∧
+      c * y ≤ max (c * l₂) (c * u₂) := by
+    by_cases hc : 0 ≤ c
+    · exact ⟨(min_le_left _ _).trans
+          (mul_le_mul_of_nonneg_left hy1 hc),
+        (mul_le_mul_of_nonneg_left hy2 hc).trans
+          (le_max_right _ _)⟩
+    · have hc' : c ≤ 0 := le_of_not_ge hc
+      exact ⟨(min_le_right _ _).trans
+          (mul_le_mul_of_nonpos_left hy2 hc'),
+        (mul_le_mul_of_nonpos_left hy1 hc').trans
+          (le_max_left _ _)⟩
+  exact ⟨(min_le_min (hleft l₁).1 (hleft u₁).1).trans hxy.1,
+    hxy.2.trans (max_le_max (hleft l₁).2 (hleft u₁).2)⟩
+
+/-- Multiplication enclosure: every product of values contained in the
+    input intervals is contained in their four-corner product hull. -/
+theorem multiply_sound (a b : RationalInterval) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    RationalInterval.Contains (multiply a b) (x * y) := by
+  change multiplyLower a b ≤ x * y ∧
+    x * y ≤ multiplyUpper a b
+  exact multiply_mem_Icc_min_max hx.1 hx.2 hy.1 hy.2
+
 /-- Reciprocal interval for an interval proved to exclude zero.
     Endpoint reciprocals are sorted explicitly, so this definition works
     for both positive and negative divisor intervals. -/
