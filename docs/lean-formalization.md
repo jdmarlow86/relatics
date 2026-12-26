@@ -350,3 +350,33 @@ magnitudes or erase unit identifiers.
 **Verification:** Lean 4.19.0 / Mathlib workflow for commit
 `56015e60cab505ab0ab0c2974472348835491079`:
 [Relatica Lean proofs](https://github.com/jdmarlow86/relatics/actions/runs/51872869719).
+
+
+## Canonical unit representation and normalization
+
+The signature now includes `canonicalUnits`, a mapping from semantic kind
+and `UnitMode` to a designated unit identifier. A canonical unit is not
+assumed globally: each signature chooses its preferred representation for
+each declared quantity family.
+
+`CanonicalUnitDeclared` verifies that the selected unit exists, has the
+requested semantic kind and mode, belongs to a declared quantity kind, and
+has a nonzero scale. `CanonicalQuantity` stores the exact normalized
+magnitude together with its dimension, semantic kind, and canonical unit ID.
+
+`normalizeMagnitude` delegates to the already-proved exact conversion
+semantics. `normalizeQuantity` carries the source semantic kind and dimension
+into the canonical representation, with a proof argument that the source and
+canonical units share semantic identity. Separate theorems establish that
+normalization preserves both the semantic kind and dimension.
+
+The test signature chooses metre (unit 106) as the canonical linear length
+unit and Kelvin (unit 101) as the canonical absolute-temperature unit; unit
+103 is the canonical temperature-difference representation. The Lean examples
+prove that 100 centimetres and 1 metre normalize to exactly equal rational
+magnitudes. A further theorem proves normalization in an already canonical
+unit is idempotent.
+
+**Verification:** Lean 4.19.0 / Mathlib build for implementation commit
+`8c0252b164078400afeb606b8c54c8b13622b959`:
+[Relatica Lean proofs](https://github.com/jdmarlow86/relatics/actions/runs/51875367078).
