@@ -1849,6 +1849,28 @@ theorem divide_sound (a b : RationalInterval)
     multiply_sound a (reciprocal b h) x (1 / y) hx hreciprocal
   simpa [divide, div_eq_mul_inv] using hproduct
 
+ /-- Sign inference propagates soundly through interval addition:
+    every sum of represented operands satisfies the sign evidence inferred
+    for the resulting interval. -/
+theorem add_sign_propagation (a b : RationalInterval) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    (RationalInterval.inferSign (RationalInterval.add a b)).SoundAt
+      (x + y) := by
+  apply RationalInterval.inferSign_sound
+  exact RationalInterval.add_sound a b x y hx hy
+
+/-- Sign inference propagates soundly through interval subtraction:
+    every difference of represented operands satisfies the sign evidence
+    inferred for the resulting interval. -/
+theorem subtract_sign_propagation (a b : RationalInterval) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    (RationalInterval.inferSign (RationalInterval.subtract a b)).SoundAt
+      (x - y) := by
+  apply RationalInterval.inferSign_sound
+  exact RationalInterval.subtract_sound a b x y hx hy
+
 theorem multiply_interval_ordered (a b : RationalInterval) :
     (multiply a b).lower ≤ (multiply a b).upper :=
   (multiply a b).ordered
