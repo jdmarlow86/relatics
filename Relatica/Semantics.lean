@@ -1622,7 +1622,7 @@ theorem add_sound (a b : RationalInterval) (x y : Rat)
 def subtract (a b : RationalInterval) : RationalInterval where
   lower := a.lower - b.upper
   upper := a.upper - b.lower
-  ordered := sub_le_sub a.ordered (le_of_lt (lt_of_le_of_lt b.ordered (lt_add_of_pos_right _ zero_lt_one)))
+  ordered := sub_le_sub a.ordered b.ordered
 
 theorem subtract_sound (a b : RationalInterval) (x y : Rat)
     (hx : Contains a x) (hy : Contains b y) :
