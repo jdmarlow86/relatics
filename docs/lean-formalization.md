@@ -280,3 +280,44 @@ This is the exact rational conversion layer, not yet a complete measurement
 metrology system. Context-dependent conversions, uncertainty propagation,
 calendar/time scales, logarithmic units, and conversion graphs remain future
 extensions.
+
+
+## Conversion identity, round trips, and composition
+
+The unit conversion function is now expressed directly as an exact rational
+affine map. Only `affinePoint` units activate an origin offset; linear units
+and affine differences use zero effective offset. This makes the conversion
+formula explicit:
+
+```
+convert(A, B, x) =
+  (x * scale(A) + offset(A) - offset(B)) / scale(B)
+```
+
+The Lean development proves three general laws for units with nonzero scales:
+
+- `convertMagnitude_identity`: converting a unit to itself returns the
+  original magnitude.
+- `convertMagnitude_roundTrip`: converting A → B → A returns the original
+  magnitude when both units have the same mode.
+- `convertMagnitude_compose`: converting A → B → C equals direct A → C
+  conversion when all three units have the same mode.
+
+These are universally quantified theorems over `UnitSpec`, not merely
+numeric examples. Their proofs use the rational field laws and the
+nonzero-scale evidence stored in each unit declaration.
+
+The separate `UnitConversionCompatible` judgment supplies the semantic
+preconditions: both units must be declared, share a semantic kind and mode,
+and refer to a declared quantity kind. Since a semantic kind fixes its
+dimension in the signature, compatible units cannot silently change the
+quantity's declared dimension. The conversion algebra itself changes only
+the magnitude representation.
+
+**Verification:** Lean 4.19.0 / Mathlib build passed for commit
+`884f7b7e4476302e23aab082720b9f15e5c9c045`
+([workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51869748689)).
+
+The laws currently require a shared `UnitMode`. More expressive cross-mode
+transformations, contextual conversions, uncertainty propagation, and
+conversion-path consistency remain separate future topics.
