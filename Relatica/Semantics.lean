@@ -1325,4 +1325,129 @@ theorem canonicalQuantityLE_not_both_strict
     (lt_of_lt_of_le hlt.2 hba.2)
 
 
+
+/-! ## Quantity arithmetic and order interaction -/
+
+/-- Exact rational addition is monotone in either operand. -/
+theorem Rational.add_left_mono (a : Rational) :
+    Monotone (fun b : Rational => (Rational.add a b).value) := by
+  intro b c h
+  exact add_le_add_left h a.value
+
+theorem Rational.add_right_mono (a : Rational) :
+    Monotone (fun b : Rational => (Rational.add b a).value) := by
+  intro b c h
+  exact add_le_add_right h a.value
+
+/-- Subtraction is monotone in its left operand. -/
+theorem Rational.subtract_left_mono (a : Rational) :
+    Monotone (fun b : Rational => (Rational.subtract b a).value) := by
+  intro b c h
+  exact sub_le_sub_right h a.value
+
+/-- Subtraction reverses order in its right operand. -/
+theorem Rational.subtract_right_antitone (a : Rational) :
+    Antitone (fun b : Rational => (Rational.subtract a b).value) := by
+  intro b c h
+  exact sub_le_sub_left h a.value
+
+/-- Multiplication by a nonnegative rational preserves order. -/
+theorem Rational.multiply_left_mono_of_nonneg
+    (a : Rational) (ha : 0 ≤ a.value) :
+    Monotone (fun b : Rational => (Rational.multiply a b).value) := by
+  intro b c h
+  exact mul_le_mul_of_nonneg_left h ha
+
+/-- Multiplication by a nonpositive rational reverses order. -/
+theorem Rational.multiply_left_antitone_of_nonpos
+    (a : Rational) (ha : a.value ≤ 0) :
+    Antitone (fun b : Rational => (Rational.multiply a b).value) := by
+  intro b c h
+  exact mul_le_mul_of_nonpos_left h ha
+
+/-- Multiplication by a nonzero rational is strictly monotone when positive. -/
+theorem Rational.multiply_left_strictMono_of_pos
+    (a : Rational) (ha : 0 < a.value) :
+    StrictMono (fun b : Rational => (Rational.multiply a b).value) := by
+  intro b c h
+  exact mul_lt_mul_of_pos_left h ha
+
+/-- Multiplication by a negative rational is strictly order reversing. -/
+theorem Rational.multiply_left_strictAnti_of_neg
+    (a : Rational) (ha : a.value < 0) :
+    StrictAnti (fun b : Rational => (Rational.multiply a b).value) := by
+  intro b c h
+  exact mul_lt_mul_of_neg_left h ha
+
+/-- Addition is an admissible same-family quantity operation: both operands
+    must be comparable, so dimensions, semantic kind, mode and canonical
+    unit identity agree. -/
+def CanonicalQuantityAdditionCompatible
+    (a b : CanonicalQuantity) : Prop :=
+  CanonicalQuantitiesComparable a b
+
+/-- Canonical addition retains the shared family metadata and adds exact
+    normalized magnitudes. -/
+def canonicalQuantityAdd (a b : CanonicalQuantity)
+    (_h : CanonicalQuantityAdditionCompatible a b) : CanonicalQuantity where
+  magnitude := Rational.add a.magnitude b.magnitude
+  dimension := a.dimension
+  semanticKind := a.semanticKind
+  mode := a.mode
+  canonicalUnitId := a.canonicalUnitId
+
+theorem canonicalQuantityAdd_order_preserving_left
+    (a b c : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b)
+    (hac : CanonicalQuantityAdditionCompatible a c)
+    (hbc : CanonicalQuantitiesComparable b c)
+    (hOrder : b.magnitude.value ≤ c.magnitude.value) :
+    (canonicalQuantityAdd a b hab).magnitude.value ≤
+      (canonicalQuantityAdd a c hac).magnitude.value := by
+  exact add_le_add_left hOrder a.magnitude.value
+
+theorem canonicalQuantityAdd_strict_order_preserving_left
+    (a b c : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b)
+    (hac : CanonicalQuantityAdditionCompatible a c)
+    (hOrder : b.magnitude.value < c.magnitude.value) :
+    (canonicalQuantityAdd a b hab).magnitude.value <
+      (canonicalQuantityAdd a c hac).magnitude.value := by
+  exact add_lt_add_left hOrder a.magnitude.value
+
+/-- Subtracting a fixed compatible quantity preserves order in the
+    minuend. -/
+theorem canonicalQuantitySubtract_order_preserving_left
+    (a b c : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b)
+    (hac : CanonicalQuantityAdditionCompatible a c)
+    (hOrder : b.magnitude.value ≤ c.magnitude.value) :
+    (Rational.subtract b.magnitude a.magnitude).value ≤
+      (Rational.subtract c.magnitude a.magnitude).value := by
+  exact sub_le_sub_right hOrder a.magnitude.value
+
+/-- Increasing the subtrahend reverses the order of the difference. -/
+theorem canonicalQuantitySubtract_order_reversing_right
+    (a b c : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b)
+    (hac : CanonicalQuantityAdditionCompatible a c)
+    (hOrder : b.magnitude.value ≤ c.magnitude.value) :
+    (Rational.subtract a.magnitude c.magnitude).value ≤
+      (Rational.subtract a.magnitude b.magnitude).value := by
+  exact sub_le_sub_left hOrder a.magnitude.value
+
+/-- The declared operator compatibility judgment remains the gate for
+    operations whose result kind or dimensions differ from their operands. -/
+theorem quantityOperatorCompatibility_is_required
+    {sig : Signature} {operator : Nat}
+    {ld rd resultD : List Int} {lk rk resultK : Nat}
+    (h : QuantityOperatorCompatible sig operator ld lk rd rk resultD resultK) :
+    ∃ spec, sig.quantityOperators operator = some spec ∧
+      spec.leftKind = lk ∧ spec.rightKind = rk ∧
+      spec.resultKind = resultK := by
+  cases h with
+  | declared _ _ _ _ _ _ spec _ hSpec hLeft hRight hResult _ _ _ _ _ _ _ _ _ _ _ =>
+      exact ⟨spec, hSpec, hLeft, hRight, hResult⟩
+
+
 end Relatica
