@@ -509,3 +509,30 @@ that declaration.
 
 **Verification status:** source and documentation committed; Lean workflow
 must pass before this extension is marked verified.
+
+
+## Signed multiplication and division order laws
+
+The preceding arithmetic/order milestone is accepted as verified following
+the successful Lean and Python workflow results.
+
+The signed rational arithmetic layer now makes order behavior conditional
+on explicit sign evidence:
+
+- Multiplication by a positive value is strictly order preserving.
+- Multiplication by a negative value is strictly order reversing.
+- Nonnegative multiplication preserves non-strict order.
+- Nonpositive multiplication reverses non-strict order.
+- Multiplication by zero collapses every input to zero.
+- Division requires a proof that the divisor is nonzero.
+- Division by a positive fixed divisor preserves strict and non-strict order.
+- Division by a negative fixed divisor reverses strict and non-strict order.
+
+These are exact theorems over Relatica's rational wrapper. The
+`signedArithmetic_requires_declared_operator` theorem also makes explicit
+that numeric order laws do not authorize a quantity operation by themselves:
+the signature must first declare compatible operand and result kinds and
+dimensional behavior.
+
+**Verification status:** implementation and documentation committed;
+awaiting Lean and Python CI results.
