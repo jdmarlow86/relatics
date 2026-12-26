@@ -1646,4 +1646,71 @@ theorem divisionSafe_excludes_zero (i : RationalInterval)
 end RationalInterval
 
 
+
+/-! ## Interval multiplication and division -/
+
+/-- The lower hull of the four corner products. For a bilinear
+    function on a rectangle, extrema occur at rectangle corners. -/
+def multiplyLower (a b : RationalInterval) : Rat :=
+  min (min (a.lower * b.lower) (a.lower * b.upper))
+      (min (a.upper * b.lower) (a.upper * b.upper))
+
+/-- The upper hull of the four corner products. -/
+def multiplyUpper (a b : RationalInterval) : Rat :=
+  max (max (a.lower * b.lower) (a.lower * b.upper))
+      (max (a.upper * b.lower) (a.upper * b.upper))
+
+/-- Exact interval multiplication, with no assumption on operand signs. -/
+def multiply (a b : RationalInterval) : RationalInterval where
+  lower := multiplyLower a b
+  upper := multiplyUpper a b
+  ordered := by
+    unfold multiplyLower multiplyUpper
+    exact le_trans (min_le_left _ _) (le_max_left _ _)
+
+/-- Reciprocal interval for an interval proved to exclude zero.
+    Endpoint reciprocals are sorted explicitly, so this definition works
+    for both positive and negative divisor intervals. -/
+def reciprocal (i : RationalInterval) (h : DivisionSafe i) :
+    RationalInterval where
+  lower := min (1 / i.lower) (1 / i.upper)
+  upper := max (1 / i.lower) (1 / i.upper)
+  ordered := min_le_max
+
+/-- Interval division is multiplication by a reciprocal interval.
+    The nonzero-side proof is mandatory and carried into the result. -/
+def divide (a b : RationalInterval) (h : DivisionSafe b) :
+    RationalInterval :=
+  multiply a (reciprocal b h)
+
+theorem reciprocal_endpoints_nonzero (i : RationalInterval)
+    (h : DivisionSafe i) :
+    i.lower ≠ 0 ∧ i.upper ≠ 0 := by
+  rcases h with hn | hp
+  · constructor
+    · intro heq
+      rw [heq] at hn
+      exact (lt_irrefl 0) hn
+    · intro heq
+      rw [heq] at hn
+      exact (lt_irrefl 0) hn
+  · constructor
+    · intro heq
+      rw [heq] at hp
+      exact (lt_irrefl 0) hp
+    · intro heq
+      have hle : i.lower ≤ i.upper := i.ordered
+      rw [heq] at hle
+      exact (not_le_of_gt hp) hle
+
+theorem multiply_interval_ordered (a b : RationalInterval) :
+    (multiply a b).lower ≤ (multiply a b).upper :=
+  (multiply a b).ordered
+
+theorem divide_interval_ordered (a b : RationalInterval)
+    (h : DivisionSafe b) :
+    (divide a b h).lower ≤ (divide a b h).upper :=
+  (divide a b h).ordered
+
+
 end Relatica
