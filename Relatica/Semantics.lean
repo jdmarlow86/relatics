@@ -1582,6 +1582,16 @@ inductive SignEvidence (i : RationalInterval) : Type where
   | zero (h : i.lower = 0 ∧ i.upper = 0)
   | indeterminate (h : i.lower < 0 ∧ 0 < i.upper)
 
+def SignEvidence.SoundAt {i : RationalInterval}
+    (e : SignEvidence i) (x : Rat) : Prop :=
+  match e with
+  | .positive _ => 0 < x
+  | .nonnegative _ => 0 ≤ x
+  | .negative _ => x < 0
+  | .nonpositive _ => x ≤ 0
+  | .zero _ => x = 0
+  | .indeterminate _ => True
+
 def inferSign (i : RationalInterval) : SignEvidence i := by
   by_cases hp : 0 < i.lower
   · exact .positive hp
@@ -1596,6 +1606,23 @@ def inferSign (i : RationalInterval) : SignEvidence i := by
           · have hlo : i.lower < 0 := lt_of_not_ge hnn
             have hup : 0 < i.upper := lt_of_not_ge hnp
             exact .indeterminate ⟨hlo, hup⟩
+
+ /-- Every sign classification returned by inferSign is sound for
+    every value contained in its interval. Indeterminate evidence makes no
+    unsupported claim about the sign of an individual contained value. -/
+theorem inferSign_sound (i : RationalInterval) (x : Rat)
+    (hx : Contains i x) :
+    (inferSign i).SoundAt x := by
+  cases inferSign i with
+  | positive h => exact lt_of_lt_of_le h hx.1
+  | nonnegative h => exact le_trans h hx.1
+  | negative h => exact lt_of_le_of_lt hx.2 h
+  | nonpositive h => exact le_trans hx.2 h
+  | zero h =>
+      have hlo : 0 ≤ x := by simpa [h.1] using hx.1
+      have hup : x ≤ 0 := by simpa [h.2] using hx.2
+      exact le_antisymm hup hlo
+  | indeterminate h => trivial
 
 theorem positive_interval_excludes_zero (i : RationalInterval)
     (h : IsStrictlyPositive i) (x : Rat) (hx : Contains i x) : 0 < x :=
