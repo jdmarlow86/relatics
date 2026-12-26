@@ -1546,4 +1546,104 @@ theorem signedArithmetic_requires_declared_operator
       exact ⟨spec, hSpec, hLeft, hRight, hResult⟩
 
 
+
+/-! ## Exact rational intervals and sign inference -/
+
+/-- A closed interval over exact rationals. The proof carried by the
+    structure rules out malformed intervals. -/
+structure RationalInterval where
+  lower : Rat
+  upper : Rat
+  ordered : lower ≤ upper
+  deriving Repr
+
+namespace RationalInterval
+
+def Contains (i : RationalInterval) (x : Rat) : Prop :=
+  i.lower ≤ x ∧ x ≤ i.upper
+
+def IsStrictlyPositive (i : RationalInterval) : Prop := 0 < i.lower
+def IsNonnegative (i : RationalInterval) : Prop := 0 ≤ i.lower
+def IsStrictlyNegative (i : RationalInterval) : Prop := i.upper < 0
+def IsNonpositive (i : RationalInterval) : Prop := i.upper ≤ 0
+def IsExactlyZero (i : RationalInterval) : Prop :=
+  i.lower = 0 ∧ i.upper = 0
+def ContainsZero (i : RationalInterval) : Prop :=
+  i.lower ≤ 0 ∧ 0 ≤ i.upper
+
+/-- Sign classification is evidence-bearing: each result carries the
+    corresponding mathematical condition, rather than relying on a
+    potentially unsound guess from sampled values. -/
+inductive SignEvidence (i : RationalInterval) : Type where
+  | positive (h : 0 < i.lower)
+  | nonnegative (h : 0 ≤ i.lower)
+  | negative (h : i.upper < 0)
+  | nonpositive (h : i.upper ≤ 0)
+  | zero (h : i.lower = 0 ∧ i.upper = 0)
+  | indeterminate (h : i.lower < 0 ∧ 0 < i.upper)
+
+def inferSign (i : RationalInterval) : SignEvidence i := by
+  by_cases hp : 0 < i.lower
+  · exact .positive hp
+  · by_cases hn : i.upper < 0
+    · exact .negative hn
+    · by_cases hz : i.lower = 0 ∧ i.upper = 0
+      · exact .zero hz
+      · by_cases hnn : 0 ≤ i.lower
+        · exact .nonnegative hnn
+        · by_cases hnp : i.upper ≤ 0
+          · exact .nonpositive hnp
+          · have hlo : i.lower < 0 := lt_of_not_ge hnn
+            have hup : 0 < i.upper := lt_of_not_ge hnp
+            exact .indeterminate ⟨hlo, hup⟩
+
+theorem positive_interval_excludes_zero (i : RationalInterval)
+    (h : IsStrictlyPositive i) (x : Rat) (hx : Contains i x) : 0 < x :=
+  lt_of_lt_of_le h hx.1
+
+theorem negative_interval_excludes_zero (i : RationalInterval)
+    (h : IsStrictlyNegative i) (x : Rat) (hx : Contains i x) : x < 0 :=
+  lt_of_le_of_lt hx.2 h
+
+/-- Addition of closed intervals uses the exact endpoint sums. -/
+def add (a b : RationalInterval) : RationalInterval where
+  lower := a.lower + b.lower
+  upper := a.upper + b.upper
+  ordered := add_le_add a.ordered b.ordered
+
+theorem add_sound (a b : RationalInterval) (x y : Rat)
+    (hx : Contains a x) (hy : Contains b y) :
+    Contains (add a b) (x + y) := by
+  constructor
+  · exact add_le_add hx.1 hy.1
+  · exact add_le_add hx.2 hy.2
+
+/-- Subtraction uses lower(a)-upper(b) and upper(a)-lower(b). -/
+def subtract (a b : RationalInterval) : RationalInterval where
+  lower := a.lower - b.upper
+  upper := a.upper - b.lower
+  ordered := sub_le_sub a.ordered (le_of_lt (lt_of_le_of_lt b.ordered (lt_add_of_pos_right _ zero_lt_one)))
+
+theorem subtract_sound (a b : RationalInterval) (x y : Rat)
+    (hx : Contains a x) (hy : Contains b y) :
+    Contains (subtract a b) (x - y) := by
+  constructor
+  · exact sub_le_sub hx.1 hy.2
+  · exact sub_le_sub hx.2 hy.1
+
+/-- Division is admitted only when the divisor interval is proved to
+    exclude zero. This predicate is the gate for later interval division. -/
+def DivisionSafe (i : RationalInterval) : Prop :=
+  i.upper < 0 ∨ 0 < i.lower
+
+theorem divisionSafe_excludes_zero (i : RationalInterval)
+    (h : DivisionSafe i) : ¬ ContainsZero i := by
+  intro hz
+  rcases h with hn | hp
+  · exact (not_lt_of_ge hz.2) hn
+  · exact (not_lt_of_ge hz.1) hp
+
+end RationalInterval
+
+
 end Relatica
