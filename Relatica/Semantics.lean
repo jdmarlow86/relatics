@@ -1722,11 +1722,18 @@ theorem multiply_sound (a b : RationalInterval) (x y : Rat)
 private theorem one_div_antitone_of_mul_pos
     {a b : Rat} (hab : a ≤ b) (hprod : 0 < a * b) :
     1 / b ≤ 1 / a := by
-  have hden : a * b ≠ 0 := ne_of_gt hprod
+  have ha : a ≠ 0 := by
+    intro h
+    rw [h] at hprod
+    norm_num at hprod
+  have hb : b ≠ 0 := by
+    intro h
+    rw [h] at hprod
+    norm_num at hprod
   have hdiff : 0 ≤ (b - a) / (a * b) :=
     div_nonneg (sub_nonneg.mpr hab) (le_of_lt hprod)
   have heq : 1 / a - 1 / b = (b - a) / (a * b) := by
-    field_simp
+    field_simp [ha, hb]
     <;> ring
   nlinarith
 
@@ -1744,6 +1751,39 @@ def reciprocal (i : RationalInterval) (h : DivisionSafe i) :
 def divide (a b : RationalInterval) (h : DivisionSafe b) :
     RationalInterval :=
   multiply a (reciprocal b h)
+
+theorem reciprocal_sound (i : RationalInterval)
+    (h : RationalInterval.DivisionSafe i) (x : Rat)
+    (hx : RationalInterval.Contains i x) :
+    RationalInterval.Contains (reciprocal i h) (1 / x) := by
+  have hxNonzero : x ≠ 0 := by
+    rcases h with hn | hp
+    · have hxneg : x < 0 := lt_of_le_of_lt hx.2 hn
+      exact ne_of_lt hxneg
+    · have hxpos : 0 < x := lt_of_lt_of_le hp hx.1
+      exact ne_of_gt hxpos
+  have hLower : 1 / x ≤ 1 / i.lower := by
+    rcases h with hn | hp
+    · have hlowerNeg : i.lower < 0 := lt_of_le_of_lt i.ordered hn
+      have hxNeg : x < 0 := lt_of_le_of_lt hx.2 hn
+      exact one_div_antitone_of_mul_pos hx.1
+        (mul_pos_of_neg_of_neg hlowerNeg hxNeg)
+    · have hlowerPos : 0 < i.lower := hp
+      have hxPos : 0 < x := lt_of_lt_of_le hp hx.1
+      exact one_div_antitone_of_mul_pos hx.1
+        (mul_pos hlowerPos hxPos)
+  have hUpper : 1 / i.upper ≤ 1 / x := by
+    rcases h with hn | hp
+    · have hxNeg : x < 0 := lt_of_le_of_lt hx.2 hn
+      exact one_div_antitone_of_mul_pos hx.2
+        (mul_pos_of_neg_of_neg hxNeg hn)
+    · have hupperPos : 0 < i.upper := lt_of_lt_of_le hp i.ordered
+      have hxPos : 0 < x := lt_of_lt_of_le hp hx.1
+      exact one_div_antitone_of_mul_pos hx.2
+        (mul_pos hxPos hupperPos)
+  constructor
+  · exact (min_le_right _ _).trans hUpper
+  · exact hLower.trans (le_max_left _ _)
 
 theorem reciprocal_endpoints_nonzero (i : RationalInterval)
     (h : DivisionSafe i) :
