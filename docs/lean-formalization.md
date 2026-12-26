@@ -380,3 +380,36 @@ unit is idempotent.
 **Verification:** Lean 4.19.0 / Mathlib build for implementation commit
 `8c0252b164078400afeb606b8c54c8b13622b959`:
 [Relatica Lean proofs](https://github.com/jdmarlow86/relatics/actions/runs/51875367078).
+
+
+## Canonical quantity equality and semantic equivalence
+
+The canonical quantity representation now records five identity-bearing
+fields: exact normalized magnitude, dimension vector, semantic kind, unit
+mode, and canonical unit identifier.
+
+`CanonicalQuantityEquivalent` relates two canonical quantities exactly when
+all five fields agree. The Lean development proves reflexivity, symmetry, and
+transitivity and packages the relation as `canonicalQuantitySetoid`.
+Consequently, semantic equivalence classes of canonical quantities are
+available as a formal quotient-level foundation without discarding the
+underlying unit identity.
+
+The supporting results establish that semantic equivalence implies exact
+magnitude equality and that equality of all canonical fields is sufficient
+for equivalence. A concrete theorem proves that 100 centimetres and 1 metre
+normalize to equivalent canonical quantities in the metre-based length
+family.
+
+This relation is deliberately strict about canonical-unit identity and mode:
+values are comparable only after normalization into the same canonical
+representation. It does not conflate quantities that happen to share a
+numeric magnitude but differ in dimension or semantic kind.
+
+**Verification status:** The preceding canonical-unit declaration and
+normalization milestone passed Lean 4.19.0 / Mathlib at commit
+`8c0252b164078400afeb606b8c54c8b13622b959`
+([successful workflow](https://github.com/jdmarlow86/relatics/actions/runs/51875367078)).
+The canonical quantity equivalence extension is committed as
+`400c27635c15a732734b6574c15a8c2bfbbc121d`; its Lean verification is
+pending at [workflow run](https://github.com/jdmarlow86/relatics/actions/runs/51876519853).
