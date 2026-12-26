@@ -269,18 +269,54 @@ inductive QuantityWellFormed (sig : Signature) :
       spec.dimension = dimension →
       QuantityWellFormed sig magnitude dimension kind
 
-/-- Convert a magnitude between units using exact rational arithmetic.
-    Affine points include the offset; linear values and differences do not. -/
+/-- Only absolute affine points carry an origin offset. Linear values
+    and affine differences are translated by zero. -/
+def effectiveUnitOffset (unit : UnitSpec) : Rat :=
+  match unit.mode with
+  | .affinePoint => unit.offset.value
+  | .linear => 0
+  | .affineDelta => 0
+
+/-- Convert a magnitude using exact rational arithmetic:
+    (magnitude * source scale + source offset - target offset) / target scale.
+    Offsets are active only for absolute affine points. -/
 def convertMagnitude (source target : UnitSpec) (magnitude : Rational) : Rational :=
-  let canonical := match source.mode with
-    | .affinePoint => Rational.add (Rational.multiply magnitude source.scale) source.offset
-    | .linear => Rational.multiply magnitude source.scale
-    | .affineDelta => Rational.multiply magnitude source.scale
-  let targetCanonical := match target.mode with
-    | .affinePoint => Rational.subtract canonical target.offset
-    | .linear => canonical
-    | .affineDelta => canonical
-  Rational.divide targetCanonical target.scale target.scaleNonzero
+  ⟨(magnitude.value * source.scale.value +
+      effectiveUnitOffset source - effectiveUnitOffset target) /
+      target.scale.value⟩
+
+/-- Converting a unit to itself is the identity transformation. -/
+theorem convertMagnitude_identity (unit : UnitSpec) (magnitude : Rational) :
+    convertMagnitude unit unit magnitude = magnitude := by
+  unfold convertMagnitude
+  have hscale : unit.scale.value ≠ 0 := unit.scaleNonzero
+  field_simp
+  <;> ring
+
+/-- A conversion followed by its inverse recovers the original exact value.
+    The source and target must share the same unit mode. -/
+theorem convertMagnitude_roundTrip
+    (source target : UnitSpec) (magnitude : Rational)
+    (hMode : source.mode = target.mode) :
+    convertMagnitude target source
+      (convertMagnitude source target magnitude) = magnitude := by
+  cases hMode
+  cases source.mode <;>
+    simp [convertMagnitude, effectiveUnitOffset] <;>
+    field_simp [source.scaleNonzero, target.scaleNonzero] <;> ring
+
+/-- Conversion is compositional: A → B → C equals direct A → C,
+    provided all three units have the same affine/linear mode. -/
+theorem convertMagnitude_compose
+    (a b c : UnitSpec) (magnitude : Rational)
+    (hab : a.mode = b.mode) (hbc : b.mode = c.mode) :
+    convertMagnitude b c (convertMagnitude a b magnitude) =
+      convertMagnitude a c magnitude := by
+  cases hab
+  cases hbc
+  cases a.mode <;>
+    simp [convertMagnitude, effectiveUnitOffset] <;>
+    field_simp [a.scaleNonzero, b.scaleNonzero, c.scaleNonzero] <;> ring
 
 /-- Units are convertible only when their semantic kind and mode agree,
     both units are declared, and their kind has a declared dimension. -/
