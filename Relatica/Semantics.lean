@@ -440,6 +440,104 @@ theorem canonical_quantity_ext
     CanonicalQuantityEquivalent a b :=
   ⟨hMagnitude, hDimension, hKind, hMode, hUnit⟩
 
+/-- Canonical quantities are comparable only when their semantic
+    dimensions, kinds, unit modes, and canonical unit identities agree. -/
+def CanonicalQuantitiesComparable (a b : CanonicalQuantity) : Prop :=
+  a.dimension = b.dimension ∧
+  a.semanticKind = b.semanticKind ∧
+  a.mode = b.mode ∧
+  a.canonicalUnitId = b.canonicalUnitId
+
+/-- Strict ordering is defined only within one canonical semantic family. -/
+def CanonicalQuantityLT (a b : CanonicalQuantity) : Prop :=
+  CanonicalQuantitiesComparable a b ∧ a.magnitude.value < b.magnitude.value
+
+theorem canonicalQuantityLT_irrefl (a : CanonicalQuantity) :
+    ¬ CanonicalQuantityLT a a := by
+  intro h
+  exact (lt_irrefl a.magnitude.value) h.2
+
+theorem canonicalQuantityLT_trans
+    {a b c : CanonicalQuantity}
+    (hab : CanonicalQuantityLT a b)
+    (hbc : CanonicalQuantityLT b c) :
+    CanonicalQuantityLT a c := by
+  refine ⟨?_, lt_trans hab.2 hbc.2⟩
+  exact ⟨hab.1.1.trans hbc.1.1,
+    hab.1.2.1.trans hbc.1.2.1,
+    hab.1.2.2.1.trans hbc.1.2.2.1,
+    hab.1.2.2.2.trans hbc.1.2.2.2⟩
+
+/-- For positive source and target scales, conversion preserves strict
+    order. The affine offsets cancel in the difference. -/
+theorem convertMagnitude_strictMono
+    (source target : UnitSpec) (x y : Rational)
+    (hSourcePositive : 0 < source.scale.value)
+    (hTargetPositive : 0 < target.scale.value)
+    (hxy : x.value < y.value) :
+    (convertMagnitude source target x).value <
+      (convertMagnitude source target y).value := by
+  unfold convertMagnitude
+  have hmul : x.value * source.scale.value <
+      y.value * source.scale.value :=
+    mul_lt_mul_of_pos_right hxy hSourcePositive
+  have hdiv :
+      (x.value * source.scale.value +
+        effectiveUnitOffset source - effectiveUnitOffset target) /
+          target.scale.value <
+      (y.value * source.scale.value +
+        effectiveUnitOffset source - effectiveUnitOffset target) /
+          target.scale.value := by
+    exact (div_lt_div_iff_of_pos_right hTargetPositive).2 (by
+      nlinarith)
+  exact hdiv
+
+/-- Normalization into a positive-scale canonical unit preserves strict
+    ordering of magnitudes. -/
+theorem normalizeMagnitude_strictMono
+    (source canonical : UnitSpec) (x y : Rational)
+    (hSourcePositive : 0 < source.scale.value)
+    (hCanonicalPositive : 0 < canonical.scale.value)
+    (hxy : x.value < y.value) :
+    (normalizeMagnitude source canonical x).value <
+      (normalizeMagnitude source canonical y).value :=
+  convertMagnitude_strictMono source canonical x y
+    hSourcePositive hCanonicalPositive hxy
+
+/-- Normalized ordering is reflected as well as preserved: positive-scale
+    conversion is strictly monotone and therefore order-reflecting. -/
+theorem normalizeMagnitude_orderEmbedding
+    (source canonical : UnitSpec)
+    (hSourcePositive : 0 < source.scale.value)
+    (hCanonicalPositive : 0 < canonical.scale.value) :
+    ∀ x y : Rational,
+      ((normalizeMagnitude source canonical x).value <
+        (normalizeMagnitude source canonical y).value) ↔
+      x.value < y.value := by
+  intro x y
+  constructor
+  · intro h
+    by_contra hnot
+    have hreverse : y.value ≤ x.value := le_of_not_gt hnot
+    rcases lt_or_eq_of_le hreverse with hlt | heq
+    · have := normalizeMagnitude_strictMono source canonical y x
+        hSourcePositive hCanonicalPositive hlt
+      exact (not_lt_of_ge (le_of_lt h)) this
+    · subst y
+      exact (lt_irrefl _) h
+  · exact normalizeMagnitude_strictMono source canonical x y
+      hSourcePositive hCanonicalPositive
+
+/-- Equality of canonical magnitudes and matching semantic metadata gives
+    a valid non-strict comparison in both directions. -/
+theorem canonicalQuantityEquivalent_comparison
+    {a b : CanonicalQuantity}
+    (h : CanonicalQuantityEquivalent a b) :
+    CanonicalQuantitiesComparable a b ∧
+      a.magnitude.value = b.magnitude.value := by
+  exact ⟨⟨h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩,
+    congrArg Rational.value h.1⟩
+
 /-- Normalizing a value already expressed in the canonical unit is identity. -/
 theorem normalizeMagnitude_identity (canonical : UnitSpec) (x : Rational) :
     normalizeMagnitude canonical canonical x = x :=
