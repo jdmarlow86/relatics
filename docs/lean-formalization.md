@@ -481,3 +481,31 @@ semantic meanings.
 **Verification status:** implementation and documentation have been committed;
 the Lean 4.19.0 / Mathlib workflow must pass before this extension is marked
 verified.
+
+
+## Quantity arithmetic compatibility and order interaction
+
+The arithmetic layer connects exact rational operations to canonical quantity
+families. Same-family addition requires matching dimensions, semantic kind,
+unit mode, and canonical unit identity through
+`CanonicalQuantityAdditionCompatible`. The resulting canonical quantity
+retains that family metadata and adds normalized rational magnitudes.
+
+The development proves the order behavior of the underlying operations:
+
+- Addition is monotone in either operand.
+- Subtraction is monotone in its left operand and antitone in its right.
+- Multiplication by a nonnegative value is monotone.
+- Multiplication by a nonpositive value is antitone.
+- Multiplication by a positive value is strictly monotone.
+- Multiplication by a negative value is strictly order reversing.
+
+Canonical same-family addition inherits non-strict and strict order
+preservation. Subtraction receives corresponding left- and right-operand
+order laws. Operations whose result dimensions or semantic kinds differ
+from their operands remain gated by the signature's
+`QuantityOperatorCompatible` judgment; the arithmetic laws do not bypass
+that declaration.
+
+**Verification status:** source and documentation committed; Lean workflow
+must pass before this extension is marked verified.
