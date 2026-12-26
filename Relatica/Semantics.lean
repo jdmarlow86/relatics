@@ -1805,6 +1805,23 @@ theorem reciprocal_endpoints_nonzero (i : RationalInterval)
       rw [heq] at hle
       exact (not_le_of_gt hp) hle
 
+ /-- Interval division is sound whenever the divisor interval excludes zero.
+    The result follows compositionally from reciprocal and multiplication
+    enclosure soundness. -/
+theorem divide_sound (a b : RationalInterval)
+    (h : RationalInterval.DivisionSafe b) (x y : Rat)
+    (hx : RationalInterval.Contains a x)
+    (hy : RationalInterval.Contains b y) :
+    RationalInterval.Contains (divide a b h) (x / y) := by
+  have hreciprocal :
+      RationalInterval.Contains (reciprocal b h) (1 / y) :=
+    reciprocal_sound b h y hy
+  have hproduct :
+      RationalInterval.Contains (multiply a (reciprocal b h))
+        (x * (1 / y)) :=
+    multiply_sound a (reciprocal b h) x (1 / y) hx hreciprocal
+  simpa [divide, div_eq_mul_inv] using hproduct
+
 theorem multiply_interval_ordered (a b : RationalInterval) :
     (multiply a b).lower ≤ (multiply a b).upper :=
   (multiply a b).ordered
