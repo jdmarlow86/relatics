@@ -362,12 +362,27 @@ structure CanonicalQuantity where
 
 /-- Normalize a quantity's magnitude while retaining its kind and dimension. -/
 def normalizeQuantity (source canonical : UnitSpec)
-    (dimension : List Int) (magnitude : Rational)
+    (canonicalUnitId : Nat) (dimension : List Int) (magnitude : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind)
     : CanonicalQuantity where
   magnitude := normalizeMagnitude source canonical magnitude
   dimension := dimension
   semanticKind := source.semanticKind
-  canonicalUnitId := 0
+  canonicalUnitId := canonicalUnitId
+
+theorem normalizeQuantity_preserves_semantic_kind
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (magnitude : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind) :
+    (normalizeQuantity source canonical unitId dimension magnitude hKind).semanticKind =
+      source.semanticKind := rfl
+
+theorem normalizeQuantity_preserves_dimension
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (magnitude : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind) :
+    (normalizeQuantity source canonical unitId dimension magnitude hKind).dimension =
+      dimension := rfl
 
 /-- Normalizing a value already expressed in the canonical unit is identity. -/
 theorem normalizeMagnitude_identity (canonical : UnitSpec) (x : Rational) :
@@ -798,9 +813,12 @@ def rationalTestSignature : Signature where
     else if unit = 102 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
     else if unit = 103 then some ⟨51, .affineDelta, Rational.one, Rational.zero, by norm_num⟩
     else if unit = 104 then some ⟨50, .affinePoint, ⟨5 / 9⟩, ⟨45967 / 180⟩, by norm_num⟩
+    else if unit = 105 then some ⟨42, .linear, ⟨1 / 100⟩, Rational.zero, by norm_num⟩
+    else if unit = 106 then some ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩
     else none
   canonicalUnits := fun kind mode =>
-    if kind = 50 && mode = .affinePoint then some 101
+    if kind = 42 && mode = .linear then some 106
+    else if kind = 50 && mode = .affinePoint then some 101
     else if kind = 51 && mode = .affineDelta then some 103
     else none
   quantityOperators := fun operator =>
@@ -814,6 +832,42 @@ def rationalTestSignature : Signature where
   binaryRules := fun _ => none
   functionRules := fun _ => none
   declaredFailures := [7, 9]
+
+/-- The signature selects metre (unit 106) as the canonical linear
+    representation for length quantities. -/
+theorem metre_is_declared_canonical_length_unit :
+    CanonicalUnitDeclared rationalTestSignature 42 .linear 106 := by
+  apply CanonicalUnitDeclared.declared
+    (unit := ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+    (kindSpec := ⟨[1, 0, 0]⟩)
+    (quantitySpec := ⟨[1, 0, 0]⟩)
+  all_goals simp [rationalTestSignature, Rational.one, Rational.zero,
+    DimensionWellFormed]
+
+/-- 100 centimetres and 1 metre normalize to the same exact canonical
+    magnitude in the signature's metre-based length representation. -/
+theorem centimetre_and_metre_normalize_equally :
+    normalizeMagnitude
+      (Option.getD (rationalTestSignature.units 105)
+        ⟨42, .linear, ⟨1 / 100⟩, Rational.zero, by norm_num⟩)
+      (Option.getD (rationalTestSignature.units 106)
+        ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+      ⟨100⟩ =
+    normalizeMagnitude
+      (Option.getD (rationalTestSignature.units 106)
+        ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+      (Option.getD (rationalTestSignature.units 106)
+        ⟨42, .linear, Rational.one, Rational.zero, by norm_num⟩)
+      ⟨1⟩ := by
+  norm_num [normalizeMagnitude, convertMagnitude, effectiveUnitOffset,
+    rationalTestSignature, Rational.one, Rational.zero]
+
+/-- Canonical normalization of a canonical unit is idempotent. -/
+theorem canonical_normalization_idempotent
+    (canonical : UnitSpec) (x : Rational) :
+    normalizeMagnitude canonical canonical
+      (normalizeMagnitude canonical canonical x) = x := by
+  simp [normalizeMagnitude, convertMagnitude_identity]
 
 /-- A declared kind admits a quantity with its exact declared dimensions. -/
 /-- Multiplying two length dimensions produces an area dimension. -/
