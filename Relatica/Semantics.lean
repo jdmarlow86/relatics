@@ -1624,6 +1624,50 @@ theorem inferSign_sound (i : RationalInterval) (x : Rat)
       exact le_antisymm hup hlo
   | indeterminate h => trivial
 
+inductive OrderEvidence (a b : RationalInterval) : Type where
+  | less (h : a.upper < b.lower)
+  | greater (h : b.upper < a.lower)
+  | lessOrEqual (h : a.upper ≤ b.lower)
+  | greaterOrEqual (h : b.upper ≤ a.lower)
+  | overlap (h₁ : ¬ a.upper ≤ b.lower) (h₂ : ¬ b.upper ≤ a.lower)
+
+/-- The relation guaranteed for every pair of values represented by the
+    two intervals. Overlap deliberately carries no ordering claim. -/
+def OrderEvidence.SoundAt {a b : RationalInterval}
+    (e : OrderEvidence a b) (x y : Rat) : Prop :=
+  match e with
+  | .less _ => x < y
+  | .greater _ => y < x
+  | .lessOrEqual _ => x ≤ y
+  | .greaterOrEqual _ => y ≤ x
+  | .overlap _ _ => True
+
+/-- Infer only order relations justified by separated interval bounds.
+    Strict comparisons are preferred; overlapping intervals remain
+    inconclusive unless a non-strict separation is established. -/
+def inferOrder (a b : RationalInterval) : OrderEvidence a b := by
+  by_cases hlt : a.upper < b.lower
+  · exact .less hlt
+  · by_cases hgt : b.upper < a.lower
+    · exact .greater hgt
+    · by_cases hle : a.upper ≤ b.lower
+      · exact .lessOrEqual hle
+      · by_cases hge : b.upper ≤ a.lower
+        · exact .greaterOrEqual hge
+        · exact .overlap hle hge
+
+/-- Every inferred interval-order relation is true for all values
+    contained in the compared intervals. -/
+theorem inferOrder_sound (a b : RationalInterval) (x y : Rat)
+    (hx : Contains a x) (hy : Contains b y) :
+    (inferOrder a b).SoundAt x y := by
+  cases inferOrder a b with
+  | less h => exact lt_of_le_of_lt hx.2 (lt_of_lt_of_le h hy.1)
+  | greater h => exact lt_of_le_of_lt hy.2 (lt_of_lt_of_le h hx.1)
+  | lessOrEqual h => exact le_trans hx.2 (le_trans h hy.1)
+  | greaterOrEqual h => exact le_trans hy.2 (le_trans h hx.1)
+  | overlap h₁ h₂ => trivial
+
 theorem positive_interval_excludes_zero (i : RationalInterval)
     (h : IsStrictlyPositive i) (x : Rat) (hx : Contains i x) : 0 < x :=
   lt_of_lt_of_le h hx.1
