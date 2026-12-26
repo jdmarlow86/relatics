@@ -1232,4 +1232,97 @@ theorem result_failure_requires_membership
       exact hNotMember hMember
 
 
+
+/-- Non-strict ordering is defined only within one canonical semantic
+    family, just like strict ordering. -/
+def CanonicalQuantityLE (a b : CanonicalQuantity) : Prop :=
+  CanonicalQuantitiesComparable a b ∧ a.magnitude.value ≤ b.magnitude.value
+
+theorem canonicalQuantityComparable_refl (a : CanonicalQuantity) :
+    CanonicalQuantitiesComparable a a := ⟨rfl, rfl, rfl, rfl⟩
+
+theorem canonicalQuantityLE_refl (a : CanonicalQuantity) :
+    CanonicalQuantityLE a a :=
+  ⟨canonicalQuantityComparable_refl a, le_rfl⟩
+
+theorem canonicalQuantityLE_trans
+    {a b c : CanonicalQuantity}
+    (hab : CanonicalQuantityLE a b)
+    (hbc : CanonicalQuantityLE b c) :
+    CanonicalQuantityLE a c := by
+  refine ⟨?_, le_trans hab.2 hbc.2⟩
+  exact ⟨hab.1.1.trans hbc.1.1,
+    hab.1.2.1.trans hbc.1.2.1,
+    hab.1.2.2.1.trans hbc.1.2.2.1,
+    hab.1.2.2.2.trans hbc.1.2.2.2⟩
+
+/-- Antisymmetry: mutually non-strictly ordered quantities are
+    canonically semantically equivalent. -/
+theorem canonicalQuantityLE_antisymm
+    {a b : CanonicalQuantity}
+    (hab : CanonicalQuantityLE a b)
+    (hba : CanonicalQuantityLE b a) :
+    CanonicalQuantityEquivalent a b := by
+  exact ⟨le_antisymm hab.2 hba.2,
+    hab.1.1, hab.1.2.1, hab.1.2.2.1, hab.1.2.2.2⟩
+
+/-- Within a compatible canonical family, either a ≤ b or b ≤ a. -/
+theorem canonicalQuantityLE_total
+    {a b : CanonicalQuantity}
+    (hComparable : CanonicalQuantitiesComparable a b) :
+    CanonicalQuantityLE a b ∨ CanonicalQuantityLE b a := by
+  rcases le_total a.magnitude.value b.magnitude.value with h | h
+  · exact Or.inl ⟨hComparable, h⟩
+  · exact Or.inr ⟨⟨hComparable.1.symm, hComparable.2.1.symm,
+      hComparable.2.2.1.symm, hComparable.2.2.2.symm⟩, h⟩
+
+/-- Non-strict ordering decomposes into strict ordering or semantic equality. -/
+theorem canonicalQuantityLE_iff_LT_or_equivalent
+    (a b : CanonicalQuantity) :
+    CanonicalQuantityLE a b ↔
+      CanonicalQuantityLT a b ∨ CanonicalQuantityEquivalent a b := by
+  constructor
+  · intro h
+    rcases lt_or_eq_of_le h.2 with hlt | heq
+    · exact Or.inl ⟨h.1, hlt⟩
+    · exact Or.inr ⟨heq, h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2⟩
+  · intro h
+    rcases h with hlt | heq
+    · exact ⟨hlt.1, le_of_lt hlt.2⟩
+    · exact ⟨⟨heq.2.1, heq.2.2.1, heq.2.2.2.1, heq.2.2.2.2⟩,
+        le_of_eq heq.1⟩
+
+/-- Equality interaction: a and b are semantically equivalent exactly
+    when each is non-strictly ordered below the other. -/
+theorem canonicalQuantityEquivalent_iff_mutual_LE
+    (a b : CanonicalQuantity) :
+    CanonicalQuantityEquivalent a b ↔
+      CanonicalQuantityLE a b ∧ CanonicalQuantityLE b a := by
+  constructor
+  · intro h
+    refine ⟨?_, ?_⟩
+    · exact ⟨⟨h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩,
+        le_of_eq h.1⟩
+    · exact ⟨⟨h.2.1.symm, h.2.2.1.symm,
+        h.2.2.2.1.symm, h.2.2.2.2.symm⟩, le_of_eq h.1.symm⟩
+  · rintro ⟨hab, hba⟩
+    exact canonicalQuantityLE_antisymm hab hba
+
+/-- Strict order implies non-strict order. -/
+theorem canonicalQuantityLT_implies_LE
+    {a b : CanonicalQuantity} (h : CanonicalQuantityLT a b) :
+    CanonicalQuantityLE a b :=
+  ⟨h.1, le_of_lt h.2⟩
+
+/-- A non-strict comparison in both directions cannot be strict. -/
+theorem canonicalQuantityLE_not_both_strict
+    {a b : CanonicalQuantity}
+    (hab : CanonicalQuantityLE a b)
+    (hba : CanonicalQuantityLE b a) :
+    ¬ CanonicalQuantityLT a b := by
+  intro hlt
+  exact (lt_irrefl a.magnitude.value)
+    (lt_of_lt_of_le hlt.2 hba.2)
+
+
 end Relatica
