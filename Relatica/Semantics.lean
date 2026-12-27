@@ -796,6 +796,45 @@ theorem normalizationClass_eq_iff_canonical_equivalent
     · simpa [canonicalQuantityOfRepresentation] using
         congrArg CanonicalQuantity.magnitude hEq
 
+ /-- Map each normalization class to the semantic equivalence class
+    of its canonical quantity. This makes the quotient-to-canonical bridge
+    explicit at the level of mathematical identity, rather than requiring
+    clients to compare concrete canonical records structurally. -/
+def canonicalQuantityClassOnClass
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int) :
+    NormalizationClass canonical → Quotient canonicalQuantitySetoid :=
+  fun q => Quotient.mk canonicalQuantitySetoid
+    (canonicalQuantityOnClass canonical unitId dimension q)
+
+/-- Equality after mapping into canonical semantic classes is exactly
+    equality of the original normalization classes. Thus the bridge neither
+    collapses distinct normalization classes nor distinguishes equivalent
+    representatives. -/
+theorem normalizationClass_eq_iff_canonicalQuantityClass_eq
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical) :
+    a = b ↔
+      canonicalQuantityClassOnClass canonical unitId dimension a =
+        canonicalQuantityClassOnClass canonical unitId dimension b := by
+  constructor
+  · intro h
+    subst b
+    rfl
+  · intro h
+    apply (normalizationClass_eq_iff_canonical_equivalent
+      canonical unitId dimension a b).2
+    exact Quotient.exact h
+
+/-- The canonical semantic-class bridge is injective: a canonical
+    equivalence class identifies exactly one normalization class. -/
+theorem canonicalQuantityClassOnClass_injective
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int) :
+    Function.Injective
+      (canonicalQuantityClassOnClass canonical unitId dimension) := by
+  intro a b h
+  exact (normalizationClass_eq_iff_canonicalQuantityClass_eq
+    canonical unitId dimension a b).2 h
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
