@@ -1863,6 +1863,65 @@ theorem canonicalQuantityInterval_comparison_sound
 
 
 
+/-- Strict canonical ordering is exactly strict separation of the
+    singleton intervals, together with semantic-family compatibility. -/
+theorem canonicalQuantityLT_iff_interval_strict_order
+    (a b : CanonicalQuantity) :
+    CanonicalQuantityLT a b ↔
+      CanonicalQuantitiesComparable a b ∧
+        (canonicalQuantityInterval a).upper <
+          (canonicalQuantityInterval b).lower := by
+  rfl
+
+/-- Non-strict canonical ordering is exactly the corresponding non-strict
+    singleton-interval bound, with the same compatibility guard. -/
+theorem canonicalQuantityLE_iff_interval_non_strict_order
+    (a b : CanonicalQuantity) :
+    CanonicalQuantityLE a b ↔
+      CanonicalQuantitiesComparable a b ∧
+        (canonicalQuantityInterval a).upper ≤
+          (canonicalQuantityInterval b).lower := by
+  rfl
+
+/-- Semantic equivalence decomposes into matching normalized magnitude
+    and matching semantic-family metadata. -/
+theorem canonicalQuantityEquivalent_iff_comparable_and_same_magnitude
+    (a b : CanonicalQuantity) :
+    CanonicalQuantityEquivalent a b ↔
+      CanonicalQuantitiesComparable a b ∧ a.magnitude = b.magnitude := by
+  constructor
+  · intro h
+    exact ⟨⟨h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩, h.1⟩
+  · intro h
+    exact ⟨h.2, h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2⟩
+
+/-- Normalization and interval embedding commute definitionally: the
+    singleton interval stores precisely the normalized magnitude. -/
+theorem normalizeQuantity_interval_bounds
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (magnitude : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind) :
+    (canonicalQuantityInterval
+      (normalizeQuantity source canonical unitId dimension magnitude hKind)).lower =
+        (convertMagnitude source canonical magnitude).value ∧
+    (canonicalQuantityInterval
+      (normalizeQuantity source canonical unitId dimension magnitude hKind)).upper =
+        (convertMagnitude source canonical magnitude).value := by
+  exact ⟨rfl, rfl⟩
+
+/-- For compatible normalized quantities, interval strict-order evidence
+    and the canonical strict-order judgment are interchangeable. -/
+theorem canonical_interval_order_iff_canonical_LT
+    (a b : CanonicalQuantity)
+    (h : CanonicalQuantitiesComparable a b) :
+    (canonicalQuantityInterval a).upper <
+        (canonicalQuantityInterval b).lower ↔
+      CanonicalQuantityLT a b := by
+  constructor
+  · intro hlt
+    exact ⟨h, hlt⟩
+  · exact fun hlt => hlt.2
+
 /-- The lower hull of the four corner products. For a bilinear
     function on a rectangle, extrema occur at rectangle corners. -/
 def multiplyLower (a b : RationalInterval) : Rat :=
