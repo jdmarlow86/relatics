@@ -908,6 +908,84 @@ theorem canonicalQuantityOnClass_add_magnitude
     canonicalQuantityOfRepresentation, normalizeMagnitude_identity,
     normalizeMagnitudeOnClass_mk]
 
+ /-- The quotient addition result is semantically equivalent to
+    canonical addition of its projected operands. The explicit unit-alignment
+    premise ensures the canonical operation and quotient target use the same
+    canonical unit identity. -/
+theorem normalizationClassAdd_canonical_equivalent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension a b)
+    (hUnit :
+      (canonicalQuantityOnClass canonical unitId dimension a b).canonicalUnitId =
+        unitId) :
+    CanonicalQuantityEquivalent
+      (canonicalQuantityOnClass canonical unitId dimension
+        (normalizationClassAdd canonical unitId dimension a b h))
+      (canonicalQuantityAdd
+        (canonicalQuantityOnClass canonical unitId dimension a)
+        (canonicalQuantityOnClass canonical unitId dimension b)
+        h.1) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · apply Rational.ext
+    exact congrArg Rational.value
+      (canonicalQuantityOnClass_add_magnitude canonical unitId dimension a b h)
+  · exact rfl
+  · exact h.2.1
+  · exact h.2.2
+  · exact hUnit.symm
+
+/-- Canonical addition is associative up to semantic equivalence. The
+    compatibility premises make both parenthesizations admissible. -/
+theorem canonicalQuantityAdd_assoc
+    (a b c : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b)
+    (hbc : CanonicalQuantityAdditionCompatible b c)
+    (hLeft : CanonicalQuantityAdditionCompatible
+      (canonicalQuantityAdd a b hab) c)
+    (hRight : CanonicalQuantityAdditionCompatible
+      a (canonicalQuantityAdd b c hbc)) :
+    CanonicalQuantityEquivalent
+      (canonicalQuantityAdd (canonicalQuantityAdd a b hab) c hLeft)
+      (canonicalQuantityAdd a (canonicalQuantityAdd b c hbc) hRight) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · apply Rational.ext
+    change (a.magnitude.value + b.magnitude.value) +
+        c.magnitude.value =
+      a.magnitude.value +
+        (b.magnitude.value + c.magnitude.value)
+    exact _root_.add_assoc _ _ _
+  · exact rfl
+  · exact rfl
+  · exact rfl
+  · exact rfl
+
+/-- Canonical addition is commutative up to semantic equivalence whenever
+    the operands are compatible. -/
+theorem canonicalQuantityAdd_comm
+    (a b : CanonicalQuantity)
+    (hab : CanonicalQuantityAdditionCompatible a b) :
+    CanonicalQuantityEquivalent
+      (canonicalQuantityAdd a b hab)
+      (canonicalQuantityAdd b a
+        (canonicalQuantityAdditionCompatible_congr
+          (canonicalQuantityEquivalent_refl b)
+          (canonicalQuantityEquivalent_refl a)
+          (by
+            rcases hab with ⟨hComparable, hNotPoint⟩
+            exact ⟨⟨hComparable.1.symm, hComparable.2.1.symm,
+              hComparable.2.2.1.symm, hComparable.2.2.2.symm⟩,
+              hNotPoint⟩)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · apply Rational.ext
+    change a.magnitude.value + b.magnitude.value =
+      b.magnitude.value + a.magnitude.value
+    exact _root_.add_comm _ _
+  · exact hab.1.1.symm
+  · exact hab.1.2.1.symm
+  · exact hab.1.2.2.1.symm
+  · exact hab.1.2.2.2.symm
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
