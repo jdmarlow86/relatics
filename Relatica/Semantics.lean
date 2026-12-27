@@ -757,6 +757,108 @@ theorem canonicalQuantityOnClass_agrees_with_normalizeQuantity
   rfl
 
 
+/-- Equality of normalization classes implies semantic equivalence of the
+    canonical quantities they denote. -/
+theorem normalizationClass_eq_implies_canonical_equivalent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (h : a = b) :
+    CanonicalQuantityEquivalent
+      (canonicalQuantityOnClass canonical unitId dimension a)
+      (canonicalQuantityOnClass canonical unitId dimension b) := by
+  subst b
+  exact canonicalQuantityEquivalent_refl
+    (canonicalQuantityOnClass canonical unitId dimension a)
+
+/-- For canonical quantities produced by the quotient map, semantic
+    equivalence is exactly equality of normalization classes. The fixed
+    dimension and canonical unit identity are supplied uniformly. -/
+theorem normalizationClass_eq_iff_canonical_equivalent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical) :
+    a = b ↔
+      CanonicalQuantityEquivalent
+        (canonicalQuantityOnClass canonical unitId dimension a)
+        (canonicalQuantityOnClass canonical unitId dimension b) := by
+  constructor
+  · exact normalizationClass_eq_implies_canonical_equivalent
+      canonical unitId dimension a b
+  · intro h
+    apply Quotient.inductionOn₂ a b
+    intro ra rb hEq
+    apply Quotient.sound
+    constructor
+    · constructor
+      · simpa [canonicalQuantityOfRepresentation] using
+          congrArg CanonicalQuantity.semanticKind hEq
+      · simpa [canonicalQuantityOfRepresentation] using
+          congrArg CanonicalQuantity.mode hEq
+    · simpa [canonicalQuantityOfRepresentation] using
+        congrArg CanonicalQuantity.magnitude hEq
+
+/-- Semantic equivalence of canonical quantities preserves and reflects
+    strict canonical ordering. -/
+theorem canonicalQuantityEquivalent_lt_iff
+    {a a' b b' : CanonicalQuantity}
+    (ha : CanonicalQuantityEquivalent a a')
+    (hb : CanonicalQuantityEquivalent b b') :
+    CanonicalQuantityLT a b ↔ CanonicalQuantityLT a' b' := by
+  constructor
+  · intro h
+    refine ⟨?_, ?_⟩
+    · exact ⟨ha.2.1.trans (h.1.1.trans hb.2.1.symm),
+        ha.2.2.1.trans (h.1.2.1.trans hb.2.2.1.symm),
+        ha.2.2.2.1.trans (h.1.2.2.1.trans hb.2.2.2.1.symm),
+        ha.2.2.2.2.trans (h.1.2.2.2.trans hb.2.2.2.2.symm)⟩
+    · have hmagA : a.magnitude.value = a'.magnitude.value :=
+        congrArg Rational.value ha.1
+      have hmagB : b.magnitude.value = b'.magnitude.value :=
+        congrArg Rational.value hb.1
+      rw [← hmagA, ← hmagB]
+      exact h.2
+  · intro h
+    exact (canonicalQuantityEquivalent_lt_iff hb.symm ha.symm).mp h
+
+/-- Strict order on quotient classes is independent of representatives:
+    it is exactly the canonical strict order between their quotient-level
+    canonical quantities. -/
+def NormalizationClassLT
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical) : Prop :=
+  CanonicalQuantityLT
+    (canonicalQuantityOnClass canonical unitId dimension a)
+    (canonicalQuantityOnClass canonical unitId dimension b)
+
+/-- Replacing either class by an equal quotient representative cannot
+    change its strict comparison result. -/
+theorem normalizationClassLT_representative_independent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    {a a' b b' : NormalizationClass canonical}
+    (ha : a = a') (hb : b = b') :
+    NormalizationClassLT canonical unitId dimension a b ↔
+      NormalizationClassLT canonical unitId dimension a' b' := by
+  subst a'
+  subst b'
+  rfl
+
+/-- Comparison is also independent of the chosen source representations:
+    normalization-equivalent representatives yield the same strict-order
+    judgment against any fixed quotient class. -/
+theorem normalizationClassLT_source_representative_independent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a a' b : SourceQuantityRepresentation)
+    (h : NormalizationEquivalent canonical a a')
+    (q : NormalizationClass canonical) :
+    NormalizationClassLT canonical unitId dimension
+      (Quotient.mk (normalizationSetoid canonical) a) q ↔
+    NormalizationClassLT canonical unitId dimension
+      (Quotient.mk (normalizationSetoid canonical) a') q := by
+  apply normalizationClassLT_representative_independent
+  · exact normalizationEquivalent_quotient_eq canonical h
+  · rfl
+
+
+
 
 /-- Normalization-equivalent representations yield semantically equivalent
     canonical quantities when they share the same dimension and canonical
