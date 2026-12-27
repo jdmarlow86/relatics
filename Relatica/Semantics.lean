@@ -1922,6 +1922,85 @@ theorem canonical_interval_order_iff_canonical_LT
     exact ⟨h, hlt⟩
   · exact fun hlt => hlt.2
 
+/-- Strict order of source magnitudes is preserved and reflected by
+    normalization into a compatible positive-scale canonical unit. -/
+theorem normalizeQuantity_strictOrderEmbedding
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x y : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind)
+    (hMode : source.mode = canonical.mode)
+    (hSourcePositive : 0 < source.scale.value)
+    (hCanonicalPositive : 0 < canonical.scale.value) :
+    CanonicalQuantityLT
+      (normalizeQuantity source canonical unitId dimension x hKind)
+      (normalizeQuantity source canonical unitId dimension y hKind) ↔
+        x.value < y.value := by
+  constructor
+  · intro h
+    exact (normalizeMagnitude_orderEmbedding source canonical
+      hSourcePositive hCanonicalPositive x y).mp h.2
+  · intro h
+    apply And.intro
+    · exact ⟨rfl, rfl, hMode, rfl⟩
+    · exact normalizeMagnitude_strictMono source canonical x y
+        hSourcePositive hCanonicalPositive h
+
+/-- Non-strict order is likewise preserved and reflected by compatible
+    positive-scale normalization. -/
+theorem normalizeQuantity_nonStrictOrderEmbedding
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x y : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind)
+    (hMode : source.mode = canonical.mode)
+    (hSourcePositive : 0 < source.scale.value)
+    (hCanonicalPositive : 0 < canonical.scale.value) :
+    CanonicalQuantityLE
+      (normalizeQuantity source canonical unitId dimension x hKind)
+      (normalizeQuantity source canonical unitId dimension y hKind) ↔
+        x.value ≤ y.value := by
+  constructor
+  · intro h
+    by_contra hnot
+    have hreverse : y.value < x.value := lt_of_not_ge hnot
+    have hnormalized := normalizeMagnitude_strictMono source canonical y x
+      hSourcePositive hCanonicalPositive hreverse
+    exact (not_lt_of_ge h.2) hnormalized
+  · intro h
+    exact ⟨⟨rfl, rfl, hMode, rfl⟩,
+      (normalizeMagnitude_strictMono source canonical x y
+        hSourcePositive hCanonicalPositive h) |>.le⟩
+
+/-- Interval endpoint comparison after normalization is equivalent to
+    the original source-magnitude ordering. This closes the chain from
+    source units through canonical quantities to interval reasoning. -/
+theorem normalizeQuantity_interval_orderEmbedding
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x y : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind)
+    (hMode : source.mode = canonical.mode)
+    (hSourcePositive : 0 < source.scale.value)
+    (hCanonicalPositive : 0 < canonical.scale.value) :
+    (canonicalQuantityInterval
+      (normalizeQuantity source canonical unitId dimension x hKind)).upper <
+    (canonicalQuantityInterval
+      (normalizeQuantity source canonical unitId dimension y hKind)).lower
+      ↔ x.value < y.value := by
+  simpa [canonicalQuantityInterval, normalizeQuantity] using
+    (normalizeMagnitude_orderEmbedding source canonical
+      hSourcePositive hCanonicalPositive x y)
+
+/-- The normalized quantities retain the declared semantic family used
+    by the comparison guard. -/
+theorem normalizeQuantity_comparable
+    (source canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x y : Rational)
+    (hKind : source.semanticKind = canonical.semanticKind)
+    (hMode : source.mode = canonical.mode) :
+    CanonicalQuantitiesComparable
+      (normalizeQuantity source canonical unitId dimension x hKind)
+      (normalizeQuantity source canonical unitId dimension y hKind) := by
+  exact ⟨rfl, rfl, hMode, rfl⟩
+
 /-- The lower hull of the four corner products. For a bilinear
     function on a rectangle, extrema occur at rectangle corners. -/
 def multiplyLower (a b : RationalInterval) : Rat :=
