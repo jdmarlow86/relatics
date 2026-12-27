@@ -835,6 +835,79 @@ theorem canonicalQuantityClassOnClass_injective
   exact (normalizationClass_eq_iff_canonicalQuantityClass_eq
     canonical unitId dimension a b).2 h
 
+ /-- Quotient-level addition is admissible when the two represented
+    canonical quantities are compatible and the shared canonical target has
+    the same semantic kind and mode. The target-alignment conditions ensure
+    the result can be represented in the fixed canonical unit. -/
+def NormalizationClassAdditionCompatible
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical) : Prop :=
+  CanonicalQuantityAdditionCompatible
+    (canonicalQuantityOnClass canonical unitId dimension a)
+    (canonicalQuantityOnClass canonical unitId dimension b) ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).semanticKind =
+    canonical.semanticKind ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).mode =
+    canonical.mode
+
+/-- Add normalization classes by adding their already-normalized magnitudes
+    and choosing the fixed canonical unit as the result representation.
+    The operation is therefore independent of the source units selected
+    for either input class. -/
+def normalizationClassAdd
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (_h : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    NormalizationClass canonical :=
+  Quotient.mk (normalizationSetoid canonical)
+    { sourceUnit := canonical
+      displayedMagnitude := Rational.add
+        (normalizeMagnitudeOnClass canonical a)
+        (normalizeMagnitudeOnClass canonical b) }
+
+/-- The normalized magnitude of quotient addition is exactly the sum of
+    the normalized operand magnitudes. -/
+theorem normalizeMagnitudeOnClass_add
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    normalizeMagnitudeOnClass canonical
+      (normalizationClassAdd canonical unitId dimension a b h) =
+        Rational.add (normalizeMagnitudeOnClass canonical a)
+          (normalizeMagnitudeOnClass canonical b) := by
+  simp [normalizationClassAdd, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+
+/-- Quotient addition is invariant under equality of either input class.
+    Since its implementation consumes only quotient-level normalized
+    magnitudes, changing representatives cannot change the result. -/
+theorem normalizationClassAdd_respects_class_equality
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    {a a' b b' : NormalizationClass canonical}
+    (ha : a = a') (hb : b = b')
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    normalizationClassAdd canonical unitId dimension a b h =
+      normalizationClassAdd canonical unitId dimension a' b'
+        (by simpa [ha, hb] using h) := by
+  subst a'
+  subst b'
+  rfl
+
+/-- The canonical projection of quotient addition has the summed canonical
+    magnitude and the shared canonical metadata. -/
+theorem canonicalQuantityOnClass_add_magnitude
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    (canonicalQuantityOnClass canonical unitId dimension
+      (normalizationClassAdd canonical unitId dimension a b h)).magnitude =
+      Rational.add
+        (canonicalQuantityOnClass canonical unitId dimension a).magnitude
+        (canonicalQuantityOnClass canonical unitId dimension b).magnitude := by
+  simp [normalizationClassAdd, canonicalQuantityOnClass_mk,
+    canonicalQuantityOfRepresentation, normalizeMagnitude_identity,
+    normalizeMagnitudeOnClass_mk]
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
