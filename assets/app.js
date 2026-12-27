@@ -12,6 +12,7 @@ const documents = [
  {id:"simulation-theorem",title:"Evaluator Simulation Theorem",category:"FORMAL SEMANTICS",version:"0.1",description:"A cross-semantics relation, trace invariance theorem, adequacy argument, and proof obligations.",file:"docs/simulation-theorem.md",short:"The formal connection between small-step transitions and recursive evaluation."},
  {id:"evaluator-architecture",title:"Evaluator Architecture & Equivalence",category:"IMPLEMENTATION",version:"0.1",description:"The shared public evaluation result, execution strategies, and finite equivalence evidence.",file:"docs/evaluator-architecture.md",short:"How Relatica evaluators share an API and are tested for agreement."},
  {id:"roadmap",title:"Research Roadmap",category:"RESEARCH",version:"0.1",description:"Open questions, validation strategy, and the next development milestones.",file:"docs/roadmap.md",short:"A disciplined path from conceptual framework to testable mathematics."}
+, {id:"theoretical-roadmap",title:"Theoretical Roadmap",category:"THEORETICAL RESEARCH",version:"0.1",description:"Long-horizon research directions for universal information relationships and cross-disciplinary mathematical and physical formalization.",file:"docs/theoretical-roadmap.md",short:"Accepted theoretical directions, including information relationships, special relativity, quantum mechanics, and general relativity."}
 ];
 const $ = s => document.querySelector(s);
 const nav = $("#document-nav"), home = $("#home-view"), reader = $("#reader-view"), searchResults = $("#search-results");
