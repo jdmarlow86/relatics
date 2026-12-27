@@ -1788,9 +1788,80 @@ theorem divisionSafe_excludes_zero (i : RationalInterval)
 
 end RationalInterval
 
+/-- A canonical quantity is represented by the singleton interval containing
+    its exact normalized magnitude. Semantic metadata remains on the quantity
+    and is checked separately before comparisons are admitted. -/
+def canonicalQuantityInterval (q : CanonicalQuantity) : RationalInterval where
+  lower := q.magnitude.value
+  upper := q.magnitude.value
+  ordered := le_rfl
+
+/-- Canonical comparison evidence couples numerical interval comparison
+    with the semantic-family compatibility requirement. -/
+inductive CanonicalComparisonEvidence (a b : CanonicalQuantity) : Type where
+  | less (hComparable : CanonicalQuantitiesComparable a b)
+      (hMagnitude : a.magnitude.value < b.magnitude.value)
+  | equal (hComparable : CanonicalQuantitiesComparable a b)
+      (hMagnitude : a.magnitude.value = b.magnitude.value)
+  | greater (hComparable : CanonicalQuantitiesComparable a b)
+      (hMagnitude : b.magnitude.value < a.magnitude.value)
+  | incomparable (h : ¬ CanonicalQuantitiesComparable a b)
+
+/-- Compare canonical quantities only within a shared semantic family.
+    Singleton interval bounds make each numerical outcome definitive. -/
+def inferCanonicalComparison (a b : CanonicalQuantity) :
+    CanonicalComparisonEvidence a b := by
+  by_cases hComparable : CanonicalQuantitiesComparable a b
+  · by_cases hlt : a.magnitude.value < b.magnitude.value
+    · exact .less hComparable hlt
+    · by_cases hgt : b.magnitude.value < a.magnitude.value
+      · exact .greater hComparable hgt
+      · have heq : a.magnitude.value = b.magnitude.value :=
+          le_antisymm (le_of_not_gt hgt) (le_of_not_gt hlt)
+        exact .equal hComparable heq
+  · exact .incomparable hComparable
+
+/-- Soundness connects canonical comparison evidence to the existing
+    canonical strict order and semantic equivalence judgments. -/
+def CanonicalComparisonEvidence.Sound
+    {a b : CanonicalQuantity}
+    (e : CanonicalComparisonEvidence a b) : Prop :=
+  match e with
+  | .less hComparable hMagnitude =>
+      CanonicalQuantityLT a b
+  | .equal hComparable hMagnitude =>
+      CanonicalQuantityEquivalent a b
+  | .greater hComparable hMagnitude =>
+      CanonicalQuantityLT b a
+  | .incomparable _ => True
+
+theorem inferCanonicalComparison_sound (a b : CanonicalQuantity) :
+    (inferCanonicalComparison a b).Sound := by
+  cases inferCanonicalComparison a b with
+  | less hComparable hMagnitude =>
+      exact ⟨hComparable, hMagnitude⟩
+  | equal hComparable hMagnitude =>
+      have hMagnitudeEq : a.magnitude = b.magnitude := by
+        apply Rational.ext
+        exact hMagnitude
+      exact ⟨hMagnitudeEq, hComparable.1, hComparable.2.1,
+        hComparable.2.2.1, hComparable.2.2.2⟩
+  | greater hComparable hMagnitude =>
+      exact ⟨hComparable, hMagnitude⟩
+  | incomparable h => trivial
+
+/-- The singleton interval representation preserves the exact magnitude
+    comparison used by canonical quantity ordering. -/
+theorem canonicalQuantityInterval_comparison_sound
+    (a b : CanonicalQuantity) :
+    (RationalInterval.inferComparison
+      (canonicalQuantityInterval a) (canonicalQuantityInterval b)).SoundAt
+        a.magnitude.value b.magnitude.value := by
+  apply RationalInterval.inferComparison_sound
+  · exact ⟨le_rfl, le_rfl⟩
+  · exact ⟨le_rfl, le_rfl⟩
 
 
-/-! ## Interval multiplication and division -/
 
 /-- The lower hull of the four corner products. For a bilinear
     function on a rectangle, extrema occur at rectangle corners. -/
