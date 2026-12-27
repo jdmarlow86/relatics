@@ -605,6 +605,62 @@ def normalizationSetoid (canonical : UnitSpec) :
     normalizationEquivalent_symm canonical,
     normalizationEquivalent_trans canonical⟩
 
+
+/-- The quotient type identifies source representations that have the same
+    canonical meaning within the same semantic unit family. -/
+abbrev NormalizationClass (canonical : UnitSpec) :=
+  Quotient (normalizationSetoid canonical)
+
+/-- Normalization descends to the quotient: its result is independent of
+    which representative of an equivalence class is chosen. -/
+def normalizeMagnitudeOnClass (canonical : UnitSpec) :
+    NormalizationClass canonical → Rational :=
+  Quotient.lift
+    (fun representation =>
+      normalizeMagnitude representation.sourceUnit canonical
+        representation.displayedMagnitude)
+    (by
+      intro a b hab
+      exact congrArg Rational.value hab.2 ▸ rfl)
+
+/-- The quotient-level normalization map agrees with normalization of
+    every representative used to construct the class. -/
+theorem normalizeMagnitudeOnClass_mk
+    (canonical : UnitSpec) (a : SourceQuantityRepresentation) :
+    normalizeMagnitudeOnClass canonical (Quotient.mk
+      (normalizationSetoid canonical) a) =
+        normalizeMagnitude a.sourceUnit canonical a.displayedMagnitude := by
+  rfl
+
+/-- Equivalent representatives determine the same quotient class. -/
+theorem normalizationEquivalent_quotient_eq
+    (canonical : UnitSpec) {a b : SourceQuantityRepresentation}
+    (h : NormalizationEquivalent canonical a b) :
+    (Quotient.mk (normalizationSetoid canonical) a) =
+      Quotient.mk (normalizationSetoid canonical) b :=
+  Quotient.sound h
+
+/-- Equality of quotient classes implies equality of their canonical
+    normalized magnitudes. -/
+theorem normalizeMagnitudeOnClass_respects_class_equality
+    (canonical : UnitSpec) (a b : NormalizationClass canonical)
+    (h : a = b) :
+    normalizeMagnitudeOnClass canonical a =
+      normalizeMagnitudeOnClass canonical b := by
+  exact congrArg (normalizeMagnitudeOnClass canonical) h
+
+/-- The quotient map is surjective: every normalization class has a source
+    representation. -/
+theorem normalizationClass_surjective
+    (canonical : UnitSpec) :
+    Function.Surjective
+      (Quotient.mk (normalizationSetoid canonical)) := by
+  intro q
+  refine Quotient.inductionOn q ?_
+  intro a
+  exact ⟨a, rfl⟩
+
+
 /-- Normalization-equivalent representations yield semantically equivalent
     canonical quantities when they share the same dimension and canonical
     unit identity. -/
