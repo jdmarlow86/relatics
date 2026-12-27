@@ -1763,12 +1763,60 @@ theorem Rational.multiply_left_strictAnti_of_neg
   intro b c h
   exact mul_lt_mul_of_neg_left h ha
 
-/-- Addition is an admissible same-family quantity operation: both operands
-    must be comparable, so dimensions, semantic kind, mode and canonical
-    unit identity agree. -/
+ /-- Addition is admissible only within one canonical semantic family.
+    Absolute affine points are excluded: adding two temperatures, for
+    example, is not a well-defined affine operation. Linear quantities and
+    affine differences remain addable within their own family. -/
 def CanonicalQuantityAdditionCompatible
     (a b : CanonicalQuantity) : Prop :=
-  CanonicalQuantitiesComparable a b
+  CanonicalQuantitiesComparable a b ∧ a.mode ≠ UnitMode.affinePoint
+
+/-- Compatibility is preserved when either operand is replaced by a
+    semantically equivalent canonical quantity. -/
+theorem canonicalQuantityAdditionCompatible_congr
+    {a a' b b' : CanonicalQuantity}
+    (ha : CanonicalQuantityEquivalent a a')
+    (hb : CanonicalQuantityEquivalent b b')
+    (h : CanonicalQuantityAdditionCompatible a b) :
+    CanonicalQuantityAdditionCompatible a' b' := by
+  rcases h with ⟨hComparable, hNotPoint⟩
+  refine ⟨?_, ?_⟩
+  · exact ⟨ha.2.1.symm.trans (hComparable.1.trans hb.2.1),
+      ha.2.2.1.symm.trans (hComparable.2.1.trans hb.2.2.1),
+      ha.2.2.2.1.symm.trans (hComparable.2.2.1.trans hb.2.2.2.1),
+      ha.2.2.2.2.symm.trans (hComparable.2.2.2.2.trans hb.2.2.2.2)⟩
+  · intro hPoint
+    apply hNotPoint
+    exact ha.2.2.2.1.symm.trans hPoint
+
+/-- Canonical addition retains the shared family metadata and adds exact
+    normalized magnitudes. -/
+def canonicalQuantityAdd (a b : CanonicalQuantity)
+    (_h : CanonicalQuantityAdditionCompatible a b) : CanonicalQuantity where
+  magnitude := Rational.add a.magnitude b.magnitude
+  dimension := a.dimension
+  semanticKind := a.semanticKind
+  mode := a.mode
+  canonicalUnitId := a.canonicalUnitId
+
+/-- Canonical addition respects semantic equivalence of both operands.
+    Therefore its result depends on the quantities, not their records'
+    incidental representation. -/
+theorem canonicalQuantityAdd_respects_equivalence
+    {a a' b b' : CanonicalQuantity}
+    (ha : CanonicalQuantityEquivalent a a')
+    (hb : CanonicalQuantityEquivalent b b')
+    (hab : CanonicalQuantityAdditionCompatible a b) :
+    CanonicalQuantityEquivalent
+      (canonicalQuantityAdd a b hab)
+      (canonicalQuantityAdd a' b'
+        (canonicalQuantityAdditionCompatible_congr ha hb hab)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact Rational.add_respects_equivalence ha.1 hb.1
+  · exact ha.2.1
+  · exact ha.2.2.1
+  · exact ha.2.2.2.1
+  · exact ha.2.2.2.2
 
 /-- Canonical addition retains the shared family metadata and adds exact
     normalized magnitudes. -/
