@@ -1822,6 +1822,48 @@ def canonicalQuantityInterval (q : CanonicalQuantity) : RationalInterval where
   upper := q.magnitude.value
   ordered := le_rfl
 
+
+/-- Equivalent source-unit representations normalize to identical interval
+    representations. This closes the path from unit conversion composition
+    to exact interval identity. -/
+theorem normalizeQuantity_multiple_source_units_interval
+    (a b canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x : Rational)
+    (hab : UnitFamilyEquivalent a b)
+    (hbc : UnitFamilyEquivalent b canonical)
+    (hKindA : a.semanticKind = canonical.semanticKind) :
+    canonicalQuantityInterval
+        (normalizeQuantity a canonical unitId dimension x hKindA) =
+      canonicalQuantityInterval
+        (normalizeQuantity b canonical unitId dimension
+          (convertMagnitude a b x) (hab.1.trans hKindA)) := by
+  exact congrArg canonicalQuantityInterval
+    (normalizeQuantity_multiple_source_units
+      a b canonical unitId dimension x hab hbc hKindA)
+
+/-- Both endpoints agree when the same quantity is normalized through
+    different compatible source units. -/
+theorem normalizeQuantity_multiple_source_units_interval_bounds
+    (a b canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x : Rational)
+    (hab : UnitFamilyEquivalent a b)
+    (hbc : UnitFamilyEquivalent b canonical)
+    (hKindA : a.semanticKind = canonical.semanticKind) :
+    (canonicalQuantityInterval
+        (normalizeQuantity a canonical unitId dimension x hKindA)).lower =
+      (canonicalQuantityInterval
+        (normalizeQuantity b canonical unitId dimension
+          (convertMagnitude a b x) (hab.1.trans hKindA))).lower ∧
+    (canonicalQuantityInterval
+        (normalizeQuantity a canonical unitId dimension x hKindA)).upper =
+      (canonicalQuantityInterval
+        (normalizeQuantity b canonical unitId dimension
+          (convertMagnitude a b x) (hab.1.trans hKindA))).upper := by
+  have h := normalizeQuantity_multiple_source_units_interval
+    a b canonical unitId dimension x hab hbc hKindA
+  exact ⟨congrArg RationalInterval.lower h,
+    congrArg RationalInterval.upper h⟩
+
 /-- Canonical comparison evidence couples numerical interval comparison
     with the semantic-family compatibility requirement. -/
 inductive CanonicalComparisonEvidence (a b : CanonicalQuantity) : Type where
