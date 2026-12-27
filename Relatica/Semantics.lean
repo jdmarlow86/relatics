@@ -572,6 +572,32 @@ theorem unitFamilyEquivalent_trans {a b c : UnitSpec}
     UnitFamilyEquivalent a c := by
   exact ⟨hab.1.trans hbc.1, hab.2.trans hbc.2⟩
 
+ /-- Normalizing the same represented physical quantity from two source
+    units in one semantic family yields exactly the same canonical quantity.
+    The second source magnitude is obtained by converting the first into the
+    second source unit; conversion composition identifies both paths. -/
+theorem normalizeQuantity_multiple_source_units
+    (a b canonical : UnitSpec) (unitId : Nat)
+    (dimension : List Int) (x : Rational)
+    (hab : UnitFamilyEquivalent a b)
+    (hbc : UnitFamilyEquivalent b canonical)
+    (hKindA : a.semanticKind = canonical.semanticKind) :
+    normalizeQuantity a canonical unitId dimension x hKindA =
+      normalizeQuantity b canonical unitId dimension
+        (convertMagnitude a b x) (hab.1.trans hKindA) := by
+  have hMagnitude :
+      normalizeMagnitude a canonical x =
+        normalizeMagnitude b canonical (convertMagnitude a b x) := by
+    exact (convertMagnitude_compose a b canonical x hab.2 hbc.2).symm
+  cases a with
+  | mk aKind aMode aScale aOffset aScaleNonzero =>
+    cases b with
+    | mk bKind bMode bScale bOffset bScaleNonzero =>
+      cases canonical with
+      | mk cKind cMode cScale cOffset cScaleNonzero =>
+        simp only [normalizeQuantity, normalizeMagnitude] at *
+        simp [CanonicalQuantity.mk.injEq, hMagnitude, hab.1, hab.2]
+
 /-- Unit families form equivalence classes by semantic kind and mode. -/
 def unitFamilySetoid : Setoid UnitSpec where
   r := UnitFamilyEquivalent
