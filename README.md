@@ -21,6 +21,7 @@ This repository includes a responsive, searchable document-library website and i
 - [Executable reference model](docs/reference-model.md)
 - [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
+- [Theoretical roadmap](docs/theoretical-roadmap.md)
 
 ## Current status
 
