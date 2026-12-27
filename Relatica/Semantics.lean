@@ -1057,6 +1057,76 @@ theorem normalizationClassAdd_comm
       normalizeMagnitudeOnClass canonical a
   exact _root_.add_comm _ _
 
+/-- The zero normalization class is represented in the fixed canonical
+    unit. This is the neutral magnitude for the quotient's normalized
+    arithmetic; membership in a particular semantic family is checked by
+    the additive-domain predicate below. -/
+def normalizationClassZero (canonical : UnitSpec) :
+    NormalizationClass canonical :=
+  Quotient.mk (normalizationSetoid canonical)
+    { sourceUnit := canonical, displayedMagnitude := Rational.zero }
+
+/-- Negation of a normalization class is represented in the canonical
+    unit, so it is independent of the source representative. -/
+def normalizationClassNegate (canonical : UnitSpec)
+    (a : NormalizationClass canonical) : NormalizationClass canonical :=
+  Quotient.mk (normalizationSetoid canonical)
+    { sourceUnit := canonical
+      displayedMagnitude := Rational.negate (normalizeMagnitudeOnClass canonical a) }
+
+/-- The normalized magnitude of the quotient zero is rational zero. -/
+theorem normalizeMagnitudeOnClass_zero (canonical : UnitSpec) :
+    normalizeMagnitudeOnClass canonical (normalizationClassZero canonical) =
+      Rational.zero := by
+  simp [normalizationClassZero, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+
+/-- Negation descends to normalization classes and negates their
+    normalized magnitude exactly. -/
+theorem normalizeMagnitudeOnClass_negate
+    (canonical : UnitSpec) (a : NormalizationClass canonical) :
+    normalizeMagnitudeOnClass canonical
+      (normalizationClassNegate canonical a) =
+        Rational.negate (normalizeMagnitudeOnClass canonical a) := by
+  simp [normalizationClassNegate, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+
+/-- Zero is a left identity at the normalized-magnitude level. -/
+theorem normalizeMagnitudeOnClass_zero_add
+    (canonical : UnitSpec) (a : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical 0 [] 
+      (normalizationClassZero canonical) a) :
+    normalizeMagnitudeOnClass canonical
+      (normalizationClassAdd canonical 0 [] (normalizationClassZero canonical) a h) =
+        normalizeMagnitudeOnClass canonical a := by
+  rw [normalizeMagnitudeOnClass_add, normalizeMagnitudeOnClass_zero]
+  exact Rational.zero_add _
+
+/-- Zero is a right identity at the normalized-magnitude level. -/
+theorem normalizeMagnitudeOnClass_add_zero
+    (canonical : UnitSpec) (a : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical 0 []
+      a (normalizationClassZero canonical)) :
+    normalizeMagnitudeOnClass canonical
+      (normalizationClassAdd canonical 0 [] a (normalizationClassZero canonical) h) =
+        normalizeMagnitudeOnClass canonical a := by
+  rw [normalizeMagnitudeOnClass_add, normalizeMagnitudeOnClass_zero]
+  exact Rational.add_zero _
+
+/-- A class and its canonical negation sum to zero at the
+    normalized-magnitude level. Full quotient equality additionally
+    requires both operands to inhabit the same additive semantic fiber. -/
+theorem normalizeMagnitudeOnClass_add_negate
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension
+      a (normalizationClassNegate canonical a)) :
+    normalizeMagnitudeOnClass canonical
+      (normalizationClassAdd canonical unitId dimension a
+        (normalizationClassNegate canonical a) h) = Rational.zero := by
+  rw [normalizeMagnitudeOnClass_add, normalizeMagnitudeOnClass_negate]
+  exact Rational.add_negate _
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
