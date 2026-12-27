@@ -917,7 +917,7 @@ theorem normalizationClassAdd_canonical_equivalent
     (a b : NormalizationClass canonical)
     (h : NormalizationClassAdditionCompatible canonical unitId dimension a b)
     (hUnit :
-      (canonicalQuantityOnClass canonical unitId dimension a b).canonicalUnitId =
+      (canonicalQuantityOnClass canonical unitId dimension a).canonicalUnitId =
         unitId) :
     CanonicalQuantityEquivalent
       (canonicalQuantityOnClass canonical unitId dimension
