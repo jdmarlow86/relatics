@@ -661,6 +661,103 @@ theorem normalizationClass_surjective
   exact ⟨a, rfl⟩
 
 
+/-- Construct the canonical quantity represented by one source-unit
+    representation. The caller supplies the shared dimension and canonical
+    unit identity; source semantic metadata is retained. -/
+def canonicalQuantityOfRepresentation
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (representation : SourceQuantityRepresentation) : CanonicalQuantity where
+  magnitude := normalizeMagnitude representation.sourceUnit canonical
+    representation.displayedMagnitude
+  dimension := dimension
+  semanticKind := representation.sourceUnit.semanticKind
+  mode := representation.sourceUnit.mode
+  canonicalUnitId := unitId
+
+/-- Canonical quantity construction descends to normalization classes.
+    Equivalent representatives produce exactly the same canonical record. -/
+def canonicalQuantityOnClass
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int) :
+    NormalizationClass canonical → CanonicalQuantity :=
+  Quotient.lift
+    (canonicalQuantityOfRepresentation canonical unitId dimension)
+    (by
+      intro a b hab
+      cases a with
+      | mk aUnit aMagnitude =>
+        cases b with
+        | mk bUnit bMagnitude =>
+          simp only [NormalizationEquivalent, UnitFamilyEquivalent] at hab
+          cases hab.1.1
+          cases hab.1.2
+          have hMagnitude :
+              normalizeMagnitude aUnit canonical aMagnitude =
+                normalizeMagnitude bUnit canonical bMagnitude := hab.2
+          cases aUnit
+          cases bUnit
+          simp [canonicalQuantityOfRepresentation, hMagnitude])
+
+/-- The quotient-level canonical quantity agrees with the canonical
+    construction from any chosen representative. -/
+theorem canonicalQuantityOnClass_mk
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (representation : SourceQuantityRepresentation) :
+    canonicalQuantityOnClass canonical unitId dimension
+      (Quotient.mk (normalizationSetoid canonical) representation) =
+        canonicalQuantityOfRepresentation canonical unitId dimension
+          representation := by
+  rfl
+
+/-- Choosing another representative of the same quotient class cannot
+    change its canonical quantity. -/
+theorem canonicalQuantityOnClass_representative_independent
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : SourceQuantityRepresentation)
+    (h : NormalizationEquivalent canonical a b) :
+    canonicalQuantityOfRepresentation canonical unitId dimension a =
+      canonicalQuantityOfRepresentation canonical unitId dimension b := by
+  have hq := normalizationEquivalent_quotient_eq canonical h
+  exact (congrArg (canonicalQuantityOnClass canonical unitId dimension) hq).symm.trans
+    (by rfl)
+
+/-- Quotient-level canonical quantity equality is equivalent to equality
+    of the normalized magnitude and the shared source metadata. -/
+theorem canonicalQuantityOnClass_eq_iff
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical) :
+    canonicalQuantityOnClass canonical unitId dimension a =
+      canonicalQuantityOnClass canonical unitId dimension b ↔
+    normalizeMagnitudeOnClass canonical a =
+      normalizeMagnitudeOnClass canonical b ∧
+    (canonicalQuantityOnClass canonical unitId dimension a).semanticKind =
+      (canonicalQuantityOnClass canonical unitId dimension b).semanticKind ∧
+    (canonicalQuantityOnClass canonical unitId dimension a).mode =
+      (canonicalQuantityOnClass canonical unitId dimension b).mode := by
+  constructor
+  · intro h
+    exact ⟨congrArg CanonicalQuantity.magnitude h, congrArg CanonicalQuantity.semanticKind h,
+      congrArg CanonicalQuantity.mode h⟩
+  · rintro ⟨hm, hk, hmode⟩
+    cases canonicalQuantityOnClass canonical unitId dimension a with
+    | mk am ad ak ao au =>
+      cases canonicalQuantityOnClass canonical unitId dimension b with
+      | mk bm bd bk bo bu =>
+        simp_all [normalizeMagnitudeOnClass, canonicalQuantityOnClass]
+
+/-- If a class is represented by a source unit compatible with the
+    canonical target, the quotient-level record agrees with normalizeQuantity. -/
+theorem canonicalQuantityOnClass_agrees_with_normalizeQuantity
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (representation : SourceQuantityRepresentation)
+    (hKind : representation.sourceUnit.semanticKind = canonical.semanticKind) :
+    canonicalQuantityOnClass canonical unitId dimension
+      (Quotient.mk (normalizationSetoid canonical) representation) =
+    normalizeQuantity representation.sourceUnit canonical unitId dimension
+      representation.displayedMagnitude hKind := by
+  rfl
+
+
+
 /-- Normalization-equivalent representations yield semantically equivalent
     canonical quantities when they share the same dimension and canonical
     unit identity. -/
