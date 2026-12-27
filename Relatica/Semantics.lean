@@ -986,6 +986,77 @@ theorem canonicalQuantityAdd_comm
   · exact hab.1.2.2.1.symm
   · exact hab.1.2.2.2.symm
 
+/-- Quotient addition compatibility is symmetric. The canonical
+    comparability relation is symmetric, and the shared target metadata
+    conditions transfer across that comparison. -/
+theorem normalizationClassAdditionCompatible_symm
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (h : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    NormalizationClassAdditionCompatible canonical unitId dimension b a := by
+  rcases h with ⟨hCompat, hKind, hMode⟩
+  rcases hCompat with ⟨hComparable, hNotPoint⟩
+  refine ⟨⟨⟨hComparable.1.symm, hComparable.2.1.symm,
+      hComparable.2.2.1.symm, hComparable.2.2.2.symm⟩, ?_⟩,
+    ?_, ?_⟩
+  · intro hPoint
+    apply hNotPoint
+    exact hComparable.2.2.1.trans hPoint
+  · exact hComparable.2.1.symm.trans hKind
+  · exact hComparable.2.2.1.symm.trans hMode
+
+/-- Quotient addition is associative as an equality of normalization
+    classes. Both parenthesizations must be admissible; the proof uses
+    associativity of exact rational addition on their canonical
+    representatives. -/
+theorem normalizationClassAdd_assoc
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b c : NormalizationClass canonical)
+    (hab : NormalizationClassAdditionCompatible canonical unitId dimension a b)
+    (hbc : NormalizationClassAdditionCompatible canonical unitId dimension b c)
+    (hLeft : NormalizationClassAdditionCompatible canonical unitId dimension
+      (normalizationClassAdd canonical unitId dimension a b hab) c)
+    (hRight : NormalizationClassAdditionCompatible canonical unitId dimension
+      a (normalizationClassAdd canonical unitId dimension b c hbc)) :
+    normalizationClassAdd canonical unitId dimension
+      (normalizationClassAdd canonical unitId dimension a b hab) c hLeft =
+    normalizationClassAdd canonical unitId dimension
+      a (normalizationClassAdd canonical unitId dimension b c hbc) hRight := by
+  apply Quotient.sound
+  refine ⟨unitFamilyEquivalent_refl canonical, ?_⟩
+  simp only [normalizationClassAdd, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+  apply Rational.ext
+  change (normalizeMagnitudeOnClass canonical a +
+      normalizeMagnitudeOnClass canonical b) +
+      normalizeMagnitudeOnClass canonical c =
+    normalizeMagnitudeOnClass canonical a +
+      (normalizeMagnitudeOnClass canonical b +
+        normalizeMagnitudeOnClass canonical c)
+  exact _root_.add_assoc _ _ _
+
+/-- Quotient addition is commutative as an equality of normalization
+    classes. Reversed compatibility is derived from symmetry, so callers
+    need only provide the original operand compatibility proof. -/
+theorem normalizationClassAdd_comm
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : NormalizationClass canonical)
+    (hab : NormalizationClassAdditionCompatible canonical unitId dimension a b) :
+    normalizationClassAdd canonical unitId dimension a b hab =
+      normalizationClassAdd canonical unitId dimension b a
+        (normalizationClassAdditionCompatible_symm
+          canonical unitId dimension a b hab) := by
+  apply Quotient.sound
+  refine ⟨unitFamilyEquivalent_refl canonical, ?_⟩
+  simp only [normalizationClassAdd, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+  apply Rational.ext
+  change normalizeMagnitudeOnClass canonical a +
+      normalizeMagnitudeOnClass canonical b =
+    normalizeMagnitudeOnClass canonical b +
+      normalizeMagnitudeOnClass canonical a
+  exact _root_.add_comm _ _
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
