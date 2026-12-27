@@ -559,6 +559,70 @@ theorem normalizeMagnitude_invariant
 def UnitFamilyEquivalent (a b : UnitSpec) : Prop :=
   a.semanticKind = b.semanticKind ∧ a.mode = b.mode
 
+
+/-- A source representation records a displayed magnitude together with
+    the unit in which it is expressed. The canonical target is supplied
+    when defining normalization equivalence. -/
+structure SourceQuantityRepresentation where
+  sourceUnit : UnitSpec
+  displayedMagnitude : Rational
+
+/-- Two source representations are normalization-equivalent relative to a
+    canonical target when they belong to the same semantic unit family and
+    normalize to exactly the same rational magnitude. -/
+def NormalizationEquivalent
+    (canonical : UnitSpec)
+    (a b : SourceQuantityRepresentation) : Prop :=
+  UnitFamilyEquivalent a.sourceUnit b.sourceUnit ∧
+  normalizeMagnitude a.sourceUnit canonical a.displayedMagnitude =
+    normalizeMagnitude b.sourceUnit canonical b.displayedMagnitude
+
+theorem normalizationEquivalent_refl
+    (canonical : UnitSpec) (a : SourceQuantityRepresentation) :
+    NormalizationEquivalent canonical a a := by
+  exact ⟨unitFamilyEquivalent_refl a.sourceUnit, rfl⟩
+
+theorem normalizationEquivalent_symm
+    (canonical : UnitSpec) {a b : SourceQuantityRepresentation}
+    (h : NormalizationEquivalent canonical a b) :
+    NormalizationEquivalent canonical b a := by
+  exact ⟨unitFamilyEquivalent_symm h.1, h.2.symm⟩
+
+theorem normalizationEquivalent_trans
+    (canonical : UnitSpec) {a b c : SourceQuantityRepresentation}
+    (hab : NormalizationEquivalent canonical a b)
+    (hbc : NormalizationEquivalent canonical b c) :
+    NormalizationEquivalent canonical a c := by
+  exact ⟨unitFamilyEquivalent_trans hab.1 hbc.1,
+    hab.2.trans hbc.2⟩
+
+/-- For a fixed canonical target, normalization equivalence is a setoid
+    over source-unit representations. -/
+def normalizationSetoid (canonical : UnitSpec) :
+    Setoid SourceQuantityRepresentation where
+  r := NormalizationEquivalent canonical
+  iseqv := ⟨normalizationEquivalent_refl canonical,
+    normalizationEquivalent_symm canonical,
+    normalizationEquivalent_trans canonical⟩
+
+/-- Normalization-equivalent representations yield semantically equivalent
+    canonical quantities when they share the same dimension and canonical
+    unit identity. -/
+theorem normalizationEquivalent_canonicalQuantity
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a b : SourceQuantityRepresentation)
+    (haKind : a.sourceUnit.semanticKind = canonical.semanticKind)
+    (hMode : a.sourceUnit.mode = canonical.mode)
+    (h : NormalizationEquivalent canonical a b) :
+    CanonicalQuantityEquivalent
+      (normalizeQuantity a.sourceUnit canonical unitId dimension
+        a.displayedMagnitude haKind)
+      (normalizeQuantity b.sourceUnit canonical unitId dimension
+        b.displayedMagnitude (h.1.1.trans haKind)) := by
+  refine ⟨?_, rfl, h.1.1, h.1.2, rfl⟩
+  exact congrArg Rational.value h.2
+
+
 theorem unitFamilyEquivalent_refl (a : UnitSpec) :
     UnitFamilyEquivalent a a := by
   exact ⟨rfl, rfl⟩
