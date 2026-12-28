@@ -3670,8 +3670,7 @@ def NormalizationClassSemanticGradeFamily.additiveGroup
 structure NormalizationClassGradedMultiplicationCompatibility
     {Grade : Type} [DecidableEq Grade]
     (G : RelaticaSemanticGrading)
-    (F : NormalizationClassSemanticGradeFamily Grade
-      (fun g => (G.toRelaticaGrading).Grade))
+    (F : NormalizationClassSemanticGradeFamily Grade gradeOf)
     (gradeOf : Grade → RelaticaSemanticGrade)
     (left right : Grade) where
   rule : NormalizationClassMultiplicationRule
@@ -3714,8 +3713,7 @@ theorem NormalizationClassGradedMultiplicationCompatibility.dimension_closed
 structure NormalizationClassGradedMultiplicationSignature
     {Grade : Type} [DecidableEq Grade]
     (G : RelaticaSemanticGrading)
-    (F : NormalizationClassSemanticGradeFamily Grade
-      (fun g => (G.toRelaticaGrading).Grade))
+    (F : NormalizationClassSemanticGradeFamily Grade gradeOf)
     (gradeOf : Grade → RelaticaSemanticGrade) where
   compatibility : ∀ left right,
     NormalizationClassGradedMultiplicationCompatibility
@@ -3745,6 +3743,69 @@ def NormalizationClassGradedAlgebraicPackage.additiveGroup
     (g : Grade) :
     RelaticaCommutativeAdditiveGroup (P.fibers.Carrier g) :=
   P.fibers.additiveGroup g
+
+
+/-- Multiplication on the actual grade-indexed quotient carriers. The
+    compatibility witness supplies the typed rule, while the carrier
+    invariants supply the input-admissibility proofs. The result is packaged
+    directly in the carrier indexed by the composed semantic grade. -/
+def NormalizationClassGradedAlgebraicPackage.multiply
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a : P.fibers.Carrier left)
+    (b : P.fibers.Carrier right) :
+    P.fibers.Carrier (G.compose (gradeOf left) (gradeOf right)) := by
+  let C := P.multiplication.compatibility left right
+  have ha : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension a.1 := by
+    simpa [NormalizationClassMultiplicationInput,
+      NormalizationClassAdditiveFiber, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using a.2
+  have hb : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension b.1 := by
+    simpa [NormalizationClassMultiplicationInput,
+      NormalizationClassAdditiveFiber, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using b.2
+  refine ⟨normalizationClassMultiply C.rule a.1 b.1 ha hb, ?_⟩
+  simp [NormalizationClassAdditiveFiber, normalizationClassMultiply,
+    canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation,
+    normalizeMagnitude_identity, C.result_canonical, C.result_unit_id,
+    C.result_dimension, P.fibers.kind_alignment,
+    P.fibers.mode_alignment, P.fibers.nonAffine]
+
+/-- The canonical magnitude of packaged graded multiplication is the
+    product of the canonical magnitudes of its operands. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_magnitude
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a : P.fibers.Carrier left)
+    (b : P.fibers.Carrier right) :
+    normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+      (P.multiply left right a b).1 =
+    Rational.multiply
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit left) a.1)
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) b.1) := by
+  let C := P.multiplication.compatibility left right
+  have ha : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension a.1 := by
+    simpa [NormalizationClassMultiplicationInput,
+      NormalizationClassAdditiveFiber, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using a.2
+  have hb : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension b.1 := by
+    simpa [NormalizationClassMultiplicationInput,
+      NormalizationClassAdditiveFiber, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using b.2
+  simpa [NormalizationClassGradedAlgebraicPackage.multiply,
+    C.result_canonical, C.result_unit_id, C.result_dimension] using
+    normalizeMagnitudeOnClass_multiply C.rule a.1 b.1 ha hb
 
 
 end Relatica
