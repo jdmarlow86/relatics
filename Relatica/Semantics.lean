@@ -1351,6 +1351,88 @@ theorem normalizationClassAdditiveGroup_carrier
     (normalizationClassAdditiveGroup canonical unitId dimension hMode).zero.1 =
       normalizationClassZero canonical := rfl
 
+/-- A typed multiplication rule connects two input semantic fibers
+    to an explicitly declared output fiber. Unlike addition, multiplication
+    may change both dimension and semantic kind. The result unit is fixed
+    up front, and affine points are excluded because multiplying absolute
+    affine coordinates is not an origin-independent operation. -/
+structure NormalizationClassMultiplicationRule where
+  leftCanonical : UnitSpec
+  rightCanonical : UnitSpec
+  resultCanonical : UnitSpec
+  leftUnitId : Nat
+  rightUnitId : Nat
+  resultUnitId : Nat
+  leftDimension : List Int
+  rightDimension : List Int
+  resultDimension : List Int
+  dimensionRule :
+    combineDimensionVectors false leftDimension rightDimension =
+      some resultDimension
+  leftMode : leftCanonical.mode ≠ UnitMode.affinePoint
+  rightMode : rightCanonical.mode ≠ UnitMode.affinePoint
+  resultMode : resultCanonical.mode ≠ UnitMode.affinePoint
+
+/-- Multiplication inputs must inhabit the exact declared input fibers.
+    Semantic-kind mapping is represented by the rule's canonical units;
+    the signature-level operator declaration can be used to construct
+    such a rule after checking its kind and dimension constraints. -/
+def NormalizationClassMultiplicationInput
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical) : Prop :=
+  (canonicalQuantityOnClass canonical unitId dimension a).dimension = dimension ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).semanticKind =
+    canonical.semanticKind ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).mode =
+    canonical.mode ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).canonicalUnitId =
+    unitId ∧
+  canonical.mode ≠ UnitMode.affinePoint
+
+/-- Typed multiplication computes the product of normalized magnitudes
+    and constructs it in the declared output canonical unit. This is a
+    map between fibers, not an endomorphism of either input additive group. -/
+def normalizationClassMultiply
+    (rule : NormalizationClassMultiplicationRule)
+    (a : NormalizationClass rule.leftCanonical)
+    (b : NormalizationClass rule.rightCanonical)
+    (_ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (_hb : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b) :
+    NormalizationClass rule.resultCanonical :=
+  Quotient.mk (normalizationSetoid rule.resultCanonical)
+    { sourceUnit := rule.resultCanonical
+      displayedMagnitude := Rational.multiply
+        (normalizeMagnitudeOnClass rule.leftCanonical a)
+        (normalizeMagnitudeOnClass rule.rightCanonical b) }
+
+/-- The typed product's normalized magnitude is exactly the product of
+    its normalized input magnitudes. -/
+theorem normalizeMagnitudeOnClass_multiply
+    (rule : NormalizationClassMultiplicationRule)
+    (a : NormalizationClass rule.leftCanonical)
+    (b : NormalizationClass rule.rightCanonical)
+    (ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b) :
+    normalizeMagnitudeOnClass rule.resultCanonical
+      (normalizationClassMultiply rule a b ha hb) =
+        Rational.multiply
+          (normalizeMagnitudeOnClass rule.leftCanonical a)
+          (normalizeMagnitudeOnClass rule.rightCanonical b) := by
+  simp [normalizationClassMultiply, normalizeMagnitudeOnClass_mk,
+    normalizeMagnitude_identity]
+
+/-- The typed multiplication rule records dimensional closure: the
+    output exponents are the componentwise sum of input exponents. -/
+theorem normalizationClassMultiplicationRule_dimension
+    (rule : NormalizationClassMultiplicationRule) :
+    combineDimensionVectors false rule.leftDimension rule.rightDimension =
+      some rule.resultDimension :=
+  rule.dimensionRule
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
