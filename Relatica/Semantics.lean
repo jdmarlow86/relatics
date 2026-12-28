@@ -4230,6 +4230,134 @@ def project
     (single A g a).project h = A.zero h := by
   simp [project, single, hne]
 
+
+/-- Two direct-sum records are extensionally equivalent when every
+    homogeneous projection agrees. This deliberately ignores the chosen
+    finite-support witness: support sets are certificates, not semantic
+    data, and need not be unique. -/
+def Equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) : Prop :=
+  ∀ g, x.project g = y.project g
+
+theorem equivalent_refl
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x : RelaticaGradedDirectSum A) : Equivalent x x := by
+  intro g
+  rfl
+
+theorem equivalent_symm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x y : RelaticaGradedDirectSum A}
+    (h : Equivalent x y) : Equivalent y x := by
+  intro g
+  exact (h g).symm
+
+theorem equivalent_trans
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x y z : RelaticaGradedDirectSum A}
+    (hxy : Equivalent x y) (hyz : Equivalent y z) :
+    Equivalent x z := by
+  intro g
+  exact (hxy g).trans (hyz g)
+
+/-- Componentwise addition preserves finite support by taking the union
+    of the two support certificates. -/
+def add
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) :
+    RelaticaGradedDirectSum A where
+  component := fun g => A.add g (x.project g) (y.project g)
+  support := x.support ∪ y.support
+  outside_support := by
+    intro g hg
+    have hx : g ∉ x.support := fun h => hg (Finset.mem_union.mpr (Or.inl h))
+    have hy : g ∉ y.support := fun h => hg (Finset.mem_union.mpr (Or.inr h))
+    rw [x.outside_support g hx, y.outside_support g hy]
+    exact A.zero_add g (A.zero g)
+
+/-- Negation preserves finite support. The fact that the additive inverse
+    of zero is zero follows from the additive-group laws in each grade. -/
+def neg
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) :
+    RelaticaGradedDirectSum A where
+  component := fun g => A.neg g (x.project g)
+  support := x.support
+  outside_support := by
+    intro g hg
+    rw [x.outside_support g hg]
+    have hnegzero : A.neg g (A.zero g) = A.zero g := by
+      calc
+        A.neg g (A.zero g) =
+            A.add g (A.zero g) (A.neg g (A.zero g)) :=
+          (A.zero_add g (A.neg g (A.zero g))).symm
+        _ = A.zero g := A.add_neg g (A.zero g)
+    exact hnegzero
+
+@[simp] theorem project_add
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (add A x y).project g = A.add g (x.project g) (y.project g) := rfl
+
+@[simp] theorem project_neg
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (neg A x).project g = A.neg g (x.project g) := rfl
+
+theorem add_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y z : RelaticaGradedDirectSum A) :
+    Equivalent (add A (add A x y) z) (add A x (add A y z)) := by
+  intro g
+  simp only [project_add]
+  exact A.add_assoc g (x.project g) (y.project g) (z.project g)
+
+theorem zero_add
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) :
+    Equivalent (add A (zero A) x) x := by
+  intro g
+  simp only [project_add, project]
+  exact A.zero_add g (x.project g)
+
+theorem add_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) :
+    Equivalent (add A x (zero A)) x := by
+  intro g
+  simp only [project_add, project]
+  exact A.add_zero g (x.project g)
+
+theorem add_neg
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) :
+    Equivalent (add A x (neg A x)) (zero A) := by
+  intro g
+  simp only [project_add, project_neg, project]
+  exact A.add_neg g (x.project g)
+
+theorem add_comm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) :
+    Equivalent (add A x y) (add A y x) := by
+  intro g
+  simp only [project_add]
+  exact A.add_comm g (x.project g) (y.project g)
+
 end RelaticaGradedDirectSum
 
 
