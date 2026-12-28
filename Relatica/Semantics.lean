@@ -3486,4 +3486,57 @@ theorem divide_interval_ordered (a b : RationalInterval)
   (divide a b h).ordered
 
 
+/-- A grade records the multiplicative composition law for semantic
+    fibers. The grade operation is deliberately separate from the
+    quantity representation: dimensions, semantic kinds, and other
+    signature-declared indices can all contribute to a grade. -/
+structure RelaticaGrading where
+  Grade : Type
+  one : Grade
+  multiply : Grade → Grade → Grade
+  multiply_assoc : ∀ a b c,
+    multiply (multiply a b) c = multiply a (multiply b c)
+  multiply_comm : ∀ a b,
+    multiply a b = multiply b a
+
+/-- A graded algebraic family has an additive carrier at each grade and
+    typed multiplication from grades g and h into grade g⋆h.
+
+    This is intentionally a graded-family interface, not yet a conventional
+    ring: addition is fiberwise, while a full graded ring additionally needs
+    a direct-sum construction that permits finite sums across distinct grades. -/
+structure RelaticaGradedAlgebraicFamily (G : RelaticaGrading) where
+  Carrier : G.Grade → Type
+  zero : ∀ g, Carrier g
+  add : ∀ g, Carrier g → Carrier g → Carrier g
+  neg : ∀ g, Carrier g → Carrier g
+  mul : ∀ g h, Carrier g → Carrier h → Carrier (G.multiply g h)
+  add_assoc : ∀ g (a b c : Carrier g),
+    add g (add g a b) c = add g a (add g b c)
+  zero_add : ∀ g (a : Carrier g), add g (zero g) a = a
+  add_zero : ∀ g (a : Carrier g), add g a (zero g) = a
+  add_neg : ∀ g (a : Carrier g), add g a (neg g a) = zero g
+  add_comm : ∀ g (a b : Carrier g), add g a b = add g b a
+  mul_assoc : ∀ g h k (a : Carrier g) (b : Carrier h)
+    (c : Carrier k),
+    cast (congrArg Carrier (G.multiply_assoc g h k))
+      (mul (G.multiply g h) k (mul g h a b) c) =
+      mul g (G.multiply h k) a (mul h k b c)
+  mul_comm : ∀ g h (a : Carrier g) (b : Carrier h),
+    cast (congrArg Carrier (G.multiply_comm g h))
+      (mul g h a b) = mul h g b a
+  left_distrib : ∀ g h (a b : Carrier g) (c : Carrier h),
+    mul g h (add g a b) c =
+      add (G.multiply g h) (mul g h a c) (mul g h b c)
+  right_distrib : ∀ g h (a : Carrier g) (b c : Carrier h),
+    mul g h a (add h b c) =
+      add (G.multiply g h) (mul g h a b) (mul g h a c)
+
+/-- The grade of a product is determined by the declared grading law. -/
+def RelaticaGradedAlgebraicFamily.productGrade
+    {G : RelaticaGrading} (_A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) : G.Grade :=
+  G.multiply g h
+
+
 end Relatica
