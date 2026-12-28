@@ -4020,4 +4020,149 @@ theorem NormalizationClassGradedAlgebraicPackage.multiply_assoc
       (normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) c.1))
 
 
+/-- Addition on a fixed grade is the already established quotient additive
+    group operation. Multiplication remains grade-changing, so this operation
+    is deliberately indexed by one grade rather than defined globally. -/
+def NormalizationClassGradedAlgebraicPackage.add
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (g : Grade) (a b : P.fibers.Carrier g) :
+    P.fibers.Carrier g :=
+  (P.additiveGroup g).add a b
+
+/-- Left distributivity for the concrete graded quotient package. The
+    input sum is formed in its original additive fiber; both products land
+    in the same composed grade, where their sum is defined. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_add_distrib_left
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a b : P.fibers.Carrier left)
+    (c : P.fibers.Carrier right) :
+    P.multiply left right (P.add left a b) c =
+      P.add (G.compose (gradeOf left) (gradeOf right))
+        (P.multiply left right a c) (P.multiply left right b c) := by
+  let C := P.multiplication.compatibility left right
+  have hab : NormalizationClassAdditionCompatible
+      (P.fibers.canonicalUnit left) (P.fibers.canonicalUnitId left)
+      (gradeOf left).dimension a.1 b.1 :=
+    normalizationClassAdditiveFiber_add_compatible
+      (P.fibers.canonicalUnit left) (P.fibers.canonicalUnitId left)
+      (gradeOf left).dimension a.2 b.2
+  have ha : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension a.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using a.2
+  have hb : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension b.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using b.2
+  have hc : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension c.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using c.2
+  have hSumFiber := (P.additiveGroup left).add a b
+  have hSum : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension
+      (P.add left a b).1 := by
+    simpa [NormalizationClassMultiplicationInput, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using hSumFiber.2
+  have hProducts :
+      NormalizationClassAdditionCompatible C.rule.resultCanonical
+        (P.fibers.canonicalUnitId
+          (G.compose (gradeOf left) (gradeOf right)))
+        (G.compose (gradeOf left) (gradeOf right)).dimension
+        (P.multiply left right a c).1
+        (P.multiply left right b c).1 := by
+    exact normalizationClassAdditiveFiber_add_compatible
+      C.rule.resultCanonical C.rule.resultUnitId C.rule.resultDimension
+      (by simpa [NormalizationClassAdditiveFiber, C.result_canonical,
+        C.result_unit_id, C.result_dimension] using
+          (P.multiply left right a c).2)
+      (by simpa [NormalizationClassAdditiveFiber, C.result_canonical,
+        C.result_unit_id, C.result_dimension] using
+          (P.multiply left right b c).2)
+  apply Subtype.ext
+  change normalizationClassMultiply C.rule
+      (normalizationClassAdd (P.fibers.canonicalUnit left)
+        (P.fibers.canonicalUnitId left) (gradeOf left).dimension
+        a.1 b.1 hab) c.1 hSum hc =
+    normalizationClassAdd C.rule.resultCanonical C.rule.resultUnitId
+      C.rule.resultDimension
+      (normalizationClassMultiply C.rule a.1 c.1 ha hc)
+      (normalizationClassMultiply C.rule b.1 c.1 hb hc) hProducts
+  exact normalizationClassMultiply_add_distrib_left C.rule
+    (P.fibers.canonicalUnitId left) (P.fibers.canonicalUnitId right)
+    C.rule.resultUnitId (gradeOf left).dimension C.rule.resultDimension
+    a.1 b.1 c.1 hab ha hb hc hSum hProducts
+
+/-- Right distributivity for the concrete graded quotient package. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_add_distrib_right
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a : P.fibers.Carrier left)
+    (b c : P.fibers.Carrier right) :
+    P.multiply left right a (P.add right b c) =
+      P.add (G.compose (gradeOf left) (gradeOf right))
+        (P.multiply left right a b) (P.multiply left right a c) := by
+  let C := P.multiplication.compatibility left right
+  have hbc : NormalizationClassAdditionCompatible
+      (P.fibers.canonicalUnit right) (P.fibers.canonicalUnitId right)
+      (gradeOf right).dimension b.1 c.1 :=
+    normalizationClassAdditiveFiber_add_compatible
+      (P.fibers.canonicalUnit right) (P.fibers.canonicalUnitId right)
+      (gradeOf right).dimension b.2 c.2
+  have ha : NormalizationClassMultiplicationInput
+      C.rule.leftCanonical C.rule.leftUnitId C.rule.leftDimension a.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.left_canonical,
+      C.left_unit_id, C.left_dimension] using a.2
+  have hb : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension b.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using b.2
+  have hc : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension c.1 := by
+    simpa [NormalizationClassMultiplicationInput, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using c.2
+  have hSumFiber := (P.additiveGroup right).add b c
+  have hSum : NormalizationClassMultiplicationInput
+      C.rule.rightCanonical C.rule.rightUnitId C.rule.rightDimension
+      (P.add right b c).1 := by
+    simpa [NormalizationClassMultiplicationInput, C.right_canonical,
+      C.right_unit_id, C.right_dimension] using hSumFiber.2
+  have hProducts :
+      NormalizationClassAdditionCompatible C.rule.resultCanonical
+        C.rule.resultUnitId C.rule.resultDimension
+        (P.multiply left right a b).1
+        (P.multiply left right a c).1 := by
+    exact normalizationClassAdditiveFiber_add_compatible
+      C.rule.resultCanonical C.rule.resultUnitId C.rule.resultDimension
+      (by simpa [NormalizationClassAdditiveFiber, C.result_canonical,
+        C.result_unit_id, C.result_dimension] using
+          (P.multiply left right a b).2)
+      (by simpa [NormalizationClassAdditiveFiber, C.result_canonical,
+        C.result_unit_id, C.result_dimension] using
+          (P.multiply left right a c).2)
+  apply Subtype.ext
+  change normalizationClassMultiply C.rule a.1
+      (normalizationClassAdd (P.fibers.canonicalUnit right)
+        (P.fibers.canonicalUnitId right) (gradeOf right).dimension
+        b.1 c.1 hbc) ha hSum =
+    normalizationClassAdd C.rule.resultCanonical C.rule.resultUnitId
+      C.rule.resultDimension
+      (normalizationClassMultiply C.rule a.1 b.1 ha hb)
+      (normalizationClassMultiply C.rule a.1 c.1 ha hc) hProducts
+  exact normalizationClassMultiply_add_distrib_right C.rule
+    (P.fibers.canonicalUnitId left) (P.fibers.canonicalUnitId right)
+    C.rule.resultUnitId (gradeOf right).dimension C.rule.resultDimension
+    a.1 b.1 c.1 hbc ha hb hc hSum hProducts
+
+
 end Relatica
