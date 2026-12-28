@@ -1263,6 +1263,94 @@ theorem normalizationClassAdd_negate
       normalizeMagnitudeOnClass_mk, normalizeMagnitude_identity,
       normalizeMagnitudeOnClass_negate, Rational.add_negate]
 
+/-- A small reusable algebraic interface for Relatica's additive
+    semantic fibers. This is intentionally explicit rather than an instance
+    of a global typeclass: addition is meaningful only within a declared
+    compatible semantic fiber. -/
+structure RelaticaCommutativeAdditiveGroup (α : Type) where
+  zero : α
+  add : α → α → α
+  neg : α → α
+  add_assoc : ∀ a b c, add (add a b) c = add a (add b c)
+  zero_add : ∀ a, add zero a = a
+  add_zero : ∀ a, add a zero = a
+  add_neg : ∀ a, add a (neg a) = zero
+  add_comm : ∀ a b, add a b = add b a
+
+/-- The carrier of a fixed normalization-class additive fiber. The subtype
+    keeps dimension, semantic kind, mode, and canonical unit identity
+    attached to every element. -/
+abbrev NormalizationClassFiber
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int) :=
+  { a : NormalizationClass canonical //
+      NormalizationClassAdditiveFiber canonical unitId dimension a }
+
+/-- Package one fixed non-affine-point normalization fiber as a
+    commutative additive group. Zero and inverses are always represented in
+    the designated canonical unit; the subtype proof prevents them from
+    escaping the selected semantic family. -/
+def normalizationClassAdditiveGroup
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (hMode : canonical.mode ≠ UnitMode.affinePoint) :
+    RelaticaCommutativeAdditiveGroup
+      (NormalizationClassFiber canonical unitId dimension) where
+  zero :=
+    ⟨normalizationClassZero canonical,
+      normalizationClassZero_mem_additiveFiber canonical unitId dimension hMode⟩
+  add a b :=
+    ⟨normalizationClassAdd canonical unitId dimension a.1 b.1
+        (normalizationClassAdditiveFiber_add_compatible
+          canonical unitId dimension a.2 b.2),
+      normalizationClassAdd_mem_additiveFiber
+        canonical unitId dimension a.2 b.2⟩
+  neg a :=
+    ⟨normalizationClassNegate canonical a.1,
+      normalizationClassNegate_mem_additiveFiber
+        canonical unitId dimension a.1 a.2⟩
+  add_assoc a b c := by
+    apply Subtype.ext
+    let hab := normalizationClassAdditiveFiber_add_compatible
+      canonical unitId dimension a.2 b.2
+    let hbc := normalizationClassAdditiveFiber_add_compatible
+      canonical unitId dimension b.2 c.2
+    let leftClass := normalizationClassAdd canonical unitId dimension a.1 b.1 hab
+    let leftFiber := normalizationClassAdd_mem_additiveFiber
+      canonical unitId dimension a.2 b.2
+    let hLeft := normalizationClassAdditiveFiber_add_compatible
+      canonical unitId dimension leftFiber c.2
+    let rightClass := normalizationClassAdd canonical unitId dimension b.1 c.1 hbc
+    let rightFiber := normalizationClassAdd_mem_additiveFiber
+      canonical unitId dimension b.2 c.2
+    let hRight := normalizationClassAdditiveFiber_add_compatible
+      canonical unitId dimension a.2 rightFiber
+    exact normalizationClassAdd_assoc canonical unitId dimension
+      a.1 b.1 c.1 hab hbc hLeft hRight
+  zero_add a := by
+    apply Subtype.ext
+    exact normalizationClassAdd_zero_left canonical unitId dimension
+      a.1 a.2
+  add_zero a := by
+    apply Subtype.ext
+    exact normalizationClassAdd_zero_right canonical unitId dimension
+      a.1 a.2
+  add_neg a := by
+    apply Subtype.ext
+    exact normalizationClassAdd_negate canonical unitId dimension
+      a.1 a.2
+  add_comm a b := by
+    apply Subtype.ext
+    exact normalizationClassAdd_comm canonical unitId dimension
+      a.1 b.1
+      (normalizationClassAdditiveFiber_add_compatible
+        canonical unitId dimension a.2 b.2)
+
+/-- The packaged group exposes the expected underlying quotient carrier. -/
+theorem normalizationClassAdditiveGroup_carrier
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (hMode : canonical.mode ≠ UnitMode.affinePoint) :
+    (normalizationClassAdditiveGroup canonical unitId dimension hMode).zero.1 =
+      normalizationClassZero canonical := rfl
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
