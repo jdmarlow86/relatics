@@ -1197,6 +1197,72 @@ theorem normalizationClassAdd_mem_additiveFiber
     canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation,
     normalizeMagnitude_identity, ha.2.2.2.2]
 
+/-- Full quotient equality for the left identity. The additive-fiber
+    premise supplies the semantic-family equality that magnitude-only
+    identity laws cannot establish. -/
+theorem normalizationClassAdd_zero_left
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical)
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a) :
+    normalizationClassAdd canonical unitId dimension
+      (normalizationClassZero canonical) a
+      (normalizationClassAdditiveFiber_add_compatible canonical unitId dimension
+        (normalizationClassZero_mem_additiveFiber canonical unitId dimension
+          ha.2.2.2.2)
+        ha) = a := by
+  refine Quotient.inductionOn a ?_
+  intro rep
+  apply Quotient.sound
+  constructor
+  · simp [UnitFamilyEquivalent, NormalizationClassAdditiveFiber,
+      canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation] at ha
+    exact ⟨ha.2.1, ha.2.2.1⟩
+  · simp [normalizationClassAdd, normalizationClassZero,
+      normalizeMagnitudeOnClass_mk, normalizeMagnitude_identity,
+      Rational.zero_add]
+
+/-- Full quotient equality for the right identity. -/
+theorem normalizationClassAdd_zero_right
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical)
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a) :
+    normalizationClassAdd canonical unitId dimension a
+      (normalizationClassZero canonical)
+      (normalizationClassAdditiveFiber_add_compatible canonical unitId dimension
+        ha
+        (normalizationClassZero_mem_additiveFiber canonical unitId dimension
+          ha.2.2.2.2)) = a := by
+  refine Quotient.inductionOn a ?_
+  intro rep
+  apply Quotient.sound
+  constructor
+  · simp [UnitFamilyEquivalent, NormalizationClassAdditiveFiber,
+      canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation] at ha
+    exact ⟨ha.2.1, ha.2.2.1⟩
+  · simp [normalizationClassAdd, normalizationClassZero,
+      normalizeMagnitudeOnClass_mk, normalizeMagnitude_identity,
+      Rational.add_zero]
+
+/-- Full quotient equality for additive inverses. Both the sum and zero
+    are represented in the same canonical unit, so the quotient relation
+    is witnessed by identical unit-family metadata and zero magnitude. -/
+theorem normalizationClassAdd_negate
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical)
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a) :
+    normalizationClassAdd canonical unitId dimension a
+      (normalizationClassNegate canonical a)
+      (normalizationClassAdditiveFiber_add_compatible canonical unitId dimension
+        ha
+        (normalizationClassNegate_mem_additiveFiber canonical unitId dimension a ha)) =
+      normalizationClassZero canonical := by
+  apply Quotient.sound
+  constructor
+  · exact unitFamilyEquivalent_refl canonical
+  · simp [normalizationClassAdd, normalizationClassZero,
+      normalizeMagnitudeOnClass_mk, normalizeMagnitude_identity,
+      normalizeMagnitudeOnClass_negate, Rational.add_negate]
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
