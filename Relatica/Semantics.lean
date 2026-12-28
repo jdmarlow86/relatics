@@ -3539,4 +3539,63 @@ def RelaticaGradedAlgebraicFamily.productGrade
   G.multiply g h
 
 
+/-- A concrete semantic grade for quantity fibers. It retains the
+    extensible semantic-kind identifier, dimension vector, and unit mode.
+    The kind identifier is not a closed enumeration. -/
+structure RelaticaSemanticGrade where
+  dimension : List Int
+  semanticKind : Nat
+  mode : UnitMode
+  deriving DecidableEq, Repr
+
+/-- Signature-declared composition of semantic grades. The composition
+    laws are explicit because dimensionally valid multiplication does not,
+    by itself, determine the result semantic kind or affine mode. -/
+structure RelaticaSemanticGrading where
+  compose : RelaticaSemanticGrade → RelaticaSemanticGrade →
+    RelaticaSemanticGrade
+  compose_assoc : ∀ a b c,
+    compose (compose a b) c = compose a (compose b c)
+  compose_comm : ∀ a b,
+    compose a b = compose b a
+  /-- Whenever dimension-vector multiplication is defined, the grade's
+      output dimension must agree with that dimensional calculation. -/
+  dimension_sound : ∀ a b result,
+    combineDimensionVectors false a.dimension b.dimension = some result →
+    (compose a b).dimension = result
+
+/-- Forget the semantic labels while retaining the declared grade
+    composition law, yielding the generic graded-algebra interface. -/
+def RelaticaSemanticGrading.toRelaticaGrading
+    (G : RelaticaSemanticGrading) : RelaticaGrading where
+  Grade := RelaticaSemanticGrade
+  one := ⟨[], 0, .linear⟩
+  multiply := G.compose
+  multiply_assoc := G.compose_assoc
+  multiply_comm := G.compose_comm
+
+/-- The concrete grade composition agrees with Relatica's dimensional
+    multiplication rule whenever the latter is defined. -/
+theorem RelaticaSemanticGrading.dimension_compose
+    (G : RelaticaSemanticGrading)
+    (a b : RelaticaSemanticGrade) (result : List Int)
+    (h : combineDimensionVectors false a.dimension b.dimension = some result) :
+    (G.compose a b).dimension = result :=
+  G.dimension_sound a b result h
+
+/-- Absolute affine points cannot be used as multiplicative inputs in
+    the ordinary typed-quantity multiplication model. -/
+def RelaticaSemanticGrade.MultiplicationAdmissible
+    (g : RelaticaSemanticGrade) : Prop :=
+  g.mode ≠ UnitMode.affinePoint
+
+/-- A declared semantic grading must preserve the affine-point exclusion:
+    admissible inputs produce an admissible result. -/
+def RelaticaSemanticGrading.PreservesMultiplicationAdmissibility
+    (G : RelaticaSemanticGrading) : Prop :=
+  ∀ a b, a.MultiplicationAdmissible →
+    b.MultiplicationAdmissible →
+    (G.compose a b).MultiplicationAdmissible
+
+
 end Relatica
