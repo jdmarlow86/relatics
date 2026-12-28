@@ -3598,4 +3598,68 @@ def RelaticaSemanticGrading.PreservesMultiplicationAdmissibility
     (G.compose a b).MultiplicationAdmissible
 
 
+/-- A semantic-grade family selects the canonical unit representation
+    for each grade. The alignment proofs ensure that the selected unit
+    really represents the grade's declared semantic kind and mode.
+    Affine points are excluded from these additive carriers. -/
+structure NormalizationClassSemanticGradeFamily
+    (Grade : Type) [DecidableEq Grade]
+    (gradeOf : Grade → RelaticaSemanticGrade) where
+  canonicalUnit : Grade → UnitSpec
+  canonicalUnitId : Grade → Nat
+  kind_alignment : ∀ g,
+    (canonicalUnit g).semanticKind = (gradeOf g).semanticKind
+  mode_alignment : ∀ g,
+    (canonicalUnit g).mode = (gradeOf g).mode
+  nonAffine : ∀ g,
+    (canonicalUnit g).mode ≠ UnitMode.affinePoint
+
+/-- The actual quotient carrier at a semantic grade. This reuses the
+    established NormalizationClassFiber subtype, so its elements retain
+    the full additive-fiber invariant rather than only a grade label. -/
+abbrev NormalizationClassSemanticGradeFamily.Carrier
+    {Grade : Type} [DecidableEq Grade]
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (F : NormalizationClassSemanticGradeFamily Grade gradeOf)
+    (g : Grade) :=
+  NormalizationClassFiber (F.canonicalUnit g) (F.canonicalUnitId g)
+    (gradeOf g).dimension
+
+/-- Every member of a grade-indexed carrier has exactly the dimension,
+    semantic kind, mode, and canonical unit identity declared by its grade
+    family. -/
+theorem NormalizationClassSemanticGradeFamily.member_alignment
+    {Grade : Type} [DecidableEq Grade]
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (F : NormalizationClassSemanticGradeFamily Grade gradeOf)
+    (g : Grade) (a : F.Carrier g) :
+    (canonicalQuantityOnClass (F.canonicalUnit g)
+      (F.canonicalUnitId g) (gradeOf g).dimension a.1).dimension =
+        (gradeOf g).dimension ∧
+    (canonicalQuantityOnClass (F.canonicalUnit g)
+      (F.canonicalUnitId g) (gradeOf g).dimension a.1).semanticKind =
+        (gradeOf g).semanticKind ∧
+    (canonicalQuantityOnClass (F.canonicalUnit g)
+      (F.canonicalUnitId g) (gradeOf g).dimension a.1).mode =
+        (gradeOf g).mode ∧
+    (canonicalQuantityOnClass (F.canonicalUnit g)
+      (F.canonicalUnitId g) (gradeOf g).dimension a.1).canonicalUnitId =
+        F.canonicalUnitId g := by
+  rcases a.2 with ⟨hd, hk, hm, hu, hmode⟩
+  exact ⟨hd, hk.trans (F.kind_alignment g).symm,
+    hm.trans (F.mode_alignment g).symm, hu⟩
+
+/-- Each concrete semantic-grade carrier inherits its commutative
+    additive group from the already verified normalization-class fiber.
+    The non-affine proof is supplied by the grade-family declaration. -/
+def NormalizationClassSemanticGradeFamily.additiveGroup
+    {Grade : Type} [DecidableEq Grade]
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (F : NormalizationClassSemanticGradeFamily Grade gradeOf)
+    (g : Grade) :
+    RelaticaCommutativeAdditiveGroup (F.Carrier g) :=
+  normalizationClassAdditiveGroup (F.canonicalUnit g)
+    (F.canonicalUnitId g) (gradeOf g).dimension (F.nonAffine g)
+
+
 end Relatica
