@@ -3808,4 +3808,47 @@ theorem NormalizationClassGradedAlgebraicPackage.multiply_magnitude
     normalizeMagnitudeOnClass_multiply C.rule a.1 b.1 ha hb
 
 
+/-- Packaged multiplication is extensional in both grade-indexed inputs.
+    This lifts quotient-class equality through the subtype carriers and
+    confirms that the admissibility witnesses do not affect the product. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_respects_equality
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    {a a' : P.fibers.Carrier left}
+    {b b' : P.fibers.Carrier right}
+    (ha : a = a') (hb : b = b') :
+    P.multiply left right a b = P.multiply left right a' b' := by
+  subst a'
+  subst b'
+  rfl
+
+/-- Replacing either operand by a quotient class with the same normalized
+    magnitude leaves the scalar result of packaged multiplication unchanged.
+    This is the magnitude-level extensionality bridge used when proving
+    algebraic laws across independently chosen representatives. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_magnitude_ext
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a a' : P.fibers.Carrier left)
+    (b b' : P.fibers.Carrier right)
+    (ha : normalizeMagnitudeOnClass (P.fibers.canonicalUnit left) a.1 =
+      normalizeMagnitudeOnClass (P.fibers.canonicalUnit left) a'.1)
+    (hb : normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) b.1 =
+      normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) b'.1) :
+    normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+      (P.multiply left right a b).1 =
+    normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+      (P.multiply left right a' b').1 := by
+  rw [P.multiply_magnitude, P.multiply_magnitude]
+  simp [Rational.multiply, ha, hb]
+
+
 end Relatica
