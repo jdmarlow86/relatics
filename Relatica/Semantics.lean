@@ -1544,6 +1544,83 @@ theorem normalizationClassMultiply_add_distrib_right
   rw [normalizeMagnitudeOnClass_add]
   exact _root_.mul_add _ _ _
 
+/-- A reversed typed multiplication rule witnesses that swapping
+    operands is semantically permitted. Both rules must target the same
+    semantic result family; this is deliberately not inferred from matching
+    dimensions alone. -/
+structure NormalizationClassMultiplicationSymmetry
+    (forward reverse : NormalizationClassMultiplicationRule) : Prop where
+  resultKind : forward.resultCanonical.semanticKind =
+    reverse.resultCanonical.semanticKind
+  resultMode : forward.resultCanonical.mode =
+    reverse.resultCanonical.mode
+  resultDimension : forward.resultDimension = reverse.resultDimension
+  resultUnitId : forward.resultUnitId = reverse.resultUnitId
+
+/-- Commutativity across typed input fibers, expressed as equivalence of
+    normalized output magnitudes. The reverse rule explicitly authorizes
+    the reversed semantic-kind and unit mapping. -/
+theorem normalizationClassMultiply_comm_magnitude
+    (forward reverse : NormalizationClassMultiplicationRule)
+    (hsym : NormalizationClassMultiplicationSymmetry forward reverse)
+    (a : NormalizationClass forward.leftCanonical)
+    (b : NormalizationClass forward.rightCanonical)
+    (ha : NormalizationClassMultiplicationInput forward.leftCanonical
+      forward.leftUnitId forward.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput forward.rightCanonical
+      forward.rightUnitId forward.rightDimension b)
+    (ha' : NormalizationClassMultiplicationInput reverse.leftCanonical
+      reverse.leftUnitId reverse.leftDimension b)
+    (hb' : NormalizationClassMultiplicationInput reverse.rightCanonical
+      reverse.rightUnitId reverse.rightDimension a) :
+    Rational.Equivalent
+      (normalizeMagnitudeOnClass forward.resultCanonical
+        (normalizationClassMultiply forward a b ha hb))
+      (normalizeMagnitudeOnClass reverse.resultCanonical
+        (normalizationClassMultiply reverse b a ha' hb')) := by
+  rw [normalizeMagnitudeOnClass_multiply, normalizeMagnitudeOnClass_multiply]
+  exact Rational.multiply_comm
+    (normalizeMagnitudeOnClass forward.leftCanonical a)
+    (normalizeMagnitudeOnClass forward.rightCanonical b)
+
+/-- Associativity of the scalar operation underlying every typed
+    multiplication chain. Typed composition supplies the intermediate
+    fibers; once those rules align, the normalized magnitudes obey the
+    field associativity law. -/
+theorem normalizationClassMultiply_assoc_magnitude
+    (a b c : Rational) :
+    Rational.Equivalent
+      (Rational.multiply (Rational.multiply a b) c)
+      (Rational.multiply a (Rational.multiply b c)) :=
+  Rational.multiply_assoc a b c
+
+/-- Typed multiplication preserves its output magnitude when its operands
+    are replaced by equivalent quotient classes, including across distinct
+    source representatives. -/
+theorem normalizationClassMultiply_respects_normalized_inputs
+    (rule : NormalizationClassMultiplicationRule)
+    (a a' : NormalizationClass rule.leftCanonical)
+    (b b' : NormalizationClass rule.rightCanonical)
+    (haEq : normalizeMagnitudeOnClass rule.leftCanonical a =
+      normalizeMagnitudeOnClass rule.leftCanonical a')
+    (hbEq : normalizeMagnitudeOnClass rule.rightCanonical b =
+      normalizeMagnitudeOnClass rule.rightCanonical b')
+    (ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b)
+    (ha' : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a')
+    (hb' : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b') :
+    Rational.Equivalent
+      (normalizeMagnitudeOnClass rule.resultCanonical
+        (normalizationClassMultiply rule a b ha hb))
+      (normalizeMagnitudeOnClass rule.resultCanonical
+        (normalizationClassMultiply rule a' b' ha' hb')) := by
+  rw [normalizeMagnitudeOnClass_multiply, normalizeMagnitudeOnClass_multiply]
+  simp [Rational.Equivalent, Rational.multiply, haEq, hbEq]
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
