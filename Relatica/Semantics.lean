@@ -1127,6 +1127,76 @@ theorem normalizeMagnitudeOnClass_add_negate
   rw [normalizeMagnitudeOnClass_add, normalizeMagnitudeOnClass_negate]
   exact Rational.add_negate _
 
+/-- A normalization class belongs to the fixed additive semantic
+    fiber when its canonical projection has the requested dimension and
+    canonical-unit identity, and the canonical target's semantic kind and
+    mode. The mode restriction excludes affine points from ordinary
+    addition; linear quantities and affine differences remain eligible. -/
+def NormalizationClassAdditiveFiber
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical) : Prop :=
+  (canonicalQuantityOnClass canonical unitId dimension a).dimension = dimension ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).semanticKind =
+    canonical.semanticKind ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).mode =
+    canonical.mode ∧
+  (canonicalQuantityOnClass canonical unitId dimension a).canonicalUnitId =
+    unitId ∧
+  canonical.mode ≠ UnitMode.affinePoint
+
+/-- Any two members of one additive semantic fiber are compatible for
+    quotient addition. -/
+theorem normalizationClassAdditiveFiber_add_compatible
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    {a b : NormalizationClass canonical}
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a)
+    (hb : NormalizationClassAdditiveFiber canonical unitId dimension b) :
+    NormalizationClassAdditionCompatible canonical unitId dimension a b := by
+  refine ⟨?_, ha.2.1, ha.2.2.1⟩
+  refine ⟨?_, ha.2.2.2.2⟩
+  exact ⟨ha.1.trans hb.1.symm,
+    ha.2.1.trans hb.2.1.symm,
+    ha.2.2.1.trans hb.2.2.1.symm,
+    ha.2.2.2.1.trans hb.2.2.2.1.symm⟩
+
+/-- The canonical zero class belongs to every non-point additive fiber
+    whose semantic metadata is supplied by the canonical target. -/
+theorem normalizationClassZero_mem_additiveFiber
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (hMode : canonical.mode ≠ UnitMode.affinePoint) :
+    NormalizationClassAdditiveFiber canonical unitId dimension
+      (normalizationClassZero canonical) := by
+  simp [NormalizationClassAdditiveFiber, normalizationClassZero,
+    canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation,
+    normalizeMagnitude_identity, hMode]
+
+/-- Canonical negation preserves membership in the fixed additive fiber. -/
+theorem normalizationClassNegate_mem_additiveFiber
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    (a : NormalizationClass canonical)
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a) :
+    NormalizationClassAdditiveFiber canonical unitId dimension
+      (normalizationClassNegate canonical a) := by
+  simp [NormalizationClassAdditiveFiber, normalizationClassNegate,
+    canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation,
+    normalizeMagnitude_identity, ha.1, ha.2.1, ha.2.2.1, ha.2.2.2.2]
+
+/-- Addition is closed within the fixed additive semantic fiber. Its
+    result is represented in the canonical target unit and therefore
+    retains the fiber's dimension, kind, mode, and unit identity. -/
+theorem normalizationClassAdd_mem_additiveFiber
+    (canonical : UnitSpec) (unitId : Nat) (dimension : List Int)
+    {a b : NormalizationClass canonical}
+    (ha : NormalizationClassAdditiveFiber canonical unitId dimension a)
+    (hb : NormalizationClassAdditiveFiber canonical unitId dimension b) :
+    NormalizationClassAdditiveFiber canonical unitId dimension
+      (normalizationClassAdd canonical unitId dimension a b
+        (normalizationClassAdditiveFiber_add_compatible
+          canonical unitId dimension ha hb)) := by
+  simp [NormalizationClassAdditiveFiber, normalizationClassAdd,
+    canonicalQuantityOnClass_mk, canonicalQuantityOfRepresentation,
+    normalizeMagnitude_identity, ha.2.2.2.2]
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
