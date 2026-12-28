@@ -3662,4 +3662,89 @@ def NormalizationClassSemanticGradeFamily.additiveGroup
     (F.canonicalUnitId g) (gradeOf g).dimension (F.nonAffine g)
 
 
+/-- A multiplication rule is aligned with a semantic grading when its
+    input and output canonical units, unit identifiers, and dimensions
+    agree with the corresponding grade-indexed carriers. This is the
+    explicit compatibility contract needed before transporting products
+    into the graded family. -/
+structure NormalizationClassGradedMultiplicationCompatibility
+    {Grade : Type} [DecidableEq Grade]
+    (G : RelaticaSemanticGrading)
+    (F : NormalizationClassSemanticGradeFamily Grade
+      (fun g => (G.toRelaticaGrading).Grade))
+    (gradeOf : Grade → RelaticaSemanticGrade)
+    (left right : Grade) where
+  rule : NormalizationClassMultiplicationRule
+  left_canonical : rule.leftCanonical = F.canonicalUnit left
+  right_canonical : rule.rightCanonical = F.canonicalUnit right
+  result_canonical :
+    rule.resultCanonical = F.canonicalUnit (G.compose (gradeOf left) (gradeOf right))
+  left_unit_id : rule.leftUnitId = F.canonicalUnitId left
+  right_unit_id : rule.rightUnitId = F.canonicalUnitId right
+  result_unit_id :
+    rule.resultUnitId =
+      F.canonicalUnitId (G.compose (gradeOf left) (gradeOf right))
+  left_dimension : rule.leftDimension = (gradeOf left).dimension
+  right_dimension : rule.rightDimension = (gradeOf right).dimension
+  result_dimension :
+    rule.resultDimension =
+      (G.compose (gradeOf left) (gradeOf right)).dimension
+
+/-- The compatibility contract exposes the dimensional multiplication
+    equation for the exact grades selected by the semantic grading. -/
+theorem NormalizationClassGradedMultiplicationCompatibility.dimension_closed
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {F : NormalizationClassSemanticGradeFamily Grade
+      (fun g => (G.toRelaticaGrading).Grade)}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    {left right : Grade}
+    (C : NormalizationClassGradedMultiplicationCompatibility
+      G F gradeOf left right) :
+    combineDimensionVectors false (gradeOf left).dimension
+      (gradeOf right).dimension =
+      some (G.compose (gradeOf left) (gradeOf right)).dimension := by
+  rw [← C.left_dimension, ← C.right_dimension, ← C.result_dimension]
+  exact C.rule.dimensionRule
+
+/-- A graded multiplication signature assigns one compatible typed
+    multiplication rule to every ordered pair of grades. This is the
+    signature-level assembly point; the algebraic laws remain separate
+    proof obligations and are not inferred from dimensional closure. -/
+structure NormalizationClassGradedMultiplicationSignature
+    {Grade : Type} [DecidableEq Grade]
+    (G : RelaticaSemanticGrading)
+    (F : NormalizationClassSemanticGradeFamily Grade
+      (fun g => (G.toRelaticaGrading).Grade))
+    (gradeOf : Grade → RelaticaSemanticGrade) where
+  compatibility : ∀ left right,
+    NormalizationClassGradedMultiplicationCompatibility
+      G F gradeOf left right
+
+/-- A concrete graded-family package combines the actual quotient
+    carriers, their additive groups, and a fully grade-aligned
+    multiplication signature. Associativity, commutativity, and
+    distributivity are intentionally left as explicit algebraic
+    obligations for the next proof layer. -/
+structure NormalizationClassGradedAlgebraicPackage
+    {Grade : Type} [DecidableEq Grade]
+    (G : RelaticaSemanticGrading)
+    (gradeOf : Grade → RelaticaSemanticGrade) where
+  fibers : NormalizationClassSemanticGradeFamily Grade gradeOf
+  multiplication :
+    NormalizationClassGradedMultiplicationSignature
+      G fibers gradeOf
+
+/-- Every grade in the package carries its previously established
+    commutative additive group. -/
+def NormalizationClassGradedAlgebraicPackage.additiveGroup
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (g : Grade) :
+    RelaticaCommutativeAdditiveGroup (P.fibers.Carrier g) :=
+  P.fibers.additiveGroup g
+
+
 end Relatica
