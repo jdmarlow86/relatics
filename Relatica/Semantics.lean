@@ -4165,4 +4165,72 @@ theorem NormalizationClassGradedAlgebraicPackage.multiply_add_distrib_right
     a.1 b.1 c.1 hbc ha hb hc hSum hProducts
 
 
+/-- A finite-support element of the direct sum of a graded algebraic
+    family. Each grade retains its own carrier, while only finitely many
+    components may differ from that grade's additive zero. The support
+    witness is explicit, avoiding any assumption that the grade space itself
+    is finite. -/
+structure RelaticaGradedDirectSum
+    {G : RelaticaGrading}
+    [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) where
+  component : (g : G.Grade) → A.Carrier g
+  support : Finset G.Grade
+  outside_support : ∀ g, g ∉ support → component g = A.zero g
+
+namespace RelaticaGradedDirectSum
+
+/-- The zero element has no nonzero graded components. -/
+def zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    RelaticaGradedDirectSum A where
+  component := A.zero
+  support := ∅
+  outside_support := by
+    intro g hg
+    exact A.zero_add g (A.zero g) |>.symm
+
+/-- Embed one homogeneous element into the direct sum, with every other
+    grade set to its additive zero. -/
+def single
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g : G.Grade) (a : A.Carrier g) :
+    RelaticaGradedDirectSum A where
+  component := fun h => if h = g then
+    cast (congrArg A.Carrier (by rfl)) a else A.zero h
+  support := {g}
+  outside_support := by
+    intro h hh
+    have hne : h ≠ g := by
+      intro heq
+      exact hh (Finset.mem_singleton.mpr heq)
+    simp [hne]
+
+/-- Projection onto a selected homogeneous component. -/
+def project
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x : RelaticaGradedDirectSum A) (g : G.Grade) :
+    A.Carrier g :=
+  x.component g
+
+@[simp] theorem project_single_same
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g : G.Grade) (a : A.Carrier g) :
+    (single A g a).project g = a := by
+  simp [project, single]
+
+@[simp] theorem project_single_other
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) (a : A.Carrier g) (hne : h ≠ g) :
+    (single A g a).project h = A.zero h := by
+  simp [project, single, hne]
+
+end RelaticaGradedDirectSum
+
+
 end Relatica
