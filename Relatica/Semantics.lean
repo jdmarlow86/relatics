@@ -1433,6 +1433,117 @@ theorem normalizationClassMultiplicationRule_dimension
       some rule.resultDimension :=
   rule.dimensionRule
 
+/-- Typed multiplication is independent of the chosen quotient
+    representatives. Equal input classes have equal normalized magnitudes,
+    and the result is constructed in one fixed output unit family. -/
+theorem normalizationClassMultiply_respects_class_equality
+    (rule : NormalizationClassMultiplicationRule)
+    {a a' : NormalizationClass rule.leftCanonical}
+    {b b' : NormalizationClass rule.rightCanonical}
+    (haEq : a = a') (hbEq : b = b')
+    (ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b)
+    (ha' : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a')
+    (hb' : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b') :
+    normalizationClassMultiply rule a b ha hb =
+      normalizationClassMultiply rule a' b' ha' hb' := by
+  subst a'
+  subst b'
+  rfl
+
+/-- Left distributivity for typed multiplication, provided the sum is a
+    valid left input and both products inhabit one additive output fiber.
+    This explicitly separates dimensional typing from additive closure. -/
+theorem normalizationClassMultiply_add_distrib_left
+    (rule : NormalizationClassMultiplicationRule)
+    (leftUnitId rightUnitId resultUnitId : Nat)
+    (leftDimension resultDimension : List Int)
+    (a b : NormalizationClass rule.leftCanonical)
+    (c : NormalizationClass rule.rightCanonical)
+    (hab : NormalizationClassAdditionCompatible rule.leftCanonical
+      leftUnitId leftDimension a b)
+    (ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension b)
+    (hc : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension c)
+    (hSum : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension
+      (normalizationClassAdd rule.leftCanonical leftUnitId leftDimension a b hab))
+    (hProducts : NormalizationClassAdditionCompatible rule.resultCanonical
+      resultUnitId resultDimension
+      (normalizationClassMultiply rule a c ha hc)
+      (normalizationClassMultiply rule b c hb hc)) :
+    normalizationClassMultiply rule
+      (normalizationClassAdd rule.leftCanonical leftUnitId leftDimension a b hab)
+      c hSum hc =
+    normalizationClassAdd rule.resultCanonical resultUnitId resultDimension
+      (normalizationClassMultiply rule a c ha hc)
+      (normalizationClassMultiply rule b c hb hc) hProducts := by
+  apply Quotient.sound
+  refine ⟨unitFamilyEquivalent_refl rule.resultCanonical, ?_⟩
+  apply Rational.ext
+  change
+    (normalizeMagnitudeOnClass rule.leftCanonical
+      (normalizationClassAdd rule.leftCanonical leftUnitId leftDimension a b hab)).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical c).value =
+    (normalizeMagnitudeOnClass rule.leftCanonical a).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical c).value +
+    (normalizeMagnitudeOnClass rule.leftCanonical b).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical c).value
+  rw [normalizeMagnitudeOnClass_add]
+  exact _root_.mul_add _ _ _
+
+/-- Right distributivity follows by applying left distributivity after
+    swapping the two input fibers. The rule's input fields must be swapped
+    accordingly; this theorem is stated only for an explicitly supplied
+    reversed multiplication rule. -/
+theorem normalizationClassMultiply_add_distrib_right
+    (rule : NormalizationClassMultiplicationRule)
+    (leftUnitId rightUnitId resultUnitId : Nat)
+    (rightDimension resultDimension : List Int)
+    (a : NormalizationClass rule.leftCanonical)
+    (b c : NormalizationClass rule.rightCanonical)
+    (hbc : NormalizationClassAdditionCompatible rule.rightCanonical
+      rightUnitId rightDimension b c)
+    (ha : NormalizationClassMultiplicationInput rule.leftCanonical
+      rule.leftUnitId rule.leftDimension a)
+    (hb : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension b)
+    (hc : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension c)
+    (hSum : NormalizationClassMultiplicationInput rule.rightCanonical
+      rule.rightUnitId rule.rightDimension
+      (normalizationClassAdd rule.rightCanonical rightUnitId rightDimension b c hbc))
+    (hProducts : NormalizationClassAdditionCompatible rule.resultCanonical
+      resultUnitId resultDimension
+      (normalizationClassMultiply rule a b ha hb)
+      (normalizationClassMultiply rule a c ha hc)) :
+    normalizationClassMultiply rule a
+      (normalizationClassAdd rule.rightCanonical rightUnitId rightDimension b c hbc)
+      ha hSum =
+    normalizationClassAdd rule.resultCanonical resultUnitId resultDimension
+      (normalizationClassMultiply rule a b ha hb)
+      (normalizationClassMultiply rule a c ha hc) hProducts := by
+  apply Quotient.sound
+  refine ⟨unitFamilyEquivalent_refl rule.resultCanonical, ?_⟩
+  apply Rational.ext
+  change
+    (normalizeMagnitudeOnClass rule.leftCanonical a).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical
+        (normalizationClassAdd rule.rightCanonical rightUnitId rightDimension b c hbc)).value =
+    (normalizeMagnitudeOnClass rule.leftCanonical a).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical b).value +
+    (normalizeMagnitudeOnClass rule.leftCanonical a).value *
+      (normalizeMagnitudeOnClass rule.rightCanonical c).value
+  rw [normalizeMagnitudeOnClass_add]
+  exact _root_.mul_add _ _ _
+
 /-- Semantic equivalence of canonical quantities preserves and reflects
     strict canonical ordering. -/
 theorem canonicalQuantityEquivalent_lt_iff
