@@ -3917,4 +3917,107 @@ theorem NormalizationClassGradedAlgebraicPackage.multiply_assoc_magnitude
     (normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) c.1)
 
 
+/-- The rational wrapper is extensional in its stored exact rational value.
+    This converts value-level equivalence into equality when a quotient
+    construction requires equality of normalized magnitudes. -/
+theorem Rational.equivalent_eq {a b : Rational}
+    (h : Rational.Equivalent a b) : a = b := by
+  cases a with
+  | mk av =>
+    cases b with
+    | mk bv =>
+      change av = bv at h
+      cases h
+      rfl
+
+/-- Packaged multiplication is commutative as an equality of quotient
+    carrier elements, not merely as an equivalence of scalar magnitudes.
+    The output grade is aligned using the grading's commutativity law. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_comm
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left right : Grade)
+    (a : P.fibers.Carrier left)
+    (b : P.fibers.Carrier right) :
+    P.multiply left right a b =
+      cast (congrArg P.fibers.Carrier
+        (G.compose_comm (gradeOf left) (gradeOf right)))
+        (P.multiply right left b a) := by
+  have hgrade := G.compose_comm (gradeOf left) (gradeOf right)
+  cases hgrade
+  apply Subtype.ext
+  apply Quotient.sound
+  constructor
+  · exact unitFamilyEquivalent_refl
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+  · have hm := P.multiply_magnitude left right a b
+    have hn := P.multiply_magnitude right left b a
+    change normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+      (P.multiply left right a b).1 =
+      normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit (G.compose (gradeOf left) (gradeOf right)))
+      (P.multiply right left b a).1
+    rw [hm, hn]
+    exact Rational.equivalent_eq (Rational.multiply_comm
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit left) a.1)
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) b.1))
+
+/-- Packaged multiplication is associative as an equality of quotient
+    carrier elements. The grading's associativity equality identifies the
+    two output grades, and quotient soundness reduces the result to exact
+    associativity of normalized rational multiplication. -/
+theorem NormalizationClassGradedAlgebraicPackage.multiply_assoc
+    {Grade : Type} [DecidableEq Grade]
+    {G : RelaticaSemanticGrading}
+    {gradeOf : Grade → RelaticaSemanticGrade}
+    (P : NormalizationClassGradedAlgebraicPackage G gradeOf)
+    (left middle right : Grade)
+    (a : P.fibers.Carrier left)
+    (b : P.fibers.Carrier middle)
+    (c : P.fibers.Carrier right) :
+    cast (congrArg P.fibers.Carrier
+      (G.compose_assoc (gradeOf left) (gradeOf middle) (gradeOf right)))
+      (P.multiply (G.compose (gradeOf left) (gradeOf middle))
+        right (P.multiply left middle a b) c) =
+      P.multiply left (G.compose middle right) a
+        (P.multiply middle right b c) := by
+  have hgrade := G.compose_assoc (gradeOf left) (gradeOf middle)
+    (gradeOf right)
+  cases hgrade
+  apply Subtype.ext
+  apply Quotient.sound
+  constructor
+  · exact unitFamilyEquivalent_refl
+      (P.fibers.canonicalUnit
+        (G.compose (G.compose (gradeOf left) (gradeOf middle))
+          (gradeOf right)))
+  · have hLeftInner := P.multiply_magnitude left middle a b
+    have hRightInner := P.multiply_magnitude middle right b c
+    have hLeft := P.multiply_magnitude
+      (G.compose (gradeOf left) (gradeOf middle)) right
+      (P.multiply left middle a b) c
+    have hRight := P.multiply_magnitude left
+      (G.compose middle right) a (P.multiply middle right b c)
+    change normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit
+        (G.compose (G.compose (gradeOf left) (gradeOf middle))
+          (gradeOf right)))
+      (P.multiply (G.compose (gradeOf left) (gradeOf middle))
+        right (P.multiply left middle a b) c).1 =
+      normalizeMagnitudeOnClass
+      (P.fibers.canonicalUnit
+        (G.compose (gradeOf left)
+          (G.compose (gradeOf middle) (gradeOf right))))
+      (P.multiply left (G.compose middle right) a
+        (P.multiply middle right b c)).1
+    rw [hLeft, hRight, hLeftInner, hRightInner]
+    exact Rational.equivalent_eq (Rational.multiply_assoc
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit left) a.1)
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit middle) b.1)
+      (normalizeMagnitudeOnClass (P.fibers.canonicalUnit right) c.1))
+
+
 end Relatica
