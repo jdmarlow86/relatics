@@ -5166,6 +5166,38 @@ theorem foldl_add_perm_append_zero_terms
       (foldl_add_append_zero_terms g right extra summand hextra).symm
 
 
+/-- Finite-fold extensibility: two enumerations may differ by a
+    permutation of their shared contributions, and each may independently
+    contain a finite extension consisting only of zero-valued terms. The
+    resulting additive folds are equal. -/
+theorem foldl_add_extensible
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (summand : α → A.Carrier g)
+    {left right leftExtra rightExtra : List α}
+    (hperm : left.Perm right)
+    (hleftZero : ∀ a, a ∈ leftExtra → summand a = A.zero g)
+    (hrightZero : ∀ a, a ∈ rightExtra → summand a = A.zero g) :
+    (left ++ leftExtra).foldl
+      (fun current a => A.add g current (summand a)) (A.zero g) =
+    (right ++ rightExtra).foldl
+      (fun current a => A.add g current (summand a)) (A.zero g) := by
+  calc
+    (left ++ leftExtra).foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) =
+      left.foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) :=
+      foldl_add_append_zero_terms g left leftExtra summand hleftZero
+    _ = right.foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) :=
+      foldl_add_perm g summand hperm (A.zero g)
+    _ = (right ++ rightExtra).foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) :=
+      (foldl_add_append_zero_terms g right rightExtra summand
+        hrightZero).symm
+
+
 /-- Convolution-specific finite-fold principle. Once homogeneous grade
     pairs have been transported into a fixed output fiber, permutation of
     the common pairs and insertion of pairs whose products are zero do not
