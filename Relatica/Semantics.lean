@@ -4674,6 +4674,35 @@ def convolution
     (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
     (convolution A x y).project g = convolutionComponent A x y g := rfl
 
+
+/-- Homogeneous multiplication depends only on the represented components,
+    not on the finite-support certificates carried by the direct-sum records. -/
+theorem productTerm_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (a b : G.Grade) :
+    productTerm A x y a b = productTerm A x' y' a b := by
+  simp [productTerm, hx a, hy b]
+
+/-- For a fixed supported grade pair and output-grade witness, the
+    transported homogeneous summand is independent of the representatives'
+    component functions. -/
+theorem productSummand_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (g : G.Grade)
+    (p : {p : G.Grade × G.Grade // p ∈ productPairs x y g})
+    (p' : {p : G.Grade × G.Grade // p ∈ productPairs x' y' g})
+    (hp : p.val = p'.val) :
+    productSummand x y g p =
+      productSummand x' y' g p' := by
+  subst hp
+  simp [productSummand, productTerm, hx, hy]
+
 end RelaticaGradedDirectSum
 
 
