@@ -5278,6 +5278,32 @@ theorem convolutionComponent_eq_filtered_fold
     (productSummand x y g) keep hzero (A.zero g)
 
 
+/-- The actual convolution component can be reduced to precisely those
+    attached grade pairs whose homogeneous product is nonzero. The omitted
+    attached terms vanish after transport into the requested output fiber. -/
+theorem convolutionComponent_eq_nonzero_filtered_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x y g =
+      (((productPairs x y g).attach.toList).filter
+        (fun p => productTerm A x y p.val.1 p.val.2 ≠
+          A.zero (G.multiply p.val.1 p.val.2))).foldl
+        (fun acc p => A.add g acc (productSummand x y g p))
+        (A.zero g) := by
+  apply convolutionComponent_eq_filtered_fold (A := A) x y g
+    (keep := fun p =>
+      productTerm A x y p.val.1 p.val.2 ≠
+        A.zero (G.multiply p.val.1 p.val.2))
+  intro p hnot
+  have hterm :
+      productTerm A x y p.val.1 p.val.2 =
+        A.zero (G.multiply p.val.1 p.val.2) := by
+    by_contra hnz
+    exact hnot hnz
+  simp [productSummand, hterm]
+
+
 /-- Equivalent inputs have the same proof-independent enumeration of
     nonzero convolution grade pairs. Mapping attached elements to their
     underlying pairs removes the membership-proof component, leaving a
