@@ -125,6 +125,26 @@ After the required mathematical foundations are available, investigate:
 
 **Target demonstration:** Represent a meaningful spacetime geometry and verify selected mathematical properties before attempting broad field-equation formalization.
 
+##### Gravitational waves and dynamic spacetime geometry
+
+**Status:** Proposed long-term research branch within general relativity; not an active implementation milestone.
+
+Investigate how propagating gravitational disturbances arise from and affect spacetime geometry, and how Relatica can represent the relationship between metric perturbations, curvature, and observable relative motion.
+
+Research milestones:
+
+1. **Metric perturbations:** Define a background spacetime metric and a perturbed metric, such as the weak-field representation (g_{\mu\nu}=\bar g_{\mu\nu}+h_{\mu\nu}). Specify the assumptions and approximation regime.
+2. **Linearized wave propagation:** Formalize the appropriate linearized Einstein equations and characterize propagating solutions, including their constraints and gauge freedom.
+3. **Curvature response:** Establish how a metric perturbation contributes to the relevant curvature tensors, distinguishing coordinate-dependent descriptions from invariant geometric content.
+4. **Geodesic deviation and tidal effects:** Represent nearby freely falling worldlines and verify how curvature governs their relative acceleration. Relate the formal result to the physical stretching and squeezing associated with a passing wave.
+5. **Energy and momentum:** Investigate the energy and momentum carried by gravitational waves and suitable flux descriptions. Preserve the distinction between approximate or averaged descriptions and the absence of a general, coordinate-independent local gravitational energy-density tensor in general relativity.
+6. **Beyond the linear approximation:** Study selected nonlinear wave solutions and the limits of perturbative descriptions.
+7. **Interactions and propagation:** Investigate wave interaction with matter, boundary conditions, background geometry, and other spacetime structures.
+
+**Target demonstration:** In a clearly specified linearized-gravity model, formally verify that a propagating metric perturbation produces the predicted curvature and geodesic-deviation response. State the background assumptions, gauge treatment, approximation order, and validity conditions explicitly.
+
+The first model should be deliberately narrow: a well-defined background, a valid linearized wave solution, and a derivation connecting its curvature to the relative acceleration of nearby test bodies. Broader claims about wave energy, nonlinear behavior, or general solutions should wait for the necessary mathematical foundations and separate validation.
+
 #### 5. Comparative mathematical structures
 
 Compare how the formalized theories represent:
@@ -153,11 +173,10 @@ Only after the preceding representations are sufficiently mature, investigate wh
 
 ### Relationship to active development
 
-This theoretical track does not replace or reorder the active evaluator, typing, effect-soundness, preservation, progress, determinism, and simulation work. Its first practical experiment is special relativity, but implementation should begin only when the required arithmetic, dimensional, transformation, and proof foundations are ready.
+This theoretical track does not replace or reorder the active evaluator, typing, effect-soundness, preservation, progress, determinism, and simulation work. Its first practical experiment is special relativity, but implementation should begin only when the required arithmetic, dimensional, transformation, and proof foundations are ready. The gravitational-wave branch is subordinate to this staged research progression and must not displace active implementation or verification milestones.
 
 ---
 
 ## Roadmap governance
 
 Roadmap entries distinguish accepted architectural directions from completed formal results. A direction may be accepted for investigation while its definitions, semantics, implementation, and proofs remain open. Milestones should be marked complete only when their stated evidence and validation requirements have actually been met.
-
