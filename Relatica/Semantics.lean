@@ -4841,6 +4841,27 @@ theorem productTerm_zero_when_pair_omitted
       rw [hy b, y'.outside_support b hb]
     exact productTerm_zero_of_right_component_zero A x y hz
 
+
+/-- When a supported pair in one representation is absent from an
+    equivalent representation, its transported convolution summand is
+    zero in the exact output fiber. This turns the product-term zero law
+    into a statement directly about the finite convolution fold. -/
+theorem productSummand_zero_when_other_omits
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    {a b : G.Grade}
+    (ha : a ∈ x.support) (hb : b ∈ y.support)
+    (hnot : (a, b) ∉ productPairs x' y' (G.multiply a b)) :
+    productSummand x y (G.multiply a b)
+      ⟨(a, b), by
+        simp [productPairs, ha, hb]⟩ =
+      A.zero (G.multiply a b) := by
+  simp only [productSummand]
+  simpa using productTerm_zero_when_pair_omitted
+    (A := A) hx hy hnot
+
 end RelaticaGradedDirectSum
 
 
