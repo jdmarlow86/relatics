@@ -4902,6 +4902,60 @@ theorem foldl_add_append_zero_terms
     (prefix.foldl
       (fun current p => A.add g current (summand p)) (A.zero g))
 
+
+/-- A finite additive fold is invariant under swapping two adjacent
+    contributions. Associativity moves the accumulator aside, and
+    commutativity exchanges the two contributions. -/
+theorem foldl_add_adjacent_swap
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) (f : α → A.Carrier g)
+    (acc : A.Carrier g) (a b : α) (tail : List α) :
+    (a :: b :: tail).foldl
+      (fun current item => A.add g current (f item)) acc =
+    (b :: a :: tail).foldl
+      (fun current item => A.add g current (f item)) acc := by
+  simp only [List.foldl_cons]
+  have hswap :
+      A.add g (A.add g acc (f a)) (f b) =
+        A.add g (A.add g acc (f b)) (f a) := by
+    calc
+      A.add g (A.add g acc (f a)) (f b) =
+          A.add g acc (A.add g (f a) (f b)) :=
+        A.add_assoc g acc (f a) (f b)
+      _ = A.add g acc (A.add g (f b) (f a)) := by
+        rw [A.add_comm g (f a) (f b)]
+      _ = A.add g (A.add g acc (f b)) (f a) :=
+        (A.add_assoc g acc (f b) (f a)).symm
+  exact congrArg
+    (fun seed => tail.foldl
+      (fun current item => A.add g current (f item)) seed) hswap
+
+/-- Finite additive folds depend only on the multiset of their
+    contributions, not on the enumeration order. This is the permutation
+    invariance needed when two support certificates enumerate the same
+    grade pairs differently. -/
+theorem foldl_add_perm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (f : α → A.Carrier g) {left right : List α}
+    (hperm : left.Perm right) (acc : A.Carrier g) :
+    left.foldl
+      (fun current item => A.add g current (f item)) acc =
+    right.foldl
+      (fun current item => A.add g current (f item)) acc := by
+  induction hperm with
+  | nil => rfl
+  | cons a h ih =>
+      simp only [List.foldl_cons]
+      exact congrArg
+        (fun seed => seed) ih
+  | swap a b tail =>
+      exact foldl_add_adjacent_swap g f acc a b tail
+  | trans h₁ h₂ ih₁ ih₂ =>
+      exact ih₁.trans ih₂
+
 end RelaticaGradedDirectSum
 
 
