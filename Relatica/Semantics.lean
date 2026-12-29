@@ -5198,6 +5198,54 @@ theorem convolution_pair_fold_invariant
           symm
           exact foldl_add_append_zero_terms g common rightExtra term hrightZero
 
+
+/-- Filtering zero-valued entries out of a finite additive fold does not
+    change its value. This is the list-level bridge between convolution's
+    actual attached-pair enumeration and the common nonzero pair finset. -/
+theorem foldl_add_eq_foldl_filter_nonzero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (terms : List α) (summand : α → A.Carrier g)
+    (keep : α → Prop) [DecidablePred keep]
+    (hzero : ∀ a, ¬ keep a → summand a = A.zero g)
+    (acc : A.Carrier g) :
+    terms.foldl
+        (fun current a => A.add g current (summand a)) acc =
+      (terms.filter keep).foldl
+        (fun current a => A.add g current (summand a)) acc := by
+  induction terms generalizing acc with
+  | nil => rfl
+  | cons a rest ih =>
+      by_cases hk : keep a
+      · simp only [List.filter_cons, hk, List.foldl_cons]
+        exact ih (A.add g acc (summand a))
+      · simp only [List.filter_cons, hk, if_false, List.foldl_cons]
+        rw [hzero a hk, A.add_zero]
+        exact ih acc
+
+/-- The common nonzero-filter theorem therefore applies to every actual
+    convolution fold after zero-valued attached pairs have been removed.
+    This formulation leaves the dependent pair-to-output transport visible
+    in the summand function, rather than hiding it behind a scalar proxy. -/
+theorem convolutionComponent_eq_filtered_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade)
+    (keep :
+      {p : G.Grade × G.Grade // p ∈ productPairs x y g} → Prop)
+    [DecidablePred keep]
+    (hzero : ∀ p, ¬ keep p →
+      productSummand x y g p = A.zero g) :
+    convolutionComponent A x y g =
+      ((productPairs x y g).attach.toList.filter keep).foldl
+        (fun acc p => A.add g acc (productSummand x y g p))
+        (A.zero g) := by
+  exact foldl_add_eq_foldl_filter_nonzero g
+    (productPairs x y g).attach.toList
+    (productSummand x y g) keep hzero (A.zero g)
+
+
 end RelaticaGradedDirectSum
 
 
