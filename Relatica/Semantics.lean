@@ -4814,6 +4814,49 @@ theorem convolution_respects_equivalent_of_productPairs_eq
     hx hy g (hpairs g)
 
 
+
+/-- Every grade pair present in one convolution pair set but absent from
+    an equivalent pair set has zero homogeneous product. This states the
+    symmetric-difference fact directly for the actual filtered pair sets,
+    before the dependent transport into the output fiber. -/
+theorem productTerm_zero_on_pair_set_difference
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    {g : G.Grade} {p : G.Grade × G.Grade}
+    (hp : p ∈ productPairs x y g)
+    (hnot : p ∉ productPairs x' y' g) :
+    productTerm A x y p.1 p.2 =
+      A.zero (G.multiply p.1 p.2) := by
+  have hgrade : G.multiply p.1 p.2 = g :=
+    (Finset.mem_filter.mp hp).2
+  apply productTerm_zero_when_pair_omitted (A := A) hx hy
+  intro hother
+  apply hnot
+  simpa [productPairs, hgrade] using hother
+
+/-- The same symmetric-difference zero law in the reverse direction. -/
+theorem productTerm_zero_on_pair_set_difference_rev
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y')
+    {g : G.Grade} {p : G.Grade × G.Grade}
+    (hp : p ∈ productPairs x' y' g)
+    (hnot : p ∉ productPairs x y g) :
+    productTerm A x' y' p.1 p.2 =
+      A.zero (G.multiply p.1 p.2) := by
+  have hgrade : G.multiply p.1 p.2 = g :=
+    (Finset.mem_filter.mp hp).2
+  apply productTerm_zero_when_pair_omitted (A := A)
+    (x := x') (x' := x) (y := y') (y' := y)
+    (Equivalent.symm hx) (Equivalent.symm hy)
+  intro hother
+  apply hnot
+  simpa [productPairs, hgrade] using hother
+
+
 /-- Right cancellation follows from the additive-group axioms. -/
 theorem add_right_cancel
     {G : RelaticaGrading} [DecidableEq G.Grade]
