@@ -5286,7 +5286,7 @@ theorem productPairs_nonzero_attach_values_eq
     {G : RelaticaGrading} [DecidableEq G.Grade]
     {A : RelaticaGradedAlgebraicFamily G}
     {x x' y y' : RelaticaGradedDirectSum A}
-    (hx : Equivalent x x') (hy : Equivalent y')
+    (hx : Equivalent x x') (hy : Equivalent y y')
     (g : G.Grade) :
     ((productPairs x y g).filter
         (fun p => productTerm A x y p.1 p.2 ≠
@@ -5298,6 +5298,32 @@ theorem productPairs_nonzero_attach_values_eq
     (fun s : Finset (G.Grade × G.Grade) =>
       s.attach.toList.map Subtype.val)
     (productPairs_nonzero_filter_eq (A := A) hx hy g)
+
+
+/-- For every pair in the common nonzero-contribution finset, the two
+    dependent attached summands agree after their membership proofs are
+    supplied by the respective pair sets. This is the pointwise bridge
+    from the shared raw-pair enumeration back into the output-grade fiber. -/
+theorem productSummand_eq_on_common_nonzero_pair
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (g : G.Grade) (p : G.Grade × G.Grade)
+    (hp : p ∈ (productPairs x y g).filter
+      (fun q => productTerm A x y q.1 q.2 ≠
+        A.zero (G.multiply q.1 q.2))) :
+    productSummand x y g
+        ⟨p, (Finset.mem_filter.mp hp).1⟩ =
+      productSummand x' y' g
+        ⟨p, (Finset.mem_filter.mp
+          ((productPairs_nonzero_filter_eq (A := A) hx hy g).mp hp)).1⟩ := by
+  exact productSummand_respects_equivalent
+    (A := A) hx hy g
+    ⟨p, (Finset.mem_filter.mp hp).1⟩
+    ⟨p, (Finset.mem_filter.mp
+      ((productPairs_nonzero_filter_eq (A := A) hx hy g).mp hp)).1⟩
+    rfl
 
 
 end RelaticaGradedDirectSum
