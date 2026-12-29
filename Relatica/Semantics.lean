@@ -5304,6 +5304,73 @@ theorem convolutionComponent_eq_nonzero_filtered_fold
   simp [productSummand, hterm]
 
 
+/-- A homogeneous product expressed directly in the raw grade-pair
+    coordinates. The conditional grade check makes this definition
+    independent of any attached-finset membership proof. -/
+def productSummandOnPair
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : G.Grade × G.Grade) : A.Carrier g :=
+  if h : G.multiply p.1 p.2 = g then
+    cast (congrArg A.Carrier h)
+      (productTerm A x y p.1 p.2)
+  else
+    A.zero g
+
+/-- On an attached convolution pair, the raw-pair summand agrees with the
+    dependent summand. The latter's membership proof supplies the grade
+    equality used by the former. -/
+theorem productSummand_eq_productSummandOnPair
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : {p : G.Grade × G.Grade // p ∈ productPairs x y g}) :
+    productSummand x y g p =
+      productSummandOnPair A x y g p.val := by
+  have hgrade : G.multiply p.val.1 p.val.2 = g :=
+    (Finset.mem_filter.mp p.property).2
+  simp [productSummand, productSummandOnPair, hgrade]
+
+/-- Mapping a finite fold's indices to raw grade pairs commutes with the
+    fold when its summand depends only on those raw pairs. -/
+theorem foldl_add_map_indices
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α β : Type}
+    (indices : List α) (value : α → β)
+    (summand : β → A.Carrier g) (acc : A.Carrier g) :
+    indices.foldl
+      (fun current a => A.add g current (summand (value a))) acc =
+    (indices.map value).foldl
+      (fun current b => A.add g current (summand b)) acc := by
+  induction indices generalizing acc with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.foldl_cons, List.map_cons]
+      exact ih (A.add g acc (summand (value a)))
+
+/-- The nonzero-filtered convolution component can be evaluated as a fold
+    over raw grade pairs, with no dependent membership proofs in its index
+    type. This prepares the two representatives' folds for direct alignment. -/
+theorem convolutionComponent_eq_nonzero_raw_pair_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x y g =
+      ((((productPairs x y g).filter
+        (fun p => productTerm A x y p.1 p.2 ≠
+          A.zero (G.multiply p.1 p.2))).attach.toList.map Subtype.val).foldl
+        (fun acc p => A.add g acc (productSummandOnPair A x y g p))
+        (A.zero g)) := by
+  rw [convolutionComponent_eq_nonzero_filtered_fold]
+  rw [foldl_add_map_indices]
+  apply congrArg
+  apply List.foldl_congr
+  intro p hp
+  exact productSummand_eq_productSummandOnPair A x y g p
+
+
 /-- Equivalent inputs have the same proof-independent enumeration of
     nonzero convolution grade pairs. Mapping attached elements to their
     underlying pairs removes the membership-proof component, leaving a
