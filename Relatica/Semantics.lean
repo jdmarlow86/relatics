@@ -4984,6 +4984,39 @@ theorem foldl_add_perm_append_zero_terms
         (fun current a => A.add g current (summand a)) (A.zero g) :=
       (foldl_add_append_zero_terms g right extra summand hextra).symm
 
+
+/-- Convolution-specific finite-fold principle. Once homogeneous grade
+    pairs have been transported into a fixed output fiber, permutation of
+    the common pairs and insertion of pairs whose products are zero do not
+    change their accumulated contribution. The caller supplies the
+    grade-pair enumeration and its zero proof, keeping dependent grade
+    transport explicit at the boundary. -/
+theorem convolution_pair_fold_invariant
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade)
+    (term : G.Grade × G.Grade → A.Carrier g)
+    {common leftExtra rightExtra :
+      List (G.Grade × G.Grade)}
+    (hcommon : common.Perm common)
+    (hleftZero : ∀ p, p ∈ leftExtra → term p = A.zero g)
+    (hrightZero : ∀ p, p ∈ rightExtra → term p = A.zero g) :
+    (common ++ leftExtra).foldl
+        (fun acc p => A.add g acc (term p)) (A.zero g) =
+    (common ++ rightExtra).foldl
+        (fun acc p => A.add g acc (term p)) (A.zero g) := by
+  calc
+    (common ++ leftExtra).foldl
+        (fun acc p => A.add g acc (term p)) (A.zero g) =
+      common.foldl
+        (fun acc p => A.add g acc (term p)) (A.zero g) := by
+          exact foldl_add_append_zero_terms g common leftExtra term hleftZero
+    _ =
+      (common ++ rightExtra).foldl
+        (fun acc p => A.add g acc (term p)) (A.zero g) := by
+          symm
+          exact foldl_add_append_zero_terms g common rightExtra term hrightZero
+
 end RelaticaGradedDirectSum
 
 
