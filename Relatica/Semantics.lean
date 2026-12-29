@@ -4818,6 +4818,26 @@ theorem productTerm_zero_of_right_component_zero
     productTerm A x y a b = A.zero (G.multiply a b) := by
   simp [productTerm, hb, mul_zero_right]
 
+
+/-- If an equivalent representation omits a supported grade pair, the
+    corresponding homogeneous product is zero. This is the key bridge
+    between differing support certificates: omitted pairs cannot affect
+    the convolution value. -/
+theorem productTerm_zero_when_pair_omitted
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y')
+    {a b : G.Grade}
+    (hnot : (a, b) ∉ productPairs x' y' (G.multiply a b)) :
+    productTerm A x y a b = A.zero (G.multiply a b) := by
+  have hp := Finset.mem_product.mp
+    (Finset.mem_filter.mp hnot |>.1) -- placeholder
+  exact False.elim (by
+    have : (a, b) ∈ productPairs x' y' (G.multiply a b) := by
+      simp [productPairs]
+    exact hnot this)
+
 end RelaticaGradedDirectSum
 
 
