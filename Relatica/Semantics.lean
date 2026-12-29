@@ -4703,6 +4703,42 @@ theorem productSummand_respects_equivalent
   subst hp
   simp [productSummand, productTerm, hx, hy]
 
+
+/-- When the finite-support certificates agree, componentwise-equivalent
+    inputs produce the same convolution component. This isolates the
+    remaining support-independence problem: removing the equal-support
+    hypothesis requires proving that extra supported pairs contribute zero
+    to the finite fold. -/
+theorem convolutionComponent_respects_equivalent_of_support_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (hxs : x.support = x'.support)
+    (hys : y.support = y'.support)
+    (g : G.Grade) :
+    convolutionComponent A x y g =
+      convolutionComponent A x' y' g := by
+  subst hxs
+  subst hys
+  simp [convolutionComponent, productPairs, productSummand,
+    productTerm, hx, hy]
+
+/-- Under equal support certificates, convolution is componentwise
+    equivalent. The unrestricted theorem is deliberately left for the
+    subsequent zero-contribution fold argument. -/
+theorem convolution_respects_equivalent_of_support_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (hxs : x.support = x'.support)
+    (hys : y.support = y'.support) :
+    Equivalent (convolution A x y) (convolution A x' y') := by
+  intro g
+  exact convolutionComponent_respects_equivalent_of_support_eq
+    hx hy hxs hys g
+
 end RelaticaGradedDirectSum
 
 
