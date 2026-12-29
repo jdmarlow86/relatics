@@ -5419,6 +5419,71 @@ theorem productSummand_eq_on_common_nonzero_pair
     rfl
 
 
+/-- The raw-pair summand depends only on the represented homogeneous
+    components. Its conditional grade transport is identical for equivalent
+    inputs, and the transported product terms agree by extensionality. -/
+theorem productSummandOnPair_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (g : G.Grade) (p : G.Grade × G.Grade) :
+    productSummandOnPair A x y g p =
+      productSummandOnPair A x' y' g p := by
+  simp [productSummandOnPair,
+    productTerm_respects_equivalent (A := A) hx hy p.1 p.2]
+
+/-- Convolution components are independent of the chosen finite-support
+    representatives. Both folds reduce to the same raw nonzero grade-pair
+    list, and their summands agree pointwise on that list. -/
+theorem convolutionComponent_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (g : G.Grade) :
+    convolutionComponent A x y g =
+      convolutionComponent A x' y' g := by
+  have hlist := productPairs_nonzero_attach_values_eq
+    (A := A) hx hy g
+  calc
+    convolutionComponent A x y g =
+        (((productPairs x y g).filter
+          (fun p => productTerm A x y p.1 p.2 ≠
+            A.zero (G.multiply p.1 p.2))).attach.toList.map
+          Subtype.val).foldl
+          (fun acc p => A.add g acc
+            (productSummandOnPair A x y g p)) (A.zero g) :=
+      convolutionComponent_eq_nonzero_raw_pair_fold A x y g
+    _ =
+        (((productPairs x' y' g).filter
+          (fun p => productTerm A x' y' p.1 p.2 ≠
+            A.zero (G.multiply p.1 p.2))).attach.toList.map
+          Subtype.val).foldl
+          (fun acc p => A.add g acc
+            (productSummandOnPair A x' y' g p)) (A.zero g) := by
+      rw [hlist]
+      apply List.foldl_congr
+      intro p hp
+      exact productSummandOnPair_respects_equivalent
+        (A := A) hx hy g p
+    _ = convolutionComponent A x' y' g :=
+      (convolutionComponent_eq_nonzero_raw_pair_fold A x' y' g).symm
+
+/-- Convolution is well defined on componentwise-equivalent finite-support
+    representatives. This is the representative-independence theorem
+    required to lift multiplication to the semantic quotient. -/
+theorem convolution_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y') :
+    Equivalent (convolution A x y) (convolution A x' y') := by
+  intro g
+  exact convolutionComponent_respects_equivalent
+    (A := A) hx hy g
+
+
 end RelaticaGradedDirectSum
 
 
