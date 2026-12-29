@@ -4550,6 +4550,59 @@ def quotientAdditiveGroup
   add_neg := quotientAdd_neg A
   add_comm := quotientAdd_comm A
 
+
+/-- The finite set of grades that can occur in a product of two
+    finite-support graded elements. It is the image of the Cartesian product
+    of their supports under the declared grade multiplication. -/
+def productSupport
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (x y : RelaticaGradedDirectSum A) : Finset G.Grade :=
+  (x.support ×ˢ y.support).image (fun p => G.multiply p.1 p.2)
+
+/-- A pair of supported input grades contributes to the output grade
+    precisely when the grading law maps that pair to the requested grade. -/
+theorem mem_productSupport_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    g ∈ productSupport x y ↔
+      ∃ a ∈ x.support, ∃ b ∈ y.support, G.multiply a b = g := by
+  simp [productSupport, Finset.mem_image, Finset.mem_product]
+  constructor
+  · rintro ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩
+    exact ⟨a, ha, b, hb, rfl⟩
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    exact ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩
+
+/-- Each supported grade pair has a typed product in the grade prescribed
+    by the grading law. This is the summand from which convolution at an
+    output grade will be assembled. -/
+def productTerm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A)
+    (a b : G.Grade) :
+    A.Carrier (G.multiply a b) :=
+  A.mul a b (x.project a) (y.project b)
+
+/-- Every nonzero convolution contribution is indexed by a pair from the
+    finite Cartesian product of the two input supports. -/
+theorem productTerm_zero_of_left_outside
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A)
+    {a b : G.Grade} (ha : a ∉ x.support) :
+    productTerm A x y a b = A.zero (G.multiply a b) := by
+  simp [productTerm, x.outside_support a ha, A.zero_add]
+
+theorem productTerm_zero_of_right_outside
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A)
+    {a b : G.Grade} (hb : b ∉ y.support) :
+    productTerm A x y a b = A.zero (G.multiply a b) := by
+  simp [productTerm, y.outside_support b hb, A.zero_add]
+
 end RelaticaGradedDirectSum
 
 
