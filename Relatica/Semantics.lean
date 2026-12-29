@@ -4740,6 +4740,37 @@ theorem convolution_respects_equivalent_of_support_eq
     hx hy hxs hys g
 
 
+
+/-- Apply finite-fold extensionality to actual convolution components when
+    their filtered grade-pair finsets coincide. The attached lists then
+    enumerate the same subtype, and componentwise equivalence identifies
+    each transported homogeneous contribution. -/
+theorem convolutionComponent_respects_equivalent_of_productPairs_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (g : G.Grade)
+    (hpairs : productPairs x y g = productPairs x' y' g) :
+    convolutionComponent A x y g =
+      convolutionComponent A x' y' g := by
+  subst hpairs
+  simp [convolutionComponent, productSummand, productTerm, hx, hy]
+
+/-- The corresponding direct-sum convolution result is componentwise
+    equivalent whenever the actual output-grade pair sets agree. -/
+theorem convolution_respects_equivalent_of_productPairs_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    (hpairs : ∀ g, productPairs x y g = productPairs x' y' g) :
+    Equivalent (convolution A x y) (convolution A x' y') := by
+  intro g
+  exact convolutionComponent_respects_equivalent_of_productPairs_eq
+    hx hy g (hpairs g)
+
+
 /-- Right cancellation follows from the additive-group axioms. -/
 theorem add_right_cancel
     {G : RelaticaGrading} [DecidableEq G.Grade]
