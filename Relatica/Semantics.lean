@@ -4862,6 +4862,46 @@ theorem productSummand_zero_when_other_omits
   simpa using productTerm_zero_when_pair_omitted
     (A := A) hx hy hnot
 
+
+/-- Folding a finite list of zero contributions leaves an accumulator
+    unchanged. This is the basic insertion/deletion lemma needed to compare
+    convolution folds whose support certificates differ. -/
+theorem foldl_add_zero_terms
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) (terms : List (G.Grade × G.Grade))
+    (summand : G.Grade × G.Grade → A.Carrier g)
+    (hzero : ∀ p, p ∈ terms → summand p = A.zero g)
+    (acc : A.Carrier g) :
+    terms.foldl
+      (fun current p => A.add g current (summand p)) acc = acc := by
+  induction terms generalizing acc with
+  | nil => rfl
+  | cons p ps ih =>
+      simp only [List.foldl_cons]
+      rw [hzero p (by simp)]
+      exact ih (by
+        intro q hq
+        exact hzero q (by simp [hq]))
+
+/-- Appending any finite block of zero-valued contributions does not
+    change a convolution fold. This makes explicit that support certificates
+    may safely contain additional zero terms. -/
+theorem foldl_add_append_zero_terms
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) (prefix suffix : List (G.Grade × G.Grade))
+    (summand : G.Grade × G.Grade → A.Carrier g)
+    (hzero : ∀ p, p ∈ suffix → summand p = A.zero g) :
+    (prefix ++ suffix).foldl
+      (fun current p => A.add g current (summand p)) (A.zero g) =
+    prefix.foldl
+      (fun current p => A.add g current (summand p)) (A.zero g) := by
+  simp only [List.foldl_append]
+  exact foldl_add_zero_terms g suffix summand hzero
+    (prefix.foldl
+      (fun current p => A.add g current (summand p)) (A.zero g))
+
 end RelaticaGradedDirectSum
 
 
