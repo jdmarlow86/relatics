@@ -4739,6 +4739,85 @@ theorem convolution_respects_equivalent_of_support_eq
   exact convolutionComponent_respects_equivalent_of_support_eq
     hx hy hxs hys g
 
+
+/-- Right cancellation follows from the additive-group axioms. -/
+theorem add_right_cancel
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g : G.Grade) {a b c : A.Carrier g}
+    (h : A.add g a c = A.add g b c) : a = b := by
+  have h' := congrArg (fun t => A.add g t (A.neg g c)) h
+  calc
+    a = A.add g (A.add g a c) (A.neg g c) := by
+      rw [A.add_assoc, A.add_neg, A.add_zero]
+    _ = A.add g (A.add g b c) (A.neg g c) := h'
+    _ = b := by
+      rw [A.add_assoc, A.add_neg, A.add_zero]
+
+/-- Multiplication by a homogeneous additive zero on the left is zero.
+    This is derived from distributivity and additive cancellation rather
+    than assumed as an extra field of the graded algebra package. -/
+theorem mul_zero_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) (b : A.Carrier h) :
+    A.mul g h (A.zero g) b = A.zero (G.multiply g h) := by
+  apply add_right_cancel A (G.multiply g h)
+    (a := A.mul g h (A.zero g) b)
+    (b := A.zero (G.multiply g h))
+    (c := A.mul g h (A.zero g) b)
+  calc
+    A.add (G.multiply g h)
+        (A.mul g h (A.zero g) b)
+        (A.mul g h (A.zero g) b) =
+      A.mul g h (A.add g (A.zero g) (A.zero g)) b :=
+        (A.left_distrib g h (A.zero g) (A.zero g) b).symm
+    _ = A.mul g h (A.zero g) b := by rw [A.zero_add]
+    _ = A.add (G.multiply g h)
+        (A.zero (G.multiply g h))
+        (A.mul g h (A.zero g) b) := by rw [A.zero_add]
+
+/-- Multiplication by a homogeneous additive zero on the right is zero. -/
+theorem mul_zero_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) (a : A.Carrier g) :
+    A.mul g h a (A.zero h) = A.zero (G.multiply g h) := by
+  apply add_right_cancel A (G.multiply g h)
+    (a := A.mul g h a (A.zero h))
+    (b := A.zero (G.multiply g h))
+    (c := A.mul g h a (A.zero h))
+  calc
+    A.add (G.multiply g h)
+        (A.mul g h a (A.zero h))
+        (A.mul g h a (A.zero h)) =
+      A.mul g h a (A.add h (A.zero h) (A.zero h)) :=
+        (A.right_distrib g h a (A.zero h) (A.zero h)).symm
+    _ = A.mul g h a (A.zero h) := by rw [A.zero_add]
+    _ = A.add (G.multiply g h)
+        (A.zero (G.multiply g h))
+        (A.mul g h a (A.zero h)) := by rw [A.zero_add]
+
+/-- A convolution contribution vanishes whenever its left homogeneous
+    component is zero. -/
+theorem productTerm_zero_of_left_component_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A)
+    {a b : G.Grade} (ha : x.project a = A.zero a) :
+    productTerm A x y a b = A.zero (G.multiply a b) := by
+  simp [productTerm, ha, mul_zero_left]
+
+/-- A convolution contribution vanishes whenever its right homogeneous
+    component is zero. -/
+theorem productTerm_zero_of_right_component_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A)
+    {a b : G.Grade} (hb : y.project b = A.zero b) :
+    productTerm A x y a b = A.zero (G.multiply a b) := by
+  simp [productTerm, hb, mul_zero_right]
+
 end RelaticaGradedDirectSum
 
 
