@@ -4704,6 +4704,49 @@ theorem productSummand_respects_equivalent
   simp [productSummand, productTerm, hx, hy]
 
 
+
+/-- A nonzero homogeneous product forces its grade pair to occur in every
+    support certificate for componentwise-equivalent inputs. Thus two
+    equivalent input pairs can differ in productPairs only at pairs whose
+    homogeneous contribution is zero. -/
+theorem productPairs_mem_iff_of_productTerm_ne_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y')
+    {a b g : G.Grade}
+    (hgrade : G.multiply a b = g)
+    (hnz : productTerm A x y a b ≠ A.zero (G.multiply a b)) :
+    (a, b) ∈ productPairs x y g ↔
+      (a, b) ∈ productPairs x' y' g := by
+  have hxa : x.project a ≠ A.zero a := by
+    intro hz
+    exact hnz (productTerm_zero_of_left_component_zero A x y hz)
+  have hyb : y.project b ≠ A.zero b := by
+    intro hz
+    exact hnz (productTerm_zero_of_right_component_zero A x y hz)
+  have hxa' : x'.project a ≠ A.zero a := by
+    intro hz
+    apply hxa
+    rw [hx a, hz]
+  have hyb' : y'.project b ≠ A.zero b := by
+    intro hz
+    apply hyb
+    rw [hy b, hz]
+  have hxs : a ∈ x.support := by
+    by_contra hnot
+    exact hxa (x.outside_support a hnot)
+  have hys : b ∈ y.support := by
+    by_contra hnot
+    exact hyb (y.outside_support b hnot)
+  have hxs' : a ∈ x'.support := by
+    by_contra hnot
+    exact hxa' (x'.outside_support a hnot)
+  have hys' : b ∈ y'.support := by
+    by_contra hnot
+    exact hyb' (y'.outside_support b hnot)
+  simp [productPairs, hgrade, hxs, hys, hxs', hys']
+
 /-- When the finite-support certificates agree, componentwise-equivalent
     inputs produce the same convolution component. This isolates the
     remaining support-independence problem: removing the equal-support
