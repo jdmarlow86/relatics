@@ -4603,6 +4603,77 @@ theorem productTerm_zero_of_right_outside
     productTerm A x y a b = A.zero (G.multiply a b) := by
   simp [productTerm, y.outside_support b hb, A.zero_add]
 
+
+/-- The finite set of supported grade pairs whose product has a specified
+    output grade. Attaching membership proofs lets each summand retain the
+    equality needed for dependent transport into that output fiber. -/
+def productPairs
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    Finset (G.Grade × G.Grade) :=
+  (x.support ×ˢ y.support).filter
+    (fun p => G.multiply p.1 p.2 = g)
+
+/-- A homogeneous product transported into the requested output fiber.
+    The pair's membership proof supplies the grade equality. -/
+def productSummand
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : {p : G.Grade × G.Grade // p ∈ productPairs x y g}) :
+    A.Carrier g := by
+  have hp := Finset.mem_filter.mp p.property
+  exact cast (congrArg A.Carrier hp.2)
+    (productTerm A x y p.val.1 p.val.2)
+
+/-- Convolution at one output grade: fold the finite list of supported
+    grade pairs, adding every transported homogeneous product. The fixed
+    Finset order makes this definition executable without requiring an
+    additional global additive typeclass. -/
+def convolutionComponent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    A.Carrier g :=
+  ((productPairs x y g).attach.toList).foldl
+    (fun acc p => A.add g acc (productSummand x y g p))
+    (A.zero g)
+
+/-- The convolution of two finite-support graded elements. Its support is
+    bounded by the image of the Cartesian product of the input supports. -/
+def convolution
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) :
+    RelaticaGradedDirectSum A where
+  component := convolutionComponent A x y
+  support := productSupport x y
+  outside_support := by
+    intro g hg
+    have hpairs : productPairs x y g = ∅ := by
+      apply Finset.ext
+      intro p
+      constructor
+      · intro hp
+        have hp' := Finset.mem_filter.mp hp
+        have hpair := Finset.mem_product.mp hp'.1
+        have hmem : g ∈ productSupport x y :=
+          (mem_productSupport_iff x y g).2
+            ⟨p.1, hpair.1, p.2, hpair.2, hp'.2⟩
+        exact False.elim (hg hmem)
+      · intro hp
+        simp at hp
+    simp [convolutionComponent, hpairs]
+
+/-- Projection of convolution is exactly its finite homogeneous-product
+    fold, providing the component-level specification of multiplication. -/
+@[simp] theorem project_convolution
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolution A x y).project g = convolutionComponent A x y g := rfl
+
 end RelaticaGradedDirectSum
 
 
