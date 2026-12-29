@@ -5278,6 +5278,28 @@ theorem convolutionComponent_eq_filtered_fold
     (productSummand x y g) keep hzero (A.zero g)
 
 
+/-- Equivalent inputs have the same proof-independent enumeration of
+    nonzero convolution grade pairs. Mapping attached elements to their
+    underlying pairs removes the membership-proof component, leaving a
+    canonical finite list that can be used to align the actual folds. -/
+theorem productPairs_nonzero_attach_values_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y')
+    (g : G.Grade) :
+    ((productPairs x y g).filter
+        (fun p => productTerm A x y p.1 p.2 ≠
+          A.zero (G.multiply p.1 p.2))).attach.toList.map Subtype.val =
+    ((productPairs x' y' g).filter
+        (fun p => productTerm A x' y' p.1 p.2 ≠
+          A.zero (G.multiply p.1 p.2))).attach.toList.map Subtype.val := by
+  exact congrArg
+    (fun s : Finset (G.Grade × G.Grade) =>
+      s.attach.toList.map Subtype.val)
+    (productPairs_nonzero_filter_eq (A := A) hx hy g)
+
+
 end RelaticaGradedDirectSum
 
 
