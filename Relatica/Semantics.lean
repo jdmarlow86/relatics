@@ -4468,6 +4468,88 @@ def quotientProject
     quotientNeg A (Quotient.mk (setoid A) x) =
       Quotient.mk (setoid A) (neg A x) := rfl
 
+
+/-- Associativity descends to the semantic quotient because it holds
+    componentwise on every finite-support representative. -/
+theorem quotientAdd_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y z : QuotientCarrier A) :
+    quotientAdd A (quotientAdd A x y) z =
+      quotientAdd A x (quotientAdd A y z) := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  refine Quotient.inductionOn y ?_
+  intro b
+  refine Quotient.inductionOn z ?_
+  intro c
+  rw [quotientAdd_mk, quotientAdd_mk, quotientAdd_mk, quotientAdd_mk]
+  exact Quotient.sound (add_assoc A a b c)
+
+/-- The zero class is a left identity for quotient addition. -/
+theorem quotientZero_add
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : QuotientCarrier A) :
+    quotientAdd A (quotientZero A) x = x := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  change Quotient.mk (setoid A) (add A (zero A) a) =
+    Quotient.mk (setoid A) a
+  exact Quotient.sound (zero_add A a)
+
+/-- The zero class is a right identity for quotient addition. -/
+theorem quotientAdd_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : QuotientCarrier A) :
+    quotientAdd A x (quotientZero A) = x := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  change Quotient.mk (setoid A) (add A a (zero A)) =
+    Quotient.mk (setoid A) a
+  exact Quotient.sound (add_zero A a)
+
+/-- Every semantic direct-sum class has an additive inverse. -/
+theorem quotientAdd_neg
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : QuotientCarrier A) :
+    quotientAdd A x (quotientNeg A x) = quotientZero A := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  change Quotient.mk (setoid A) (add A a (neg A a)) =
+    Quotient.mk (setoid A) (zero A)
+  exact Quotient.sound (add_neg A a)
+
+/-- Addition on the semantic quotient is commutative. -/
+theorem quotientAdd_comm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : QuotientCarrier A) :
+    quotientAdd A x y = quotientAdd A y x := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  refine Quotient.inductionOn y ?_
+  intro b
+  rw [quotientAdd_mk, quotientAdd_mk]
+  exact Quotient.sound (add_comm A a b)
+
+/-- The finite-support semantic quotient is a commutative additive group.
+    This is the unified additive structure assembled from the grade fibers. -/
+def quotientAdditiveGroup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    RelaticaCommutativeAdditiveGroup (QuotientCarrier A) where
+  zero := quotientZero A
+  add := quotientAdd A
+  neg := quotientNeg A
+  add_assoc := quotientAdd_assoc A
+  zero_add := quotientZero_add A
+  add_zero := quotientAdd_zero A
+  add_neg := quotientAdd_neg A
+  add_comm := quotientAdd_comm A
+
 end RelaticaGradedDirectSum
 
 
