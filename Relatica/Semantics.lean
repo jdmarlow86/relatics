@@ -4956,6 +4956,34 @@ theorem foldl_add_perm
   | trans h₁ h₂ ih₁ ih₂ =>
       exact ih₁.trans ih₂
 
+
+/-- Combined finite-fold invariance: if two lists enumerate the same
+    contributions up to permutation, and the second list has only
+    zero-valued extra terms appended, then their additive folds agree.
+    This packages order independence and zero-term elimination into one
+    reusable theorem for finite convolution comparisons. -/
+theorem foldl_add_perm_append_zero_terms
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (summand : α → A.Carrier g)
+    {left right extra : List α}
+    (hperm : left.Perm right)
+    (hextra : ∀ a, a ∈ extra → summand a = A.zero g) :
+    left.foldl
+      (fun current a => A.add g current (summand a)) (A.zero g) =
+    (right ++ extra).foldl
+      (fun current a => A.add g current (summand a)) (A.zero g) := by
+  calc
+    left.foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) =
+      right.foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) :=
+      foldl_add_perm g summand hperm (A.zero g)
+    _ = (right ++ extra).foldl
+        (fun current a => A.add g current (summand a)) (A.zero g) :=
+      (foldl_add_append_zero_terms g right extra summand hextra).symm
+
 end RelaticaGradedDirectSum
 
 
