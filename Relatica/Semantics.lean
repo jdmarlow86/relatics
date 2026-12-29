@@ -4857,6 +4857,70 @@ theorem productTerm_zero_on_pair_set_difference_rev
   simpa [productPairs, hgrade] using hother
 
 
+
+/-- The nonzero-contribution sub-finsets of equivalent convolution pair
+    sets are identical. Thus all support-certificate differences are
+    confined to pairs whose homogeneous product is zero. -/
+theorem productPairs_nonzero_filter_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y')
+    (g : G.Grade) :
+    (productPairs x y g).filter
+        (fun p => productTerm A x y p.1 p.2 ≠
+          A.zero (G.multiply p.1 p.2)) =
+      (productPairs x' y' g).filter
+        (fun p => productTerm A x' y' p.1 p.2 ≠
+          A.zero (G.multiply p.1 p.2)) := by
+  apply Finset.ext
+  intro p
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨hp, hnz⟩
+    have hgrade : G.multiply p.1 p.2 = g :=
+      (Finset.mem_filter.mp hp).2
+    have hp' :=
+      (productPairs_mem_iff_of_productTerm_ne_zero
+        (A := A) hx hy hgrade hnz).mp hp
+    refine ⟨hp', ?_⟩
+    simpa [productTerm_respects_equivalent (A := A) hx hy p.1 p.2] using hnz
+  · rintro ⟨hp, hnz⟩
+    have hgrade : G.multiply p.1 p.2 = g :=
+      (Finset.mem_filter.mp hp).2
+    have hterm : productTerm A x y p.1 p.2 =
+        productTerm A x' y' p.1 p.2 :=
+      productTerm_respects_equivalent (A := A) hx hy p.1 p.2
+    have hp' :=
+      (productPairs_mem_iff_of_productTerm_ne_zero
+        (A := A) (hx := Equivalent.symm hx)
+        (hy := Equivalent.symm hy) hgrade
+        (by simpa [hterm] using hnz)).mpr hp
+    exact ⟨hp', by simpa [hterm] using hnz⟩
+
+/-- Any pair in the symmetric difference of equivalent convolution pair
+    sets lies outside the common nonzero-contribution sub-finset. -/
+theorem pair_not_in_nonzero_filter_of_pair_set_difference
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y')
+    {g : G.Grade} {p : G.Grade × G.Grade}
+    (hp : p ∈ productPairs x y g)
+    (hnot : p ∉ productPairs x' y' g) :
+    p ∉ (productPairs x y g).filter
+      (fun q => productTerm A x y q.1 q.2 ≠
+        A.zero (G.multiply q.1 q.2)) := by
+  intro hfiltered
+  have hnz := (Finset.mem_filter.mp hfiltered).2
+  have hgrade : G.multiply p.1 p.2 = g :=
+    (Finset.mem_filter.mp hp).2
+  have hp' :=
+    (productPairs_mem_iff_of_productTerm_ne_zero
+      (A := A) hx hy hgrade hnz).mp hp
+  exact hnot hp'
+
+
 /-- Right cancellation follows from the additive-group axioms. -/
 theorem add_right_cancel
     {G : RelaticaGrading} [DecidableEq G.Grade]
