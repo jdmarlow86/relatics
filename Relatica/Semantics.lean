@@ -4358,6 +4358,116 @@ theorem add_comm
   simp only [project_add]
   exact A.add_comm g (x.project g) (y.project g)
 
+
+/-- The componentwise relation is a setoid: it is reflexive, symmetric,
+    and transitive, so it can safely identify direct-sum records that differ
+    only in their finite-support certificates. -/
+def setoid
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    Setoid (RelaticaGradedDirectSum A) where
+  r := Equivalent
+  iseqv := ⟨equivalent_refl, equivalent_symm, equivalent_trans⟩
+
+/-- Equivalent direct-sum records have identical homogeneous components. -/
+theorem equivalent_iff_components
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) :
+    Equivalent x y ↔ ∀ g, x.component g = y.component g := Iff.rfl
+
+/-- Componentwise addition respects direct-sum equivalence in both inputs. -/
+theorem add_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    {x x' y y' : RelaticaGradedDirectSum A}
+    (hx : Equivalent x x') (hy : Equivalent y y') :
+    Equivalent (add A x y) (add A x' y') := by
+  intro g
+  simp only [project_add]
+  rw [hx g, hy g]
+
+/-- Componentwise negation respects direct-sum equivalence. -/
+theorem neg_respects_equivalent
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    {x y : RelaticaGradedDirectSum A}
+    (h : Equivalent x y) :
+    Equivalent (neg A x) (neg A y) := by
+  intro g
+  simp only [project_neg]
+  rw [h g]
+
+/-- The semantic direct sum: quotient finite-support records by
+    componentwise equality, so support certificates are erased from
+    mathematical identity. -/
+abbrev QuotientCarrier
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :=
+  Quotient (setoid A)
+
+/-- The zero element of the semantic direct sum. -/
+def quotientZero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    QuotientCarrier A :=
+  Quotient.mk (setoid A) (zero A)
+
+/-- Addition on the semantic direct sum is lifted from componentwise
+    addition; well-definedness follows from add_respects_equivalent. -/
+def quotientAdd
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    QuotientCarrier A → QuotientCarrier A → QuotientCarrier A :=
+  Quotient.lift₂ (fun x y => Quotient.mk (setoid A) (add A x y))
+    (by
+      intro x x' y y' hx hy
+      exact Quotient.sound (add_respects_equivalent A hx hy))
+
+/-- Negation on the semantic direct sum is lifted from componentwise
+    negation and is independent of the chosen finite-support record. -/
+def quotientNeg
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    QuotientCarrier A → QuotientCarrier A :=
+  Quotient.lift (fun x => Quotient.mk (setoid A) (neg A x))
+    (by
+      intro x y h
+      exact Quotient.sound (neg_respects_equivalent A h))
+
+/-- A homogeneous projection is well-defined on semantic direct-sum
+    classes because equivalent records agree in every grade. -/
+def quotientProject
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g : G.Grade) :
+    QuotientCarrier A → A.Carrier g :=
+  Quotient.lift (fun x => x.project g)
+    (by
+      intro x y h
+      exact h g)
+
+@[simp] theorem quotientProject_mk
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (g : G.Grade) (x : RelaticaGradedDirectSum A) :
+    quotientProject A g (Quotient.mk (setoid A) x) = x.project g := rfl
+
+@[simp] theorem quotientAdd_mk
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) :
+    quotientAdd A (Quotient.mk (setoid A) x)
+      (Quotient.mk (setoid A) y) =
+      Quotient.mk (setoid A) (add A x y) := rfl
+
+@[simp] theorem quotientNeg_mk
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A) :
+    quotientNeg A (Quotient.mk (setoid A) x) =
+      Quotient.mk (setoid A) (neg A x) := rfl
+
 end RelaticaGradedDirectSum
 
 
