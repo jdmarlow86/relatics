@@ -5813,6 +5813,49 @@ theorem mul_right_distributes_over_foldl
       rw [A.left_distrib]
 
 
+/-- Multiplying a left convolution component by one homogeneous
+    right input is exactly the fold of the corresponding homogeneous
+    triple contributions. This connects the left inner convolution to
+    actual algebraic summands, before the output-grade transport is applied. -/
+theorem productTerm_convolution_left_eq_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    productTerm A (convolution A x y) z m c =
+      ((productPairs x y m).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply m c) acc
+            (A.mul m c (productSummand x y m p) (z.project c)))
+        (A.mul m c (A.zero m) (z.project c)) := by
+  change A.mul m c (convolutionComponent A x y m) (z.project c) = _
+  unfold convolutionComponent
+  exact mul_right_distributes_over_foldl
+    (A := A) m c (z.project c)
+    (productPairs x y m).attach.toList
+    (productSummand x y m) (A.zero m)
+
+/-- Multiplying one homogeneous left input by a right convolution
+    component is exactly the fold of the corresponding homogeneous
+    triple contributions. This is the symmetric bridge for the
+    right-parenthesized convolution. -/
+theorem productTerm_convolution_right_eq_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (a n : G.Grade) :
+    productTerm A x (convolution A y z) a n =
+      ((productPairs y z n).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply a n) acc
+            (A.mul a n (x.project a) (productSummand y z n p)))
+        (A.mul a n (x.project a) (A.zero n)) := by
+  change A.mul a n (x.project a) (convolutionComponent A y z n) = _
+  unfold convolutionComponent
+  exact mul_left_distributes_over_foldl
+    (A := A) a n (x.project a)
+    (productPairs y z n).attach.toList
+    (productSummand y z n) (A.zero n)
+
+
 /-- Flattening a finite family of additive folds into one fold over
     the concatenated contribution list preserves the accumulated result.
     This is the additive reindexing lemma needed when nested convolution
