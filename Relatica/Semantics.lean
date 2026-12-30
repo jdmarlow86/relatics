@@ -5690,6 +5690,83 @@ theorem convolutionTriples_eq_biUnion_leftFibers
     exact Finset.mem_filter.mpr ⟨hp, rfl⟩
 
 
+/-- The right fiber of the common triple enumeration at intermediate
+    grade n. Every triple in this fiber has its final two grades composing
+    to n, retaining distinct (a,b,c) contributions even when multiple
+    triples share the same outer pair (a,n). -/
+def convolutionTriplesRightFiber
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g n : G.Grade) :
+    Finset (G.Grade × G.Grade × G.Grade) :=
+  (convolutionTriples x y z g).filter
+    (fun p => G.multiply p.2.1 p.2.2 = n)
+
+/-- Membership in a right fiber records the common triple conditions and
+    the chosen intermediate grade exactly. -/
+theorem mem_convolutionTriplesRightFiber_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A)
+    (g n a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightFiber x y z g n ↔
+      a ∈ x.support ∧ b ∈ y.support ∧ c ∈ z.support ∧
+        G.multiply a (G.multiply b c) = g ∧
+        G.multiply b c = n := by
+  rw [convolutionTriplesRightFiber, Finset.mem_filter]
+  constructor
+  · intro h
+    have htriple :=
+      (mem_convolutionTriples_iff x y z g a b c).mp h.1
+    exact ⟨htriple.1, htriple.2.1, htriple.2.2.1,
+      (G.multiply_assoc a b c).symm ▸ htriple.2.2.2, h.2⟩
+  · rintro ⟨ha, hb, hc, hgrade, hbc⟩
+    refine ⟨?_, hbc⟩
+    exact (mem_convolutionTriples_iff x y z g a b c).mpr
+      ⟨ha, hb, hc, (G.multiply_assoc a b c) ▸ hgrade⟩
+
+/-- Right fibers are pairwise disjoint: a triple determines exactly one
+    intermediate grade through the grading multiplication. -/
+theorem convolutionTriplesRightFiber_disjoint
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g m n : G.Grade)
+    (hmn : m ≠ n) :
+    Disjoint (convolutionTriplesRightFiber x y z g m)
+      (convolutionTriplesRightFiber x y z g n) := by
+  rw [Finset.disjoint_left]
+  intro p hp hn
+  have hleft := (Finset.mem_filter.mp hp).2
+  have hright := (Finset.mem_filter.mp hn).2
+  exact hmn (hleft.symm.trans hright)
+
+/-- The common triple enumeration is exactly the union of its right fibers
+    over the finite support of the second convolution. This partition
+    preserves distinct grade triples rather than identifying their images. -/
+theorem convolutionTriples_eq_biUnion_rightFibers
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (productSupport y z).biUnion
+      (fun n => convolutionTriplesRightFiber x y z g n) =
+        convolutionTriples x y z g := by
+  apply Finset.ext
+  intro p
+  constructor
+  · intro hp
+    rcases Finset.mem_biUnion.mp hp with ⟨n, hn, hfiber⟩
+    exact (Finset.mem_filter.mp hfiber).1
+  · intro hp
+    have htriple :=
+      (mem_convolutionTriples_iff x y z g p.1 p.2.1 p.2.2).mp hp
+    have hn : G.multiply p.2.1 p.2.2 ∈ productSupport y z :=
+      (mem_productSupport_iff y z (G.multiply p.2.1 p.2.2)).mpr
+        ⟨p.2.1, htriple.2.1, p.2.2, htriple.2.2.1, rfl⟩
+    apply Finset.mem_biUnion.mpr
+    refine ⟨G.multiply p.2.1 p.2.2, hn, ?_⟩
+    exact Finset.mem_filter.mpr ⟨hp, rfl⟩
+
+
 /-- Left multiplication distributes over a finite additive fold.
     The initial accumulator is preserved through multiplication, and each
     list contribution is multiplied in the corresponding output fiber. -/
