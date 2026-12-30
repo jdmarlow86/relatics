@@ -6123,6 +6123,32 @@ theorem mem_convolutionTriplesRightFlattenedList_iff
   simp [convolutionTriplesRightFlattenedList,
     convolutionTriplesRightSliceList, List.mem_flatMap]
 
+/-- The intermediate grade witnessing membership in the left flattened
+    list is unique: it must equal the product of the first two grades. -/
+theorem convolutionTriplesLeftFlattenedList_witness_unique
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c m n : G.Grade)
+    (hm : (a, b) ∈ productPairs x y m)
+    (hn : (a, b) ∈ productPairs x y n) :
+    m = n := by
+  have hm' := (Finset.mem_filter.mp hm).2
+  have hn' := (Finset.mem_filter.mp hn).2
+  exact hm'.symm.trans hn'
+
+/-- The intermediate grade witnessing membership in the right flattened
+    list is unique: it must equal the product of the final two grades. -/
+theorem convolutionTriplesRightFlattenedList_witness_unique
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c m n : G.Grade)
+    (hm : (b, c) ∈ productPairs y z m)
+    (hn : (b, c) ∈ productPairs y z n) :
+    m = n := by
+  have hm' := (Finset.mem_filter.mp hm).2
+  have hn' := (Finset.mem_filter.mp hn).2
+  exact hm'.symm.trans hn'
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
