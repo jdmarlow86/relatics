@@ -5622,6 +5622,29 @@ theorem convolutionTriples_rightPairs
     · simp [hbc]
 
 
+/-- Left multiplication distributes over a finite additive fold.
+    The initial accumulator is preserved through multiplication, and each
+    list contribution is multiplied in the corresponding output fiber. -/
+theorem mul_left_distributes_over_foldl
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g h : G.Grade) (a : A.Carrier g)
+    {α : Type} (terms : List α) (f : α → A.Carrier h)
+    (seed : A.Carrier h) :
+    A.mul g h a
+        (terms.foldl (fun acc item => A.add h acc (f item)) seed) =
+      terms.foldl
+        (fun acc item =>
+          A.add (G.multiply g h) acc (A.mul g h a (f item)))
+        (A.mul g h a seed) := by
+  induction terms generalizing seed with
+  | nil => rfl
+  | cons item rest ih =>
+      simp only [List.foldl_cons]
+      rw [ih]
+      rw [A.right_distrib]
+      
+      
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
