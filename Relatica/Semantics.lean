@@ -5528,6 +5528,46 @@ theorem homogeneousProduct_assoc
   A.mul_assoc g h k (x.project g) (y.project h) (z.project k)
 
 
+/-- The finite output-grade support bound is independent of how three
+    convolution factors are parenthesized. This identifies the common
+    finite set of possible output grades before comparing their component
+    contributions. -/
+theorem convolution_productSupport_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y z : RelaticaGradedDirectSum A) :
+    productSupport (convolution A x y) z =
+      productSupport x (convolution A y z) := by
+  apply Finset.ext
+  intro g
+  rw [mem_productSupport_iff, mem_productSupport_iff]
+  constructor
+  · rintro ⟨ab, hab, c, hc, hleft⟩
+    rcases (mem_productSupport_iff x y ab).mp hab with
+      ⟨a, ha, b, hb, habgrade⟩
+    refine ⟨a, ha, G.multiply b c, ?_, ?_⟩
+    · exact (mem_productSupport_iff y z (G.multiply b c)).mpr
+        ⟨b, hb, c, hc, rfl⟩
+    · calc
+        G.multiply a (G.multiply b c) =
+            G.multiply (G.multiply a b) c :=
+          (G.multiply_assoc a b c).symm
+        _ = G.multiply ab c := by rw [habgrade]
+        _ = g := hleft
+  · rintro ⟨a, ha, bc, hbc, hright⟩
+    rcases (mem_productSupport_iff y z bc).mp hbc with
+      ⟨b, hb, c, hc, bcgrade⟩
+    refine ⟨G.multiply a b, ?_, c, hc, ?_⟩
+    · exact (mem_productSupport_iff x y (G.multiply a b)).mpr
+        ⟨a, ha, b, hb, rfl⟩
+    · calc
+        G.multiply (G.multiply a b) c =
+            G.multiply a (G.multiply b c) :=
+          G.multiply_assoc a b c
+        _ = G.multiply a bc := by rw [bcgrade]
+        _ = g := hright
+
+
 /-- Associativity on the semantic quotient follows from associativity of
     representative-level convolution. This isolates the quotient-lifting
     step from the finite reindexing and distributivity argument still needed
