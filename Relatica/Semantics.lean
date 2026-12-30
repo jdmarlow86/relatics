@@ -6150,8 +6150,7 @@ theorem convolutionTriplesRightFlattenedList_witness_unique
   exact hm'.symm.trans hn'
 
 /-- The left flattened list enumerates exactly the common triple
-    relation.  The intermediate witness is forced to be a*b, so the
-    flattening introduces neither spurious triples nor missing triples. -/
+    relation.  Its intermediate witness is forced by the inner pair grade. -/
 theorem mem_convolutionTriplesLeftFlattenedList_iff_mem_triples
     {G : RelaticaGrading} [DecidableEq G.Grade]
     {A : RelaticaGradedAlgebraicFamily G}
@@ -6162,18 +6161,14 @@ theorem mem_convolutionTriplesLeftFlattenedList_iff_mem_triples
     mem_convolutionTriples_iff]
   constructor
   · rintro ⟨m, houter, hinner⟩
-    have hab := (Finset.mem_filter.mp hinner).2
-    have houter' := Finset.mem_filter.mp houter
-    have hmSupport := (Finset.mem_product.mp houter'.1).1
-    have hc := (Finset.mem_product.mp houter'.1).2
-    refine ⟨?_, ?_, hc, ?_⟩
-    · exact (mem_productSupport_iff x y m).mp hmSupport |>.elim
-        (fun h => h.1) (fun h => h.1)
-    · exact (mem_productSupport_iff x y m).mp hmSupport |>.elim
-        (fun h => h.2.1) (fun h => h.2.1)
-    · calc
-        G.multiply (G.multiply a b) c = G.multiply m c := by rw [hab]
-        _ = g := houter'.2
+    have hout := Finset.mem_filter.mp houter
+    have houterPair := Finset.mem_product.mp hout.1
+    have hin := Finset.mem_filter.mp hinner
+    have hpairs := Finset.mem_product.mp hin.1
+    refine ⟨hpairs.1, hpairs.2, houterPair.2, ?_⟩
+    calc
+      G.multiply (G.multiply a b) c = G.multiply m c := by rw [hin.2]
+      _ = g := hout.2
   · rintro ⟨ha, hb, hc, hgrade⟩
     let m := G.multiply a b
     have hm : m ∈ productSupport x y :=
@@ -6185,10 +6180,10 @@ theorem mem_convolutionTriplesLeftFlattenedList_iff_mem_triples
         ⟨Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩
 
 /-- The right flattened list enumerates exactly the common triple
-    relation.  Its intermediate witness is forced to be b*c. -/
+    relation.  Its intermediate witness is forced by the final pair grade. -/
 theorem mem_convolutionTriplesRightFlattenedList_iff_mem_triples
     {G : RelaticaGrading} [DecidableEq G.Grade]
-    {A : RelaticaGradedAlgebraicFamily G}
+    {A : RelaticaGradedAlgebraicFamily}
     (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
     (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g ↔
       (a, b, c) ∈ convolutionTriples x y z g := by
@@ -6196,26 +6191,25 @@ theorem mem_convolutionTriplesRightFlattenedList_iff_mem_triples
     mem_convolutionTriples_iff]
   constructor
   · rintro ⟨n, houter, hinner⟩
-    have hbc := (Finset.mem_filter.mp hinner).2
-    have houter' := Finset.mem_filter.mp houter
-    have ha := (Finset.mem_product.mp houter'.1).1
-    have hnSupport := (Finset.mem_product.mp houter'.1).2
-    have hgrade := houter'.2
-    rcases (mem_productSupport_iff y z n).mp hnSupport with
-      ⟨b', hb', c', hc', hb'c'⟩
-    have hb : b ∈ y.support := (Finset.mem_filter.mp hinner).1 |> Finset.mem_product.mp |>.1
-    have hc : c ∈ z.support := (Finset.mem_filter.mp hinner).1 |> Finset.mem_product.mp |>.2
-    refine ⟨ha, hb, hc, ?_⟩
+    have hout := Finset.mem_filter.mp houter
+    have houterPair := Finset.mem_product.mp hout.1
+    have hin := Finset.mem_filter.mp hinner
+    have hpairs := Finset.mem_product.mp hin.1
+    refine ⟨houterPair.1, hpairs.1, hpairs.2, ?_⟩
     calc
-      G.multiply a (G.multiply b c) = G.multiply a n := by rw [hbc]
-      _ = g := hgrade
+      G.multiply (G.multiply a b) c =
+          G.multiply a (G.multiply b c) :=
+        G.multiply_assoc a b c
+      _ = G.multiply a n := by rw [hin.2]
+      _ = g := hout.2
   · rintro ⟨ha, hb, hc, hgrade⟩
     let n := G.multiply b c
     have hn : n ∈ productSupport y z :=
       (mem_productSupport_iff y z n).mpr ⟨b, hb, c, hc, rfl⟩
     refine ⟨n, ?_, ?_⟩
     · exact Finset.mem_filter.mpr
-        ⟨Finset.mem_product.mpr ⟨ha, hn⟩, hgrade⟩
+        ⟨Finset.mem_product.mpr ⟨ha, hn⟩, ?_⟩
+      simpa [n] using hgrade
     · exact Finset.mem_filter.mpr
         ⟨Finset.mem_product.mpr ⟨hb, hc⟩, rfl⟩
 
