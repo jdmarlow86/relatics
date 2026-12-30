@@ -6503,6 +6503,55 @@ theorem convolutionTriplesFlattenedLists_foldl_add_eq
   exact foldl_add_perm g summand
     (convolutionTriplesFlattenedLists_perm x y z g) seed
 
+/-- The flattened triple folds agree when instantiated with the
+    actual homogeneous products. The left contribution is transported
+    across grading associativity into the right output fiber, and the
+    pointwise equality is precisely homogeneousProduct_assoc. -/
+theorem convolutionTriplesFlattenedLists_homogeneous_fold_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (seed : A.Carrier g) :
+    (convolutionTriplesLeftFlattenedList x y z g).foldl
+      (fun acc t =>
+        A.add g acc
+          (cast (congrArg A.Carrier (G.multiply_assoc t.1 t.2.1 t.2.2))
+            (A.mul (G.multiply t.1 t.2.1) t.2.2
+              (A.mul t.1 t.2.1 (x.project t.1) (y.project t.2.1))
+              (z.project t.2.2)))) seed =
+    (convolutionTriplesRightFlattenedList x y z g).foldl
+      (fun acc t =>
+        A.add g acc
+          (A.mul t.1 (G.multiply t.2.1 t.2.2)
+            (x.project t.1)
+            (A.mul t.2.1 t.2.2
+              (y.project t.2.1) (z.project t.2.2)))) seed := by
+  let leftSummand : G.Grade × G.Grade × G.Grade → A.Carrier g :=
+    fun t =>
+      cast (congrArg A.Carrier (G.multiply_assoc t.1 t.2.1 t.2.2))
+        (A.mul (G.multiply t.1 t.2.1) t.2.2
+          (A.mul t.1 t.2.1 (x.project t.1) (y.project t.2.1))
+          (z.project t.2.2))
+  let rightSummand : G.Grade × G.Grade × G.Grade → A.Carrier g :=
+    fun t =>
+      A.mul t.1 (G.multiply t.2.1 t.2.2)
+        (x.project t.1)
+        (A.mul t.2.1 t.2.2
+          (y.project t.2.1) (z.project t.2.2))
+  calc
+    (convolutionTriplesLeftFlattenedList x y z g).foldl
+        (fun acc t => A.add g acc (leftSummand t)) seed =
+      (convolutionTriplesRightFlattenedList x y z g).foldl
+        (fun acc t => A.add g acc (leftSummand t)) seed :=
+      convolutionTriplesFlattenedLists_foldl_add_eq
+        x y z g leftSummand seed
+    _ = (convolutionTriplesRightFlattenedList x y z g).foldl
+        (fun acc t => A.add g acc (rightSummand t)) seed := by
+      apply List.foldl_congr
+      intro t ht
+      rcases t with ⟨a, b, c⟩
+      exact homogeneousProduct_assoc x y z a b c
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
