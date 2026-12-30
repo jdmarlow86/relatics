@@ -6243,6 +6243,42 @@ theorem convolutionTriplesRightFlattenedList_witness_eq
     x y z g a b c m n hbcm hbcn
   simp [hmn]
 
+/-- The outer left convolution-pair enumeration is duplicate-free.
+    This is one of the two independent ingredients needed for a
+    duplicate-free flatMap enumeration. -/
+theorem convolutionTriplesLeftOuterList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    ((productPairs (convolution A x y) z g).attach.toList).Nodup := by
+  exact (productPairs (convolution A x y) z g).nodup_toList
+
+/-- The outer right convolution-pair enumeration is duplicate-free. -/
+theorem convolutionTriplesRightOuterList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    ((productPairs x (convolution A y z) g).attach.toList).Nodup := by
+  exact (productPairs x (convolution A y z) g).nodup_toList
+
+/-- Every inner list used by the left flatMap is duplicate-free. -/
+theorem convolutionTriplesLeftFlattenedList_inner_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : G.Grade × G.Grade) :
+    (convolutionTriplesLeftSliceList x y p.1 p.2).Nodup := by
+  exact convolutionTriplesLeftSliceList_nodup x y p.1 p.2
+
+/-- Every inner list used by the right flatMap is duplicate-free. -/
+theorem convolutionTriplesRightFlattenedList_inner_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : G.Grade × G.Grade) :
+    (convolutionTriplesRightSliceList y z p.1 p.2).Nodup := by
+  exact convolutionTriplesRightSliceList_nodup y z p.1 p.2
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
