@@ -5509,6 +5509,45 @@ def quotientMul
       Quotient.mk (setoid A) (convolution A x y) := rfl
 
 
+/-- The finite grade triples contributing to output grade g.  The
+    enumeration uses the left-associated grading expression; associativity
+    lets the same finite set describe the right-associated convolution. -/
+def convolutionTriples
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    Finset (G.Grade × G.Grade × G.Grade) :=
+  (x.support ×ˢ (y.support ×ˢ z.support)).filter
+    (fun p => G.multiply (G.multiply p.1 p.2.1) p.2.2 = g)
+
+
+/-- Membership in the common triple enumeration records precisely three
+    supported input grades whose left-associated product has output grade g. -/
+theorem mem_convolutionTriples_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A)
+    (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriples x y z g ↔
+      a ∈ x.support ∧ b ∈ y.support ∧ c ∈ z.support ∧
+        G.multiply (G.multiply a b) c = g := by
+  simp [convolutionTriples]
+
+
+/-- The common finite triple enumeration is unchanged when its output-grade
+    constraint is written using the right-associated grading product. -/
+theorem convolutionTriples_eq_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionTriples x y z g =
+      (x.support ×ˢ (y.support ×ˢ z.support)).filter
+        (fun p => G.multiply p.1 (G.multiply p.2.1 p.2.2) = g) := by
+  apply Finset.ext
+  intro p
+  simp [convolutionTriples, G.multiply_assoc]
+
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
