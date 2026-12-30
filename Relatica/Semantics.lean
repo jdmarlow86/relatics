@@ -5668,6 +5668,30 @@ theorem mul_right_distributes_over_foldl
       rw [A.left_distrib]
 
 
+/-- Flattening a finite family of additive folds into one fold over
+    the concatenated contribution list preserves the accumulated result.
+    This is the additive reindexing lemma needed when nested convolution
+    sums are expanded into a single finite triple enumeration. -/
+theorem foldl_add_flatMap
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α β : Type}
+    (outer : List α) (inner : α → List β)
+    (summand : β → A.Carrier g) (seed : A.Carrier g) :
+    (outer.flatMap inner).foldl
+        (fun acc item => A.add g acc (summand item)) seed =
+      outer.foldl
+        (fun acc a =>
+          (inner a).foldl
+            (fun current item => A.add g current (summand item)) acc)
+        seed := by
+  induction outer generalizing seed with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.flatMap_cons, List.foldl_append, List.foldl_cons]
+      rw [ih]
+
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
