@@ -6149,6 +6149,76 @@ theorem convolutionTriplesRightFlattenedList_witness_unique
   have hn' := (Finset.mem_filter.mp hn).2
   exact hm'.symm.trans hn'
 
+/-- The left flattened list enumerates exactly the common triple
+    relation.  The intermediate witness is forced to be a*b, so the
+    flattening introduces neither spurious triples nor missing triples. -/
+theorem mem_convolutionTriplesLeftFlattenedList_iff_mem_triples
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesLeftFlattenedList x y z g ↔
+      (a, b, c) ∈ convolutionTriples x y z g := by
+  rw [mem_convolutionTriplesLeftFlattenedList_iff,
+    mem_convolutionTriples_iff]
+  constructor
+  · rintro ⟨m, houter, hinner⟩
+    have hab := (Finset.mem_filter.mp hinner).2
+    have houter' := Finset.mem_filter.mp houter
+    have hmSupport := (Finset.mem_product.mp houter'.1).1
+    have hc := (Finset.mem_product.mp houter'.1).2
+    refine ⟨?_, ?_, hc, ?_⟩
+    · exact (mem_productSupport_iff x y m).mp hmSupport |>.elim
+        (fun h => h.1) (fun h => h.1)
+    · exact (mem_productSupport_iff x y m).mp hmSupport |>.elim
+        (fun h => h.2.1) (fun h => h.2.1)
+    · calc
+        G.multiply (G.multiply a b) c = G.multiply m c := by rw [hab]
+        _ = g := houter'.2
+  · rintro ⟨ha, hb, hc, hgrade⟩
+    let m := G.multiply a b
+    have hm : m ∈ productSupport x y :=
+      (mem_productSupport_iff x y m).mpr ⟨a, ha, b, hb, rfl⟩
+    refine ⟨m, ?_, ?_⟩
+    · exact Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨hm, hc⟩, hgrade⟩
+    · exact Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩
+
+/-- The right flattened list enumerates exactly the common triple
+    relation.  Its intermediate witness is forced to be b*c. -/
+theorem mem_convolutionTriplesRightFlattenedList_iff_mem_triples
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g ↔
+      (a, b, c) ∈ convolutionTriples x y z g := by
+  rw [mem_convolutionTriplesRightFlattenedList_iff,
+    mem_convolutionTriples_iff]
+  constructor
+  · rintro ⟨n, houter, hinner⟩
+    have hbc := (Finset.mem_filter.mp hinner).2
+    have houter' := Finset.mem_filter.mp houter
+    have ha := (Finset.mem_product.mp houter'.1).1
+    have hnSupport := (Finset.mem_product.mp houter'.1).2
+    have hgrade := houter'.2
+    rcases (mem_productSupport_iff y z n).mp hnSupport with
+      ⟨b', hb', c', hc', hb'c'⟩
+    have hb : b ∈ y.support := (Finset.mem_filter.mp hinner).1 |> Finset.mem_product.mp |>.1
+    have hc : c ∈ z.support := (Finset.mem_filter.mp hinner).1 |> Finset.mem_product.mp |>.2
+    refine ⟨ha, hb, hc, ?_⟩
+    calc
+      G.multiply a (G.multiply b c) = G.multiply a n := by rw [hbc]
+      _ = g := hgrade
+  · rintro ⟨ha, hb, hc, hgrade⟩
+    let n := G.multiply b c
+    have hn : n ∈ productSupport y z :=
+      (mem_productSupport_iff y z n).mpr ⟨b, hb, c, hc, rfl⟩
+    refine ⟨n, ?_, ?_⟩
+    · exact Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨ha, hn⟩, hgrade⟩
+    · exact Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨hb, hc⟩, rfl⟩
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
