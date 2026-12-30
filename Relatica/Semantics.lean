@@ -5484,6 +5484,31 @@ theorem convolution_respects_equivalent
     (A := A) hx hy g
 
 
+/-- Multiplication on the semantic graded direct-sum quotient. The
+    representative-level convolution is lifted through the quotient because
+    convolution_respects_equivalent proves compatibility in both inputs. -/
+def quotientMul
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    QuotientCarrier A → QuotientCarrier A → QuotientCarrier A :=
+  Quotient.lift₂
+    (fun x y => Quotient.mk (setoid A) (convolution A x y))
+    (by
+      intro x x' y y' hx hy
+      exact Quotient.sound (convolution_respects_equivalent
+        (A := A) hx hy))
+
+/-- Quotient multiplication agrees with finite convolution on
+    representatives. -/
+@[simp] theorem quotientMul_mk
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (x y : RelaticaGradedDirectSum A) :
+    quotientMul A (Quotient.mk (setoid A) x)
+      (Quotient.mk (setoid A) y) =
+      Quotient.mk (setoid A) (convolution A x y) := rfl
+
+
 end RelaticaGradedDirectSum
 
 
