@@ -5813,6 +5813,107 @@ theorem mul_right_distributes_over_foldl
       rw [A.left_distrib]
 
 
+/-- Fixing both the left intermediate grade m and the outer
+    right grade c isolates exactly the inner pairs (a,b) with a*b=m.
+    The output-grade condition is retained in the definition so this
+    slice is a fiber of the common triple enumeration. -/
+def convolutionTriplesLeftSlice
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g m c : G.Grade) :
+    Finset (G.Grade × G.Grade × G.Grade) :=
+  (convolutionTriplesLeftFiber x y z g m).filter
+    (fun p => p.2.2 = c)
+
+/-- A left slice is precisely an inner convolution pair together with
+    the fixed outer grade c, subject to the outer output-grade equation. -/
+theorem mem_convolutionTriplesLeftSlice_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A)
+    (g m c a b : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesLeftSlice x y z g m c ↔
+      (a, b) ∈ productPairs x y m ∧
+        c ∈ z.support ∧ G.multiply m c = g := by
+  simp [convolutionTriplesLeftSlice, convolutionTriplesLeftFiber,
+    mem_convolutionTriples_iff, productPairs]
+  
+/-- For a fixed outer grade pair (m,c), the left triple slice is the
+    image of the inner pair set under (a,b) ↦ (a,b,c). This identifies
+    the exact finite index set used by the inner convolution fold. -/
+theorem convolutionTriplesLeftSlice_eq_image
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g m c : G.Grade)
+    (hc : c ∈ z.support) (hmc : G.multiply m c = g) :
+    convolutionTriplesLeftSlice x y z g m c =
+      (productPairs x y m).image (fun p => (p.1, p.2, c)) := by
+  apply Finset.ext
+  intro p
+  constructor
+  · intro hp
+    have h := (mem_convolutionTriplesLeftSlice_iff
+      x y z g m c p.1 p.2.1).mp hp
+    rcases p with ⟨a, b, c'⟩
+    simp only at h
+    subst c'
+    apply Finset.mem_image.mpr
+    exact ⟨(a, b), h.1, rfl⟩
+  · intro hp
+    rcases Finset.mem_image.mp hp with ⟨q, hq, rfl⟩
+    exact (mem_convolutionTriplesLeftSlice_iff
+      x y z g m c q.1 q.2).mpr ⟨hq, hc, hmc⟩
+
+
+/-- The right slice fixes the left outer grade a and the right
+    intermediate grade n, leaving exactly the inner pairs (b,c). -/
+def convolutionTriplesRightSlice
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g a n : G.Grade) :
+    Finset (G.Grade × G.Grade × G.Grade) :=
+  (convolutionTriplesRightFiber x y z g n).filter
+    (fun p => p.1 = a)
+
+/-- A right slice is precisely an inner convolution pair together with
+    the fixed outer grade a, subject to the outer output-grade equation. -/
+theorem mem_convolutionTriplesRightSlice_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A)
+    (g a n b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightSlice x y z g a n ↔
+      (b, c) ∈ productPairs y z n ∧
+        a ∈ x.support ∧ G.multiply a n = g := by
+  simp [convolutionTriplesRightSlice, convolutionTriplesRightFiber,
+    convolutionTriples_eq_right, productPairs]
+  
+/-- For a fixed outer grade pair (a,n), the right triple slice is the
+    image of the inner pair set under (b,c) ↦ (a,b,c). -/
+theorem convolutionTriplesRightSlice_eq_image
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g a n : G.Grade)
+    (ha : a ∈ x.support) (han : G.multiply a n = g) :
+    convolutionTriplesRightSlice x y z g a n =
+      (productPairs y z n).image (fun p => (a, p.1, p.2)) := by
+  apply Finset.ext
+  intro p
+  constructor
+  · intro hp
+    have h := (mem_convolutionTriplesRightSlice_iff
+      x y z g a n p.2.1 p.2.2).mp hp
+    rcases p with ⟨a', b, c⟩
+    simp only at h
+    subst a'
+    apply Finset.mem_image.mpr
+    exact ⟨(b, c), h.1, rfl⟩
+  · intro hp
+    rcases Finset.mem_image.mp hp with ⟨q, hq, rfl⟩
+    exact (mem_convolutionTriplesRightSlice_iff
+      x y z g a n q.1 q.2).mpr ⟨hq, ha, han⟩
+
+
 /-- Multiplying a left convolution component by one homogeneous
     right input is exactly the fold of the corresponding homogeneous
     triple contributions. This connects the left inner convolution to
