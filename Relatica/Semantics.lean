@@ -6473,6 +6473,20 @@ theorem convolutionTriplesFlattenedLists_toFinset_eq
   rw [mem_convolutionTriplesLeftFlattenedList_iff_mem_triples,
     mem_convolutionTriplesRightFlattenedList_iff_mem_triples]
 
+/-- The left and right flattened enumerations are permutations.
+    Equal finite supports become an actual list permutation because both
+    enumerations are duplicate-free. -/
+theorem convolutionTriplesFlattenedLists_perm
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionTriplesLeftFlattenedList x y z g ~
+      convolutionTriplesRightFlattenedList x y z g := by
+  apply List.Perm.of_nodup_iff.mpr
+  · exact convolutionTriplesLeftFlattenedList_nodup x y z g
+  · exact convolutionTriplesRightFlattenedList_nodup x y z g
+  · exact convolutionTriplesFlattenedLists_toFinset_eq x y z g
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
