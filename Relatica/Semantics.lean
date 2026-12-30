@@ -6456,6 +6456,23 @@ theorem convolutionTriplesRightFlattenedList_nodup
     exact convolutionTriplesRightSliceList_pairwise_disjoint
       y z p.1.1 p.1.2 q.1.1 q.1.2 hpq'
 
+/-- The two duplicate-free flattened enumerations determine the same
+    finite set of triples. The membership equivalences identify the common
+    triple relation, while the Nodup results ensure that neither enumeration
+    carries hidden multiplicity. -/
+theorem convolutionTriplesFlattenedLists_toFinset_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolutionTriplesLeftFlattenedList x y z g).toFinset =
+      (convolutionTriplesRightFlattenedList x y z g).toFinset := by
+  apply Finset.ext
+  intro t
+  rcases t with ⟨a, b, c⟩
+  simp only [List.mem_toFinset]
+  rw [mem_convolutionTriplesLeftFlattenedList_iff_mem_triples,
+    mem_convolutionTriplesRightFlattenedList_iff_mem_triples]
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
