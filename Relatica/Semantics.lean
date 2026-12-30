@@ -6335,6 +6335,82 @@ theorem convolutionTriplesRightSliceList_disjoint
   have hnp₂ := convolutionTriplesRightSliceList_grade_determined y z e p b c hs
   exact hnp (hnp₁.symm.trans hnp₂)
 
+/-- Every triple in a left slice retains that slice's fixed
+    third coordinate. -/
+theorem convolutionTriplesLeftSliceList_fixed_third
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (m c : G.Grade)
+    (t : G.Grade × G.Grade × G.Grade)
+    (h : t ∈ convolutionTriplesLeftSliceList x y m c) :
+    t.2.2 = c := by
+  simp only [convolutionTriplesLeftSliceList, List.mem_map] at h
+  rcases h with ⟨p, hp, hpt⟩
+  have hcoord := congrArg
+    (fun q : G.Grade × G.Grade × G.Grade => q.2.2) hpt
+  simpa using hcoord.symm
+
+/-- Every triple in a right slice retains that slice's fixed
+    first coordinate. -/
+theorem convolutionTriplesRightSliceList_fixed_first
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (y z : RelaticaGradedDirectSum A) (a n : G.Grade)
+    (t : G.Grade × G.Grade × G.Grade)
+    (h : t ∈ convolutionTriplesRightSliceList y z a n) :
+    t.1 = a := by
+  simp only [convolutionTriplesRightSliceList, List.mem_map] at h
+  rcases h with ⟨p, hp, hpt⟩
+  have hcoord := congrArg
+    (fun q : G.Grade × G.Grade × G.Grade => q.1) hpt
+  simpa using hcoord.symm
+
+/-- Any two distinct left outer indices generate disjoint slices.
+    If their intermediate grades differ, the inner product grade separates
+    them; otherwise their fixed third coordinates separate them. -/
+theorem convolutionTriplesLeftSliceList_pairwise_disjoint
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (m c n d : G.Grade)
+    (h : (m, c) ≠ (n, d)) :
+    List.Disjoint
+      (convolutionTriplesLeftSliceList x y m c)
+      (convolutionTriplesLeftSliceList x y n d) := by
+  by_cases hmn : m = n
+  · have hcd : c ≠ d := by
+      intro hcd
+      apply h
+      simp [hmn, hcd]
+    apply List.disjoint_left.mpr
+    intro t ht hs
+    have htc := convolutionTriplesLeftSliceList_fixed_third x y m c t ht
+    have htd := convolutionTriplesLeftSliceList_fixed_third x y n d t hs
+    exact hcd (htc.symm.trans htd)
+  · exact convolutionTriplesLeftSliceList_disjoint x y m n c d hmn
+
+/-- Any two distinct right outer indices generate disjoint slices.
+    If their intermediate grades differ, the inner product grade separates
+    them; otherwise their fixed first coordinates separate them. -/
+theorem convolutionTriplesRightSliceList_pairwise_disjoint
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (y z : RelaticaGradedDirectSum A) (a n e p : G.Grade)
+    (h : (a, n) ≠ (e, p)) :
+    List.Disjoint
+      (convolutionTriplesRightSliceList y z a n)
+      (convolutionTriplesRightSliceList y z e p) := by
+  by_cases hnp : n = p
+  · have hae : a ≠ e := by
+      intro hae
+      apply h
+      simp [hae, hnp]
+    apply List.disjoint_left.mpr
+    intro t ht hs
+    have hta := convolutionTriplesRightSliceList_fixed_first y z a n t ht
+    have hte := convolutionTriplesRightSliceList_fixed_first y z e p t hs
+    exact hae (hta.symm.trans hte)
+  · exact convolutionTriplesRightSliceList_disjoint y z a e n p hnp
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
