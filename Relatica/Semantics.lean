@@ -6411,6 +6411,51 @@ theorem convolutionTriplesRightSliceList_pairwise_disjoint
     exact hae (hta.symm.trans hte)
   · exact convolutionTriplesRightSliceList_disjoint y z a e n p hnp
 
+/-- The left flattened triple enumeration is duplicate-free.
+    This follows from duplicate-free outer indices, duplicate-free slices,
+    and pairwise disjointness of slices at distinct outer indices. -/
+theorem convolutionTriplesLeftFlattenedList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolutionTriplesLeftFlattenedList x y z g).Nodup := by
+  unfold convolutionTriplesLeftFlattenedList
+  apply (List.nodup_flatMap).2
+  constructor
+  · intro p hp
+    exact convolutionTriplesLeftFlattenedList_inner_nodup x y z g p.1
+  · have houter := convolutionTriplesLeftOuterList_nodup x y z g
+    apply houter.pairwise_of_forall_ne
+    intro p hp q hq hpq
+    have hpq' : p.1 ≠ q.1 := by
+      intro hval
+      apply hpq
+      exact Subtype.ext hval
+    exact convolutionTriplesLeftSliceList_pairwise_disjoint
+      x y p.1.1 p.1.2 q.1.1 q.1.2 hpq'
+
+/-- The right flattened triple enumeration is duplicate-free.
+    The proof is symmetric: distinct outer indices yield disjoint slices. -/
+theorem convolutionTriplesRightFlattenedList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolutionTriplesRightFlattenedList x y z g).Nodup := by
+  unfold convolutionTriplesRightFlattenedList
+  apply (List.nodup_flatMap).2
+  constructor
+  · intro p hp
+    exact convolutionTriplesRightFlattenedList_inner_nodup x y z g p.1
+  · have houter := convolutionTriplesRightOuterList_nodup x y z g
+    apply houter.pairwise_of_forall_ne
+    intro p hp q hq hpq
+    have hpq' : p.1 ≠ q.1 := by
+      intro hval
+      apply hpq
+      exact Subtype.ext hval
+    exact convolutionTriplesRightSliceList_pairwise_disjoint
+      y z p.1.1 p.1.2 q.1.1 q.1.2 hpq'
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
