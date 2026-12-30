@@ -6279,6 +6279,62 @@ theorem convolutionTriplesRightFlattenedList_inner_nodup
     (convolutionTriplesRightSliceList y z p.1 p.2).Nodup := by
   exact convolutionTriplesRightSliceList_nodup y z p.1 p.2
 
+/-- If a triple occurs in a left slice, its fixed intermediate
+    grade is determined by its first two coordinates. -/
+theorem convolutionTriplesLeftSliceList_grade_determined
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y : RelaticaGradedDirectSum A) (m c a b : G.Grade)
+    (h : (a, b, c) ∈ convolutionTriplesLeftSliceList x y m c) :
+    G.multiply a b = m := by
+  have hp := (mem_convolutionTriplesLeftSliceList_iff x y m c a b c).mp h
+  exact (Finset.mem_filter.mp hp).2.symm
+
+/-- If a triple occurs in a right slice, its fixed intermediate
+    grade is determined by its final two coordinates. -/
+theorem convolutionTriplesRightSliceList_grade_determined
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (y z : RelaticaGradedDirectSum A) (a n b c : G.Grade)
+    (h : (a, b, c) ∈ convolutionTriplesRightSliceList y z a n) :
+    G.multiply b c = n := by
+  have hp := (mem_convolutionTriplesRightSliceList_iff y z a n b c).mp h
+  exact (Finset.mem_filter.mp hp).2.symm
+
+/-- Distinct left intermediate grades yield disjoint ordered slices.
+    A common triple would force both grades to equal a*b. -/
+theorem convolutionTriplesLeftSliceList_disjoint
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y : RelaticaGradedDirectSum A) (m n c d : G.Grade)
+    (hmn : m ≠ n) :
+    List.Disjoint
+      (convolutionTriplesLeftSliceList x y m c)
+      (convolutionTriplesLeftSliceList x y n d) := by
+  apply List.disjoint_left.mpr
+  intro t ht hs
+  rcases t with ⟨a, b, c'⟩
+  have hmc := convolutionTriplesLeftSliceList_grade_determined x y m c a b ht
+  have hnc := convolutionTriplesLeftSliceList_grade_determined x y n d a b hs
+  exact hmn (hmc.symm.trans hnc)
+
+/-- Distinct right intermediate grades yield disjoint ordered slices.
+    A common triple would force both grades to equal b*c. -/
+theorem convolutionTriplesRightSliceList_disjoint
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (y z : RelaticaGradedDirectSum A) (a e n p : G.Grade)
+    (hnp : n ≠ p) :
+    List.Disjoint
+      (convolutionTriplesRightSliceList y z a n)
+      (convolutionTriplesRightSliceList y z e p) := by
+  apply List.disjoint_left.mpr
+  intro t ht hs
+  rcases t with ⟨a', b, c⟩
+  have hnp₁ := convolutionTriplesRightSliceList_grade_determined y z a n b c ht
+  have hnp₂ := convolutionTriplesRightSliceList_grade_determined y z e p b c hs
+  exact hnp (hnp₁.symm.trans hnp₂)
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
