@@ -5955,6 +5955,60 @@ theorem mem_convolutionTriplesRightSliceList_iff
       (b, c) ∈ productPairs y z n := by
   simp [convolutionTriplesRightSliceList, List.mem_map]
 
+/-- The left slice constructor is injective on inner grade pairs.
+    Fixing the final grade cannot identify two distinct pairs. -/
+theorem convolutionTriplesLeftSliceList_pair_injective
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    Function.Injective
+      (fun p : G.Grade × G.Grade => (p.1, p.2, c)) := by
+  intro p q h
+  cases p with
+  | mk a b =>
+    cases q with
+    | mk a' b' =>
+      simp_all
+
+/-- The right slice constructor is injective on inner grade pairs.
+    Fixing the first grade cannot identify two distinct pairs. -/
+theorem convolutionTriplesRightSliceList_pair_injective
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (y z : RelaticaGradedDirectSum A) (a n : G.Grade) :
+    Function.Injective
+      (fun p : G.Grade × G.Grade => (a, p.1, p.2)) := by
+  intro p q h
+  cases p with
+  | mk b c =>
+    cases q with
+    | mk b' c' =>
+      simp_all
+
+/-- The ordered left slice list has no repeated triples because its
+    pair-to-triple map is injective and its source is a Finset enumeration. -/
+theorem convolutionTriplesLeftSliceList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    (convolutionTriplesLeftSliceList x y m c).Nodup := by
+  unfold convolutionTriplesLeftSliceList
+  apply List.Nodup.map
+  · exact convolutionTriplesLeftSliceList_pair_injective x y m c
+  · exact (productPairs x y m).nodup_toList
+
+/-- The ordered right slice list has no repeated triples because its
+    pair-to-triple map is injective and its source is a Finset enumeration. -/
+theorem convolutionTriplesRightSliceList_nodup
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (y z : RelaticaGradedDirectSum A) (a n : G.Grade) :
+    (convolutionTriplesRightSliceList y z a n).Nodup := by
+  unfold convolutionTriplesRightSliceList
+  apply List.Nodup.map
+  · exact convolutionTriplesRightSliceList_pair_injective y z a n
+  · exact (productPairs y z n).nodup_toList
+
 /-- Multiplying a left convolution component by one homogeneous
     right input is exactly the fold of the corresponding homogeneous
     triple contributions. This connects the left inner convolution to
