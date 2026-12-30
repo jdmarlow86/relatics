@@ -6076,6 +6076,53 @@ theorem foldl_add_flatMap
       rw [ih]
 
 
+/-- Flatten the left-parenthesized outer convolution-pair enumeration
+    into the ordered common triple enumeration.  For each outer pair (m,c),
+    the inner list is the ordered left slice generated from productPairs x y m. -/
+def convolutionTriplesLeftFlattenedList
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    List (G.Grade × G.Grade × G.Grade) :=
+  ((productPairs (convolution A x y) z g).attach.toList).flatMap
+    (fun p => convolutionTriplesLeftSliceList x y p.1.1 p.1.2)
+
+/-- Flatten the right-parenthesized outer convolution-pair enumeration
+    into the ordered common triple enumeration. -/
+def convolutionTriplesRightFlattenedList
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    List (G.Grade × G.Grade × G.Grade) :=
+  ((productPairs x (convolution A y z) g).attach.toList).flatMap
+    (fun p => convolutionTriplesRightSliceList y z p.1.1 p.1.2)
+
+/-- Membership in the left flattened list is equivalent to choosing an
+    actual outer pair (m,c) and an actual inner pair (a,b) for that m. -/
+theorem mem_convolutionTriplesLeftFlattenedList_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesLeftFlattenedList x y z g ↔
+      ∃ m : G.Grade,
+        (m, c) ∈ productPairs (convolution A x y) z g ∧
+        (a, b) ∈ productPairs x y m := by
+  simp [convolutionTriplesLeftFlattenedList,
+    convolutionTriplesLeftSliceList, List.mem_flatMap]
+
+/-- Membership in the right flattened list is equivalent to choosing an
+    actual outer pair (a,n) and an actual inner pair (b,c) for that n. -/
+theorem mem_convolutionTriplesRightFlattenedList_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g ↔
+      ∃ n : G.Grade,
+        (a, n) ∈ productPairs x (convolution A y z) g ∧
+        (b, c) ∈ productPairs y z n := by
+  simp [convolutionTriplesRightFlattenedList,
+    convolutionTriplesRightSliceList, List.mem_flatMap]
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
