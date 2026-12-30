@@ -177,6 +177,112 @@ This theoretical track does not replace or reorder the active evaluator, typing,
 
 ---
 
+## Relational Intelligence and Cognitive Structure
+
+**Status:** Accepted theoretical research direction; staged for future investigation.  
+**Proposed foundational principle:** Relational Transfer Principle.
+
+### Purpose
+
+Investigate whether intelligence-like capabilities in biological, artificial, and other information-processing systems can be characterized through the discovery, construction, transformation, transfer, and verification of meaningful relationships.
+
+The central research question is not simply how much information a system possesses, but what relational structure it can discover from information, how it represents that structure, and under what conditions it can preserve and apply it in a different domain.
+
+This is a proposed mathematical research program, not an established definition or universal measure of intelligence. It does not presume that biological and artificial systems share the same cognitive architecture.
+
+### Foundational distinction
+
+The workstream should distinguish at least four capabilities:
+
+- **Recognition:** Detecting a potentially meaningful relationship or regularity in available information.
+- **Representation:** Constructing an explicit or implicit model of the identified relational structure.
+- **Transfer:** Applying a relationship or structural model in a different context or domain while preserving the relevant structure.
+- **Verification:** Testing whether the transferred relationship remains valid under the target domain's definitions, constraints, and evidence.
+
+These capabilities may interact iteratively rather than form a fixed sequence. Recognition may be immediate or deliberate; representation may be revised during exploration; transfer may expose weaknesses in the original model; and verification may trigger further analysis or correction.
+
+### Relational Transfer Principle — proposed formal direction
+
+Let:
+
+- A and B be source and target domains with specified structures.
+- R_A and R_B denote the relevant relational structures in those domains.
+- φ be a mapping from the source representation to the target representation.
+- F_A and F_B be corresponding operations or reasoning steps, where defined.
+
+Investigate conditions under which the following compatibility property holds:
+
+    φ(F_A(x)) = F_B(φ(x))
+
+The equation expresses a commuting relationship: performing an operation in the source domain and then transferring its result agrees with transferring the representation first and performing the corresponding target-domain operation.
+
+This is a candidate formal pattern for structure-preserving transfer, not a universal law of cognition. The domains, mappings, operations, admissible inputs, and preservation conditions must be explicitly defined. In particular, the mapping need not preserve every property: the relevant structure and the limits of preservation must be stated.
+
+### Research objectives
+
+1. Define relational cognitive structures independently of a particular biological or computational implementation.
+2. Formalize recognition and the distinction between detecting a pattern and establishing that it is meaningful.
+3. Represent the construction and revision of relational models.
+4. Define cross-domain transfer through typed mappings, interfaces, and explicit preservation conditions.
+5. Establish soundness conditions under which transferred operations preserve the intended semantics.
+6. Formalize verification, error detection, counterexamples, and model correction.
+7. Investigate how adaptive reasoning combines intuitive recognition, relational exploration, deliberate decomposition, and model construction without assuming that these strategies are mutually exclusive.
+8. Develop comparative assessments that examine capabilities and failure modes across different classes of reasoning systems.
+
+### Research milestones
+
+1. **Relational cognitive structures:** Define a formal vocabulary for systems, information, representations, contexts, relations, operations, and goals.
+2. **Structural recognition:** Investigate how candidate relations can be identified, distinguished from superficial regularities, and supported by evidence.
+3. **Relational representation:** Formalize models of discovered relationships, including partial, uncertain, revisable, or context-dependent representations where appropriate.
+4. **Cross-domain transfer:** Define source and target domains, admissible mappings, corresponding operations, and preservation requirements.
+5. **Transfer soundness:** State and prove conditional results showing when transfer preserves specified relational properties or operation results.
+6. **Adaptive reasoning and self-correction:** Model how a system detects failed expectations, revises representations, selects alternative reasoning strategies, and re-tests its conclusions.
+7. **Comparative assessment:** Design tasks that test recognition, representation, transfer, verification, generalization, and robustness across varied domains.
+
+### Candidate theorem program
+
+The initial theorem program should be conditional and domain-specific rather than assert that all useful reasoning is structure-preserving transfer.
+
+- **Transfer compatibility:** Given explicitly defined source and target structures, mappings, and corresponding operations, establish conditions for the commuting property.
+- **Property preservation:** Determine which selected relational invariants are preserved by an admissible transfer mapping.
+- **Composition of transfers:** Investigate when individually valid transfers can be composed and what conditions ensure that the composite remains valid.
+- **Verification soundness:** Establish that a specified verification procedure correctly detects violations of the declared transfer conditions, within its formal assumptions.
+- **Correction guarantees:** Where a formal correction procedure is defined, investigate whether it restores the required invariants or terminates with a justified failure result.
+
+### Comparative assessment dimensions
+
+A future assessment framework may examine:
+
+- Novel relational pattern discovery.
+- Construction of explicit or implicit structural models.
+- Transfer to unfamiliar domains and representations.
+- Generalization beyond examples used during learning.
+- Logical and semantic consistency.
+- Detection of uncertainty, invalid assumptions, and counterexamples.
+- Self-correction and robustness under changed conditions.
+- Efficiency and resource use, measured separately from correctness.
+
+The assessment should not collapse these dimensions into a single score prematurely. Human-normed IQ scores and AI task-performance scores are not directly interchangeable. Any comparison must state the task, population or system class, measurement procedure, uncertainty, and limits of interpretation.
+
+### Guardrails
+
+- Distinguish recognition of a regularity from proof that the regularity is valid or meaningful.
+- Distinguish structural correspondence from semantic equivalence; a mapping may preserve selected properties while losing others.
+- Make domains, types, interfaces, assumptions, and admissible operations explicit.
+- Treat transfer soundness as conditional on stated premises, not as an automatic consequence of finding a resemblance.
+- Include counterexamples and failure cases, not only successful transfers.
+- Do not equate task performance or relational capability with consciousness, subjective experience, or a complete theory of intelligence.
+- Do not assume human and artificial reasoning processes are architecturally identical.
+- Keep theoretical assessment separate from the active implementation and proof sequence.
+
+### Relationship to other Relatica foundations
+
+This workstream builds on the universal information-relationship direction while preserving the distinction between information, representation, carrier, transmission, and interpretation. It also depends on Relatica's existing treatment of typed entities, explicit interfaces, transformations, composition, contexts, and semantic validity.
+
+The workstream may eventually provide a formal setting for comparing how different systems discover and use relational structure. It must not be used to presume that all cognitive processes reduce to one simple mapping or that every useful transfer is lossless.
+
+---
+
 ## Roadmap governance
 
 Roadmap entries distinguish accepted architectural directions from completed formal results. A direction may be accepted for investigation while its definitions, semantics, implementation, and proofs remain open. Milestones should be marked complete only when their stated evidence and validation requirements have actually been met.
