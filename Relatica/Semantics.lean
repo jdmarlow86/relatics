@@ -5548,6 +5548,80 @@ theorem convolutionTriples_eq_right
   simp [convolutionTriples, G.multiply_assoc]
 
 
+/-- The outer grade pairs in the left-parenthesized convolution are
+    exactly the images of common grade triples under (a,b,c) ↦ (a⋆b,c). -/
+theorem convolutionTriples_leftPairs
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolutionTriples x y z g).image
+        (fun p => (G.multiply p.1 p.2.1, p.2.2)) =
+      productPairs (convolution A x y) z g := by
+  apply Finset.ext
+  intro q
+  constructor
+  · intro hq
+    rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
+    have hmem := (mem_convolutionTriples_iff x y z g p.1 p.2.1 p.2.2).mp hp
+    apply Finset.mem_filter.mpr
+    constructor
+    · exact Finset.mem_product.mpr
+        ⟨(mem_productSupport_iff x y (G.multiply p.1 p.2.1)).mpr
+          ⟨p.1, hmem.1, p.2.1, hmem.2.1, rfl⟩, hmem.2.2.1⟩
+    · exact hmem.2.2.2
+  · intro hq
+    have hq' := Finset.mem_filter.mp hq
+    have hprod := Finset.mem_product.mp hq'.1
+    rcases (mem_productSupport_iff x y q.1).mp hprod.1 with
+      ⟨a, ha, b, hb, hab⟩
+    refine Finset.mem_image.mpr ?_
+    refine ⟨(a, b, q.2), ?_, ?_⟩
+    · exact (mem_convolutionTriples_iff x y z g a b q.2).mpr
+        ⟨ha, hb, hprod.2, ?_⟩
+      · simpa [hab]
+    · simp [hab]
+
+
+/-- The outer grade pairs in the right-parenthesized convolution are
+    exactly the images of common grade triples under (a,b,c) ↦ (a,b⋆c). -/
+theorem convolutionTriples_rightPairs
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    (convolutionTriples x y z g).image
+        (fun p => (p.1, G.multiply p.2.1 p.2.2)) =
+      productPairs x (convolution A y z) g := by
+  rw [convolutionTriples_eq_right]
+  apply Finset.ext
+  intro q
+  constructor
+  · intro hq
+    rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
+    have hmem : p.1 ∈ x.support ∧ p.2.1 ∈ y.support ∧
+        p.2.2 ∈ z.support ∧
+        G.multiply p.1 (G.multiply p.2.1 p.2.2) = g := by
+      simpa using (mem_convolutionTriples_iff x y z g p.1 p.2.1 p.2.2).mp hp
+    apply Finset.mem_filter.mpr
+    constructor
+    · exact Finset.mem_product.mpr
+        ⟨hmem.1, (mem_productSupport_iff y z
+          (G.multiply p.2.1 p.2.2)).mpr
+            ⟨p.2.1, hmem.2.1, p.2.2, hmem.2.2.1, rfl⟩⟩
+    · exact hmem.2.2.2
+  · intro hq
+    have hq' := Finset.mem_filter.mp hq
+    have hprod := Finset.mem_product.mp hq'.1
+    rcases (mem_productSupport_iff y z q.2).mp hprod.2 with
+      ⟨b, hb, c, hc, hbc⟩
+    refine Finset.mem_image.mpr ?_
+    refine ⟨(q.1, b, c), ?_, ?_⟩
+    · apply Finset.mem_filter.mpr
+      constructor
+      · exact Finset.mem_product.mpr ⟨hprod.1, Finset.mem_product.mpr ⟨hb, hc⟩⟩
+      · simpa [hbc] using hq'.2
+    · simp [hbc]
+
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
