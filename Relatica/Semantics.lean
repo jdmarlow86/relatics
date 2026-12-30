@@ -5509,6 +5509,34 @@ def quotientMul
       Quotient.mk (setoid A) (convolution A x y) := rfl
 
 
+/-- Associativity on the semantic quotient follows from associativity of
+    representative-level convolution. This isolates the quotient-lifting
+    step from the finite reindexing and distributivity argument still needed
+    to establish convolution associativity itself. -/
+theorem quotientMul_assoc_of_convolution_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (hconvolution :
+      ∀ x y z : RelaticaGradedDirectSum A,
+        Equivalent (convolution A (convolution A x y) z)
+          (convolution A x (convolution A y z))) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A (quotientMul A a b) c =
+        quotientMul A a (quotientMul A b c) := by
+  intro a b c
+  refine Quotient.inductionOn a ?_
+  intro x
+  refine Quotient.inductionOn b ?_
+  intro y
+  refine Quotient.inductionOn c ?_
+  intro z
+  change Quotient.mk (setoid A)
+      (convolution A (convolution A x y) z) =
+    Quotient.mk (setoid A)
+      (convolution A x (convolution A y z))
+  exact Quotient.sound (hconvolution x y z)
+
+
 end RelaticaGradedDirectSum
 
 
