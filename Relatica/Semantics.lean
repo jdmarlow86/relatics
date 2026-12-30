@@ -6213,6 +6213,36 @@ theorem mem_convolutionTriplesRightFlattenedList_iff_mem_triples
     · exact Finset.mem_filter.mpr
         ⟨Finset.mem_product.mpr ⟨hb, hc⟩, rfl⟩
 
+/-- Any two left-flattening witnesses for the same triple have
+    the same outer intermediate grade. -/
+theorem convolutionTriplesLeftFlattenedList_witness_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c m n : G.Grade)
+    (hm : (m, c) ∈ productPairs (convolution A x y) z g)
+    (habm : (a, b) ∈ productPairs x y m)
+    (hn : (n, c) ∈ productPairs (convolution A x y) z g)
+    (habn : (a, b) ∈ productPairs x y n) :
+    (m, c) = (n, c) := by
+  have hmn := convolutionTriplesLeftFlattenedList_witness_unique
+    x y z g a b c m n habm habn
+  simp [hmn]
+
+/-- Any two right-flattening witnesses for the same triple have
+    the same outer intermediate grade. -/
+theorem convolutionTriplesRightFlattenedList_witness_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c m n : G.Grade)
+    (ham : (a, m) ∈ productPairs x (convolution A y z) g)
+    (hbcm : (b, c) ∈ productPairs y z m)
+    (han : (a, n) ∈ productPairs x (convolution A y z) g)
+    (hbcn : (b, c) ∈ productPairs y z n) :
+    (a, m) = (a, n) := by
+  have hmn := convolutionTriplesRightFlattenedList_witness_unique
+    x y z g a b c m n hbcm hbcn
+  simp [hmn]
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
