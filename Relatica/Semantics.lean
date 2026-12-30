@@ -5914,6 +5914,47 @@ theorem convolutionTriplesRightSlice_eq_image
       x y z g a n q.1 q.2).mpr ⟨hq, ha, han⟩
 
 
+/-- Ordered enumeration of a left triple slice.  Its order is inherited
+    directly from the inner pair set used by the left convolution component;
+    no ordering is inferred from a Finset image. -/
+def convolutionTriplesLeftSliceList
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    List (G.Grade × G.Grade × G.Grade) :=
+  ((productPairs x y m).attach.toList).map
+    (fun p => (p.1.1, p.1.2, c))
+
+/-- Membership in the ordered left slice list is exactly membership in
+    the inner pair enumeration, with the fixed outer grade appended. -/
+theorem mem_convolutionTriplesLeftSliceList_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y : RelaticaGradedDirectSum A) (m c a b : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesLeftSliceList x y m c ↔
+      (a, b) ∈ productPairs x y m := by
+  simp [convolutionTriplesLeftSliceList, List.mem_map]
+
+/-- Ordered enumeration of a right triple slice.  Its order is inherited
+    directly from the inner pair set used by the right convolution component. -/
+def convolutionTriplesRightSliceList
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (y z : RelaticaGradedDirectSum A) (a n : G.Grade) :
+    List (G.Grade × G.Grade × G.Grade) :=
+  ((productPairs y z n).attach.toList).map
+    (fun p => (a, p.1.1, p.1.2))
+
+/-- Membership in the ordered right slice list is exactly membership in
+    the inner pair enumeration, with the fixed outer grade prefixed. -/
+theorem mem_convolutionTriplesRightSliceList_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedDirectSum A}
+    (y z : RelaticaGradedDirectSum A) (a n b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightSliceList y z a n ↔
+      (b, c) ∈ productPairs y z n := by
+  simp [convolutionTriplesRightSliceList, List.mem_map]
+
 /-- Multiplying a left convolution component by one homogeneous
     right input is exactly the fold of the corresponding homogeneous
     triple contributions. This connects the left inner convolution to
