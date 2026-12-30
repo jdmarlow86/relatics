@@ -6487,6 +6487,22 @@ theorem convolutionTriplesFlattenedLists_perm
   · exact convolutionTriplesRightFlattenedList_nodup x y z g
   · exact convolutionTriplesFlattenedLists_toFinset_eq x y z g
 
+/-- Additive folds over the two flattened triple enumerations agree
+    for any common triple contribution function. This is the direct
+    finite-fold consequence of the actual list permutation. -/
+theorem convolutionTriplesFlattenedLists_foldl_add_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (summand : G.Grade × G.Grade × G.Grade → A.Carrier g)
+    (seed : A.Carrier g) :
+    (convolutionTriplesLeftFlattenedList x y z g).foldl
+      (fun acc t => A.add g acc (summand t)) seed =
+    (convolutionTriplesRightFlattenedList x y z g).foldl
+      (fun acc t => A.add g acc (summand t)) seed := by
+  exact foldl_add_perm g summand
+    (convolutionTriplesFlattenedLists_perm x y z g) seed
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
