@@ -5509,6 +5509,25 @@ def quotientMul
       Quotient.mk (setoid A) (convolution A x y) := rfl
 
 
+/-- The homogeneous triple product is associative with exactly the grade
+    transport prescribed by the grading law. This is the pointwise algebraic
+    identity that the finite convolution associativity proof must aggregate
+    over its finite support indices. -/
+theorem homogeneousProduct_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (g h k : G.Grade) :
+    cast (congrArg A.Carrier (G.multiply_assoc g h k))
+      (A.mul (G.multiply g h) k
+        (A.mul g h (x.project g) (y.project h))
+        (z.project k)) =
+      A.mul g (G.multiply h k)
+        (x.project g)
+        (A.mul h k (y.project h) (z.project k)) :=
+  A.mul_assoc g h k (x.project g) (y.project h) (z.project k)
+
+
 /-- Associativity on the semantic quotient follows from associativity of
     representative-level convolution. This isolates the quotient-lifting
     step from the finite reindexing and distributivity argument still needed
