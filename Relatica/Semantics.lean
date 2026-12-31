@@ -6205,6 +6205,52 @@ theorem productTerm_convolution_right_eq_slice_fold
         (A.zero (G.multiply a n)) := by
           rfl
 
+/-- Each left outer convolution summand is the transported value of
+    its corresponding ordered triple-slice fold. The outer pair's
+    membership proof supplies exactly the grade equality for the cast. -/
+theorem convolutionLeftOuterSummand_eq_transported_slice_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : {p : G.Grade × G.Grade //
+      p ∈ productPairs (convolution A x y) z g}) :
+    productSummand (convolution A x y) z g p =
+      cast (congrArg A.Carrier
+        ((Finset.mem_filter.mp p.property).2))
+        ((convolutionTriplesLeftSliceList x y p.val.1 p.val.2).foldl
+          (fun acc t =>
+            A.add (G.multiply p.val.1 p.val.2) acc
+              (A.mul p.val.1 p.val.2
+                (productSummandOnPair A x y p.val.1
+                  (t.1, t.2.1))
+                (z.project p.val.2)))
+          (A.zero (G.multiply p.val.1 p.val.2))) := by
+  unfold productSummand
+  rw [productTerm_convolution_left_eq_slice_fold]
+
+/-- Each right outer convolution summand is the transported value of
+    its corresponding ordered triple-slice fold. The outer pair's
+    membership proof supplies exactly the grade equality for the cast. -/
+theorem convolutionRightOuterSummand_eq_transported_slice_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : {p : G.Grade × G.Grade //
+      p ∈ productPairs x (convolution A y z) g}) :
+    productSummand x (convolution A y z) g p =
+      cast (congrArg A.Carrier
+        ((Finset.mem_filter.mp p.property).2))
+        ((convolutionTriplesRightSliceList y z p.val.1 p.val.2).foldl
+          (fun acc t =>
+            A.add (G.multiply p.val.1 p.val.2) acc
+              (A.mul p.val.1 p.val.2
+                (x.project p.val.1)
+                (productSummandOnPair A y z p.val.2
+                  (t.2.1, t.2.2))))
+          (A.zero (G.multiply p.val.1 p.val.2))) := by
+  unfold productSummand
+  rw [productTerm_convolution_right_eq_slice_fold]
+
 /-- Flattening a finite family of additive folds into one fold over
     the concatenated contribution list preserves the accumulated result.
     This is the additive reindexing lemma needed when nested convolution
