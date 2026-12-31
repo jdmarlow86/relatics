@@ -6376,6 +6376,113 @@ theorem transportedRightTripleContribution_eq_leftAssociated
     (A.mul_assoc a b c
       (x.project a) (y.project b) (z.project c))
 
+ /-- A complete left slice fold can be transported into the final
+    output fiber and rewritten pointwise as right-associated homogeneous
+    triple products. The outer grade witness is retained throughout the
+    fold, while each slice member supplies its own inner grade witness. -/
+theorem convolutionLeftSliceFold_eq_rightAssociated
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (m c g : G.Grade) (houter : G.multiply m c = g) :
+    cast (congrArg A.Carrier houter)
+      ((convolutionTriplesLeftSliceList x y m c).foldl
+        (fun acc t =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummandOnPair A x y m (t.1, t.2.1))
+              (z.project c)))
+        (A.zero (G.multiply m c))) =
+    (convolutionTriplesLeftSliceList x y m c).foldl
+      (fun acc t =>
+        A.add g acc
+          (cast (congrArg A.Carrier
+            ((G.multiply_assoc t.1 t.2.1 c).symm.trans
+              ((congrArg (fun q => G.multiply q c)
+                (convolutionTriplesLeftSliceList_grade_determined
+                  x y m c t.1 t.2.1 t.2.2
+                  (by
+                    exact List.mem_of_mem_filter (by
+                      simp [convolutionTriplesLeftSliceList])))).trans houter)))
+            (A.mul t.1 (G.multiply t.2.1 c)
+              (x.project t.1)
+              (A.mul t.2.1 c (y.project t.2.1) (z.project c)))))
+      (A.zero g) := by
+  rw [cast_foldl_add_eq_foldl_cast_summands
+    (A := A) houter
+    (convolutionTriplesLeftSliceList x y m c)
+    (fun t =>
+      A.mul m c
+        (productSummandOnPair A x y m (t.1, t.2.1))
+        (z.project c))
+    (A.zero (G.multiply m c))]
+  have hzero : cast (congrArg A.Carrier houter)
+      (A.zero (G.multiply m c)) = A.zero g := by
+    cases houter
+    rfl
+  rw [hzero]
+  apply List.foldl_congr
+  intro acc t ht
+  rcases t with ⟨a, b, c'⟩
+  have hinner : G.multiply a b = m :=
+    convolutionTriplesLeftSliceList_grade_determined x y m c a b c' ht
+  exact congrArg (A.add g acc)
+    (transportedLeftTripleContribution_eq_rightAssociated
+      x y z a b m c g hinner houter)
+
+/-- A complete right slice fold can be transported into the final
+    output fiber and rewritten pointwise as left-associated homogeneous
+    triple products, symmetrically to the left slice result. -/
+theorem convolutionRightSliceFold_eq_leftAssociated
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (a n g : G.Grade) (houter : G.multiply a n = g) :
+    cast (congrArg A.Carrier houter)
+      ((convolutionTriplesRightSliceList y z a n).foldl
+        (fun acc t =>
+          A.add (G.multiply a n) acc
+            (A.mul a n
+              (x.project a)
+              (productSummandOnPair A y z n (t.2.1, t.2.2))))
+        (A.zero (G.multiply a n))) =
+    (convolutionTriplesRightSliceList y z a n).foldl
+      (fun acc t =>
+        A.add g acc
+          (cast (congrArg A.Carrier
+            ((G.multiply_assoc a t.2.1 t.2.2).trans
+              ((congrArg (fun q => G.multiply a q)
+                (convolutionTriplesRightSliceList_grade_determined
+                  y z a n t.1 t.2.1 t.2.2
+                  (by
+                    exact List.mem_of_mem_filter (by
+                      simp [convolutionTriplesRightSliceList])))).trans houter)))
+            (A.mul (G.multiply a t.2.1) t.2.2
+              (A.mul a t.2.1 (x.project a) (y.project t.2.1))
+              (z.project t.2.2))))
+      (A.zero g) := by
+  rw [cast_foldl_add_eq_foldl_cast_summands
+    (A := A) houter
+    (convolutionTriplesRightSliceList y z a n)
+    (fun t =>
+      A.mul a n
+        (x.project a)
+        (productSummandOnPair A y z n (t.2.1, t.2.2)))
+    (A.zero (G.multiply a n))]
+  have hzero : cast (congrArg A.Carrier houter)
+      (A.zero (G.multiply a n)) = A.zero g := by
+    cases houter
+    rfl
+  rw [hzero]
+  apply List.foldl_congr
+  intro acc t ht
+  rcases t with ⟨a', b, c⟩
+  have hinner : G.multiply b c = n :=
+    convolutionTriplesRightSliceList_grade_determined y z a n b c ht
+  exact congrArg (A.add g acc)
+    (transportedRightTripleContribution_eq_leftAssociated
+      x y z a' n b c g hinner houter)
+
 /-- The left convolution component is the outer fold of its
     transported ordered triple-slice contributions. This aggregates the
     individual left outer-summand identities without yet changing the
