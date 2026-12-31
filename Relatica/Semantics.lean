@@ -6883,6 +6883,82 @@ theorem convolutionTriplesRightFlattenedList_witness_eq
     x y z g a b c m n hbcm hbcn
   simp [hmn]
 
+/-- On a left slice, the total flattened summand agrees with the
+    locally transported right-associated contribution. The slice's inner
+    witness and outer witness jointly establish flattened membership; the
+    resulting grade transports agree by proof irrelevance. -/
+theorem convolutionTriplesLeftHomogeneousSummand_eq_slice
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (g m c a b : G.Grade)
+    (houter : (m, c) ∈ productPairs (convolution A x y) z g)
+    (hinner : (a, b) ∈ productPairs x y m) :
+    convolutionTriplesLeftHomogeneousSummand x y z g (a, b, c) =
+      cast (congrArg A.Carrier
+        ((G.multiply_assoc a b c).symm.trans
+          ((congrArg (fun q => G.multiply q c)
+            ((Finset.mem_filter.mp hinner).2)).trans
+            ((Finset.mem_filter.mp houter).2)))
+        (A.mul a (G.multiply b c)
+          (x.project a)
+          (A.mul b c (y.project b) (z.project c))) := by
+  have hmem :
+      (a, b, c) ∈ convolutionTriplesLeftFlattenedList x y z g :=
+    (mem_convolutionTriplesLeftFlattenedList_iff x y z g a b c).2
+      ⟨m, houter, hinner⟩
+  unfold convolutionTriplesLeftHomogeneousSummand
+  rw [dif_pos hmem]
+  have hgrade := convolutionTriplesLeftFlattenedList_grade_eq
+    x y z g a b c hmem
+  have hlocal :
+      ((G.multiply_assoc a b c).symm.trans
+        ((congrArg (fun q => G.multiply q c)
+          ((Finset.mem_filter.mp hinner).2)).trans
+          ((Finset.mem_filter.mp houter).2))) =
+        convolutionTriplesLeftFlattenedList_grade_eq
+          x y z g a b c hmem :=
+    Subsingleton.elim _ _
+  rw [hlocal]
+
+/-- On a right slice, the total flattened summand agrees with the
+    locally transported left-associated contribution. The inner and outer
+    witnesses establish flattened membership, and proof irrelevance aligns
+    the two equivalent grade transports. -/
+theorem convolutionTriplesRightHomogeneousSummand_eq_slice
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (g a n b c : G.Grade)
+    (houter : (a, n) ∈ productPairs x (convolution A y z) g)
+    (hinner : (b, c) ∈ productPairs y z n) :
+    convolutionTriplesRightHomogeneousSummand x y z g (a, b, c) =
+      cast (congrArg A.Carrier
+        ((G.multiply_assoc a b c).trans
+          ((congrArg (fun q => G.multiply a q)
+            ((Finset.mem_filter.mp hinner).2)).trans
+            ((Finset.mem_filter.mp houter).2)))
+        (A.mul (G.multiply a b) c
+          (A.mul a b (x.project a) (y.project b))
+          (z.project c)) := by
+  have hmem :
+      (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g :=
+    (mem_convolutionTriplesRightFlattenedList_iff x y z g a b c).2
+      ⟨n, houter, hinner⟩
+  unfold convolutionTriplesRightHomogeneousSummand
+  rw [dif_pos hmem]
+  have hgrade := convolutionTriplesRightFlattenedList_grade_eq
+    x y z g a b c hmem
+  have hlocal :
+      ((G.multiply_assoc a b c).trans
+        ((congrArg (fun q => G.multiply a q)
+          ((Finset.mem_filter.mp hinner).2)).trans
+          ((Finset.mem_filter.mp houter).2))) =
+        convolutionTriplesRightFlattenedList_grade_eq
+          x y z g a b c hmem :=
+    Subsingleton.elim _ _
+  rw [hlocal]
+
 /-- The outer left convolution-pair enumeration is duplicate-free.
     This is one of the two independent ingredients needed for a
     duplicate-free flatMap enumeration. -/
