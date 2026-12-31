@@ -6491,6 +6491,27 @@ theorem mem_convolutionTriplesRightFlattenedList_iff
   simp [convolutionTriplesRightFlattenedList,
     convolutionTriplesRightSliceList, List.mem_flatMap]
 
+/-- Every triple in the right flattened enumeration has the
+    left-associated output grade required by the common homogeneous
+    triple summand. The intermediate grade is eliminated using grading
+    associativity. -/
+theorem convolutionTriplesRightFlattenedList_grade_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade)
+    (hmem : (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g) :
+    G.multiply (G.multiply a b) c = g := by
+  obtain ⟨n, houter, hinner⟩ :=
+    (mem_convolutionTriplesRightFlattenedList_iff x y z g a b c).mp hmem
+  have hinnerGrade := (Finset.mem_filter.mp hinner).2
+  have houterGrade := (Finset.mem_filter.mp houter).2
+  calc
+    G.multiply (G.multiply a b) c =
+        G.multiply a (G.multiply b c) :=
+      G.multiply_assoc a b c
+    _ = G.multiply a n := by rw [hinnerGrade]
+    _ = g := houterGrade
+
 /-- The intermediate grade witnessing membership in the left flattened
     list is unique: it must equal the product of the first two grades. -/
 theorem convolutionTriplesLeftFlattenedList_witness_unique
