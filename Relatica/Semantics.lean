@@ -6396,17 +6396,14 @@ theorem convolutionLeftSliceFold_eq_rightAssociated
     (convolutionTriplesLeftSliceList x y m c).foldl
       (fun acc t =>
         A.add g acc
-          (cast (congrArg A.Carrier
-            ((G.multiply_assoc t.1 t.2.1 c).symm.trans
-              ((congrArg (fun q => G.multiply q c)
-                (convolutionTriplesLeftSliceList_grade_determined
-                  x y m c t.1 t.2.1 t.2.2
-                  (by
-                    exact List.mem_of_mem_filter (by
-                      simp [convolutionTriplesLeftSliceList])))).trans houter)))
-            (A.mul t.1 (G.multiply t.2.1 c)
-              (x.project t.1)
-              (A.mul t.2.1 c (y.project t.2.1) (z.project c)))))
+          (if hinner : G.multiply t.1 t.2.1 = m then
+            cast (congrArg A.Carrier
+              ((G.multiply_assoc t.1 t.2.1 c).symm.trans
+                ((congrArg (fun q => G.multiply q c) hinner).trans houter)))
+              (A.mul t.1 (G.multiply t.2.1 c)
+                (x.project t.1)
+                (A.mul t.2.1 c (y.project t.2.1) (z.project c)))
+          else A.zero g))
       (A.zero g) := by
   rw [cast_foldl_add_eq_foldl_cast_summands
     (A := A) houter
@@ -6426,6 +6423,7 @@ theorem convolutionLeftSliceFold_eq_rightAssociated
   rcases t with ⟨a, b, c'⟩
   have hinner : G.multiply a b = m :=
     convolutionTriplesLeftSliceList_grade_determined x y m c a b c' ht
+  simp only [dif_pos hinner]
   exact congrArg (A.add g acc)
     (transportedLeftTripleContribution_eq_rightAssociated
       x y z a b m c g hinner houter)
@@ -6449,17 +6447,14 @@ theorem convolutionRightSliceFold_eq_leftAssociated
     (convolutionTriplesRightSliceList y z a n).foldl
       (fun acc t =>
         A.add g acc
-          (cast (congrArg A.Carrier
-            ((G.multiply_assoc a t.2.1 t.2.2).trans
-              ((congrArg (fun q => G.multiply a q)
-                (convolutionTriplesRightSliceList_grade_determined
-                  y z a n t.1 t.2.1 t.2.2
-                  (by
-                    exact List.mem_of_mem_filter (by
-                      simp [convolutionTriplesRightSliceList])))).trans houter)))
-            (A.mul (G.multiply a t.2.1) t.2.2
-              (A.mul a t.2.1 (x.project a) (y.project t.2.1))
-              (z.project t.2.2))))
+          (if hinner : G.multiply t.2.1 t.2.2 = n then
+            cast (congrArg A.Carrier
+              ((G.multiply_assoc a t.2.1 t.2.2).trans
+                ((congrArg (fun q => G.multiply a q) hinner).trans houter)))
+              (A.mul (G.multiply a t.2.1) t.2.2
+                (A.mul a t.2.1 (x.project a) (y.project t.2.1))
+                (z.project t.2.2))
+          else A.zero g))
       (A.zero g) := by
   rw [cast_foldl_add_eq_foldl_cast_summands
     (A := A) houter
@@ -6479,6 +6474,7 @@ theorem convolutionRightSliceFold_eq_leftAssociated
   rcases t with ⟨a', b, c⟩
   have hinner : G.multiply b c = n :=
     convolutionTriplesRightSliceList_grade_determined y z a n b c ht
+  simp only [dif_pos hinner]
   exact congrArg (A.add g acc)
     (transportedRightTripleContribution_eq_leftAssociated
       x y z a' n b c g hinner houter)
