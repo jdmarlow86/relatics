@@ -6477,6 +6477,32 @@ theorem foldl_add_flatMap
       rw [ih]
 
 
+ /-- A finite additive fold with an arbitrary seed is the seed
+    added to the same fold accumulated from zero. This isolates the
+    additive identity and associativity needed to fuse independently
+    zero-seeded nested folds. -/
+theorem foldl_add_seed_eq_add_foldl_zero
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (items : List α) (summand : α → A.Carrier g)
+    (seed : A.Carrier g) :
+    items.foldl
+        (fun acc item => A.add g acc (summand item)) seed =
+      A.add g seed
+        (items.foldl
+          (fun acc item => A.add g acc (summand item)) (A.zero g)) := by
+  induction items generalizing seed with
+  | nil =>
+      exact (A.add_zero g seed).symm
+  | cons item rest ih =>
+      simp only [List.foldl_cons]
+      rw [ih]
+      rw [A.add_assoc]
+      congr 1
+      exact (A.zero_add g (summand item)).symm
+
+
 /-- Flatten the left-parenthesized outer convolution-pair enumeration
     into the ordered common triple enumeration.  For each outer pair (m,c),
     the inner list is the ordered left slice generated from productPairs x y m. -/
