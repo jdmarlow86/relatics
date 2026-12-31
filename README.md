@@ -22,10 +22,11 @@ This repository includes a responsive, searchable document-library website and i
 - [Formal type system](docs/type-system.md)
 - [Research roadmap](docs/roadmap.md)
 - [Theoretical roadmap](docs/theoretical-roadmap.md)
+- [Graded algebra and quotient proofs](docs/graded-algebra.md)
 
 ## Current status
 
-**Version 0.3 — configuration composition proposal.** The project now includes a proposed contextual, many-sorted type architecture, with signatures, contexts, models, typed relation profiles, transformations, and configurations. These remain provisional and have not yet been verified as a consistent or novel type theory. The current work adds typed, interface-dependent configuration composition and an initial executable finite-graph reference model. The prototype is deliberately limited and its tests are examples, not proofs of general laws.
+**Research status — multiple tracks at different maturity levels.** The conceptual language, type architecture, configuration composition, and evaluator work remain research and implementation tracks with their own stated proof limitations. Separately, the graded-algebra development now contains Lean-checked results establishing finite convolution associativity and associativity of the induced semantic quotient multiplication. The exact assumptions, theorem statements, and boundaries—including the still-conditional quotient distributivity bridges—are documented in [Graded Algebra & Quotient Proofs](docs/graded-algebra.md).
 
 ## Website deployment
 
