@@ -7092,6 +7092,53 @@ theorem convolutionTriplesRightFlattenedList_foldl_eq_nested
       (fun p => convolutionTriplesRightSliceList y z p.1.1 p.1.2)
       summand seed)
 
+/-- The left flattened triple fold agrees with the outer fold of
+    independently zero-seeded left-slice folds. This is the concrete
+    left-convolution instance of additive zero-seed fold fusion. -/
+theorem convolutionTriplesLeftFlattenedList_foldl_eq_zeroSeed_nested
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (summand : G.Grade × G.Grade × G.Grade → A.Carrier g)
+    (seed : A.Carrier g) :
+    ((productPairs (convolution A x y) z g).attach.toList).foldl
+      (fun acc p =>
+        A.add g acc
+          ((convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
+            (fun innerAcc t => A.add g innerAcc (summand t))
+            (A.zero g)))
+      seed =
+    (convolutionTriplesLeftFlattenedList x y z g).foldl
+      (fun acc t => A.add g acc (summand t)) seed := by
+  exact foldl_add_zeroSeed_flatMap (A := A) g
+    ((productPairs (convolution A x y) z g).attach.toList)
+    (fun p => convolutionTriplesLeftSliceList x y p.1.1 p.1.2)
+    summand seed
+
+/-- The right flattened triple fold agrees with the outer fold of
+    independently zero-seeded right-slice folds. This is the symmetric
+    right-convolution instance of additive zero-seed fold fusion. -/
+theorem convolutionTriplesRightFlattenedList_foldl_eq_zeroSeed_nested
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (summand : G.Grade × G.Grade × G.Grade → A.Carrier g)
+    (seed : A.Carrier g) :
+    ((productPairs x (convolution A y z) g).attach.toList).foldl
+      (fun acc p =>
+        A.add g acc
+          ((convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
+            (fun innerAcc t => A.add g innerAcc (summand t))
+            (A.zero g)))
+      seed =
+    (convolutionTriplesRightFlattenedList x y z g).foldl
+      (fun acc t => A.add g acc (summand t)) seed := by
+  exact foldl_add_zeroSeed_flatMap (A := A) g
+    ((productPairs x (convolution A y z) g).attach.toList)
+    (fun p => convolutionTriplesRightSliceList y z p.1.1 p.1.2)
+    summand seed
+
+
 /-- The homogeneous triple product is associative with exactly the grade
     transport prescribed by the grading law. This is the pointwise algebraic
     identity that the finite convolution associativity proof must aggregate
