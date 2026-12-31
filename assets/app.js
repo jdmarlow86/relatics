@@ -41,7 +41,7 @@ function renderMarkdownWithMath(markdown) {
   // Extract display math before Marked can interpret LaTeX underscores, asterisks, etc.
   markdown = markdown.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollarMath, bracketMath) => {
     const token = `RELATICAMATHBLOCK${mathBlocks.length}TOKEN`;
-    mathBlocks.push(`<div class="math-block">\\[${dollarMath ?? bracketMath}\\]</div>`);
+    mathBlocks.push(`<div class="math-block">$${dollarMath ?? bracketMath}$</div>`);
     return `\n${token}\n`;
   });
 
@@ -49,7 +49,7 @@ function renderMarkdownWithMath(markdown) {
   const inlineMath = [];
   markdown = markdown.replace(/\\\(([\s\S]+?)\\\)|(?<!\$)\$([^$\n]+)\$(?!\$)/g, (_, parenMath, dollarMath) => {
     const token = `RELATICAINLINEMATH${inlineMath.length}_END`;
-    inlineMath.push(`<span class="math-inline">\\(${parenMath ?? dollarMath}\\)</span>`);
+    inlineMath.push(`<span class="math-inline">${parenMath ?? dollarMath}$</span>`);
     return token;
   });
 
@@ -87,7 +87,7 @@ async function loadDocument(i){
  $("#markdown-body").innerHTML='<div class="loading-state">Loading document<span>…</span></div>';$("#toc").innerHTML="";$("#previous-doc").disabled=i===0;$("#next-doc").disabled=i===documents.length-1;
  $("#previous-doc").onclick=()=>loadDocument(i-1);$("#next-doc").onclick=()=>loadDocument(i+1);$("#source-link").href=d.file;history.replaceState(null,"","#"+d.id);document.querySelector("[data-home]").classList.remove("active");
  try{let md=cache.get(d.id);if(!md){const response=await fetch(d.file);if(!response.ok)throw new Error("Could not load "+d.file);md=await response.text();cache.set(d.id,md);}
- $("#markdown-body").innerHTML=window.marked?renderMarkdownWithMath(md):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax){try{if(MathJax.startup&&MathJax.startup.promise)await MathJax.startup.promise;if(MathJax.typesetPromise){MathJax.typesetClear([$("#markdown-body")]);await MathJax.typesetPromise([$("#markdown-body")]);}}catch(err){console.error("MathJax rendering failed:",err);}}
+ $("#markdown-body").innerHTML=window.marked?renderMarkdownWithMath(md):"<pre>"+md.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</pre>";buildToc();if(window.MathJax){try{if(MathJax.startup&&MathJax.startup.promise)await MathJax.startup.promise;const mathRoot=$("#markdown-body");if(MathJax.typesetPromise){MathJax.typesetClear([mathRoot]);await MathJax.typesetPromise([mathRoot]);}}catch(err){console.error("MathJax rendering failed:",err);}}
  }catch(err){$("#markdown-body").innerHTML='<div class="empty-search">The document could not be loaded. Open the <a href="'+d.file+'">Markdown source</a> in the repository.</div>';}
  $("#sidebar").classList.remove("open");$("#mobile-scrim").classList.remove("show");window.scrollTo({top:0,behavior:"smooth"});
 }
