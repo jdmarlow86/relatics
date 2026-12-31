@@ -467,6 +467,8 @@ They must remain orthogonal. For example, a higher-level model may reason tempor
 
 These questions are research obligations, not settled results.
 
+**Reconciled status:** (1) **Partially resolved** — explicit model-level contexts are defined, but universe/cumulativity rules are not fixed. (2) **Partially resolved** — representation profiles identify preservation obligations, but a general preservation theory is open. (3) **Partially resolved** — identity maps compose along a declared history; the allowed global history structure (linear, branching, or both) is not fixed. (4) **Open** — additive or metric duration semantics are not established. (5) **Open** — no universal comparison semantics for incompatible logical profiles has been selected. (6) **Open** — soundness and completeness of translations between logical profiles remain to be established.
+
 
 ## 14. Unified configuration as a typed structure
 
@@ -742,6 +744,8 @@ The changed load does not negate identity continuity. If the transformation inst
 5. How do probabilistic or uncertain identity claims interact with strict identity?
 6. Which properties are preserved by representation maps between model levels, and does identity ever transfer across such maps?
 
+**Reconciled status:** (1) **Partially resolved** — a transition-scoped identity policy exists, but persistence criteria remain domain-dependent. (2) **Open** — causal or structural inference of identity is not established. (3) **Open** — re-identification after absence lacks a formal rule. (4) **Partially resolved** — lineage handles split/merge ancestry, but composite-entity persistence criteria remain open. (5) **Open** — probabilistic identity is not integrated with strict identity. (6) **Open** — representation preservation is specified, but transfer of identity across representation maps is not established.
+
 **Current conclusion:** Relatica now has a provisional distinction between strict identity continuation and broader lineage across transformations. It does not yet provide a universal metaphysical criterion for deciding when an entity persists. Such criteria may be domain-dependent and must be represented explicitly.
 
 
@@ -871,6 +875,8 @@ Well-formedness does not imply preservation; preservation under one profile does
 4. How should competing representations of one source be reconciled?
 5. What conditions guarantee safe composition of approximate representations?
 6. How do representation profiles interact with transformations and identity continuity?
+
+**Reconciled status:** (1) **Open** — levels may form a graph, category, or more general typed relation; no foundation is selected. (2) **Partially resolved** — representation profiles are defined provisionally, but which profiles are primitive remains undecided. (3) **Open** — uncertainty and empirical confidence need formal semantics. (4) **Open** — reconciliation of competing representations is not defined generally. (5) **Partially resolved** — composition conditions and error obligations are stated, but a general safe-composition theorem is absent. (6) **Open** — the interaction between representation profiles and identity continuity remains unsettled.
 
 **Current conclusion:** Relatica now has a provisional distinction between model context, level-indexed representation, preservation, approximation, and purpose-relative adequacy. A universal category-theoretic or model-theoretic foundation has not yet been selected.
 
