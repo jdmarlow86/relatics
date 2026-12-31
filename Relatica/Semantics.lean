@@ -6284,22 +6284,32 @@ theorem convolutionComponent_left_eq_transported_slice_folds
       ((productPairs (convolution A x y) z g).attach.toList).foldl
         (fun acc p =>
           A.add g acc
-            (cast (congrArg A.Carrier
-              ((Finset.mem_filter.mp p.property).2))
-              ((convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
-                (fun innerAcc t =>
-                  A.add (G.multiply p.1.1 p.1.2) innerAcc
+            (convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (cast (congrArg A.Carrier
+                    ((Finset.mem_filter.mp p.property).2))
                     (A.mul p.1.1 p.1.2
                       (productSummandOnPair A x y p.1.1
                         (t.1, t.2.1))
-                      (z.project p.1.2)))
+                      (z.project p.1.2))))
+              (cast (congrArg A.Carrier
+                ((Finset.mem_filter.mp p.property).2))
                 (A.zero (G.multiply p.1.1 p.1.2)))))
-        (A.zero g) := by
+                (A.zero g) := by
   unfold convolutionComponent
   apply List.foldl_congr
   intro acc p hp
   exact congrArg (A.add g acc)
-    (convolutionLeftOuterSummand_eq_transported_slice_fold x y z g p)
+    (convolutionLeftOuterSummand_eq_transported_slice_fold x y z g p |>.trans
+      (cast_foldl_add_eq_foldl_cast_summands
+        (A := A) ((Finset.mem_filter.mp p.property).2)
+        (convolutionTriplesLeftSliceList x y p.1.1 p.1.2)
+        (fun t =>
+          A.mul p.1.1 p.1.2
+            (productSummandOnPair A x y p.1.1 (t.1, t.2.1))
+            (z.project p.1.2))
+        (A.zero (G.multiply p.1.1 p.1.2))))
 
 /-- The right convolution component is the symmetric outer fold of its
     transported ordered triple-slice contributions. -/
@@ -6311,22 +6321,32 @@ theorem convolutionComponent_right_eq_transported_slice_folds
       ((productPairs x (convolution A y z) g).attach.toList).foldl
         (fun acc p =>
           A.add g acc
-            (cast (congrArg A.Carrier
-              ((Finset.mem_filter.mp p.property).2))
-              ((convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
-                (fun innerAcc t =>
-                  A.add (G.multiply p.1.1 p.1.2) innerAcc
+            (convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (cast (congrArg A.Carrier
+                    ((Finset.mem_filter.mp p.property).2))
                     (A.mul p.1.1 p.1.2
                       (x.project p.1.1)
                       (productSummandOnPair A y z p.1.2
                         (t.2.1, t.2.2))))
+              (cast (congrArg A.Carrier
+                ((Finset.mem_filter.mp p.property).2))
                 (A.zero (G.multiply p.1.1 p.1.2)))))
-        (A.zero g) := by
+                (A.zero g) := by
   unfold convolutionComponent
   apply List.foldl_congr
   intro acc p hp
   exact congrArg (A.add g acc)
-    (convolutionRightOuterSummand_eq_transported_slice_fold x y z g p)
+    (convolutionRightOuterSummand_eq_transported_slice_fold x y z g p |>.trans
+      (cast_foldl_add_eq_foldl_cast_summands
+        (A := A) ((Finset.mem_filter.mp p.property).2)
+        (convolutionTriplesRightSliceList y z p.1.1 p.1.2)
+        (fun t =>
+          A.mul p.1.1 p.1.2
+            (x.project p.1.1)
+            (productSummandOnPair A y z p.1.2 (t.2.1, t.2.2)))
+        (A.zero (G.multiply p.1.1 p.1.2))))
 
 
 /-- Flattening a finite family of additive folds into one fold over
