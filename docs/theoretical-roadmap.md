@@ -43,6 +43,8 @@ These distinctions are research commitments to formalize, not yet finalized defi
 
 ### Open questions
 
+The architectural direction above is accepted for future formalization; the questions below remain genuinely open. No implementation or proof is implied by accepting the research direction.
+
 - Is information most fundamentally modeled as a value, a structure, a relation, or a combination?
 - Can information exist as a mathematical object without a transmitting system?
 - How can distinct entities exchange information without sharing an identical underlying type system?
