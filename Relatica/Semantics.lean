@@ -6339,32 +6339,16 @@ theorem transportedLeftTripleContribution_eq_rightAssociated
           (productSummandOnPair A x y m (a, b))
           (z.project c)) =
       cast (congrArg A.Carrier
-        ((congrArg (fun q => G.multiply a q)
-          (G.multiply_assoc b c a).symm).trans
-          ((congrArg (fun q => G.multiply a q)
-            (G.multiply_assoc b c a)).trans
-            (by
-              calc
-                G.multiply a (G.multiply b c) =
-                    G.multiply (G.multiply a b) c :=
-                      (G.multiply_assoc a b c).symm
-                _ = G.multiply m c := by rw [hinner]
-                _ = g := houter)))
+        ((G.multiply_assoc a b c).symm.trans
+          ((congrArg (fun q => G.multiply q c) hinner).trans houter)))
         (A.mul a (G.multiply b c)
           (x.project a)
           (A.mul b c (y.project b) (z.project c))) := by
-  have hgrade :
-      G.multiply a (G.multiply b c) = g := by
-    calc
-      G.multiply a (G.multiply b c) =
-          G.multiply (G.multiply a b) c :=
-        (G.multiply_assoc a b c).symm
-      _ = G.multiply m c := by rw [hinner]
-      _ = g := houter
   cases hinner
   cases houter
-  simpa using A.mul_assoc a b c
-    (x.project a) (y.project b) (z.project c)
+  simpa [productSummandOnPair, productTerm] using
+    (A.mul_assoc a b c
+      (x.project a) (y.project b) (z.project c)).symm
 
 /-- The left convolution component is the outer fold of its
     transported ordered triple-slice contributions. This aggregates the
