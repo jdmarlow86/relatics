@@ -6350,6 +6350,32 @@ theorem transportedLeftTripleContribution_eq_rightAssociated
     (A.mul_assoc a b c
       (x.project a) (y.project b) (z.project c)).symm
 
+/-- A right nested contribution, transported through its two
+    support-grade equalities, agrees with the left-associated homogeneous
+    triple product transported directly into the final output grade. -/
+theorem transportedRightTripleContribution_eq_leftAssociated
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (a n b c g : G.Grade)
+    (hinner : G.multiply b c = n)
+    (houter : G.multiply a n = g) :
+    cast (congrArg A.Carrier houter)
+        (A.mul a n
+          (x.project a)
+          (productSummandOnPair A y z n (b, c))) =
+      cast (congrArg A.Carrier
+        ((G.multiply_assoc a b c).trans
+          ((congrArg (fun q => G.multiply a q) hinner).trans houter)))
+        (A.mul (G.multiply a b) c
+          (A.mul a b (x.project a) (y.project b))
+          (z.project c)) := by
+  cases hinner
+  cases houter
+  simpa [productSummandOnPair, productTerm] using
+    (A.mul_assoc a b c
+      (x.project a) (y.project b) (z.project c))
+
 /-- The left convolution component is the outer fold of its
     transported ordered triple-slice contributions. This aggregates the
     individual left outer-summand identities without yet changing the
