@@ -6251,7 +6251,28 @@ theorem convolutionRightOuterSummand_eq_transported_slice_fold
   unfold productSummand
   rw [productTerm_convolution_right_eq_slice_fold]
 
- /-- The left convolution component is the outer fold of its
+ /-- Transporting an additive fold across an equality of grades is
+    equivalent to transporting its seed and every summand. The proof is
+    by eliminating the grade equality, so no additional algebraic
+    compatibility assumption is hidden in the cast. -/
+theorem cast_foldl_add_eq_foldl_cast_summands
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    {g h : G.Grade} (e : g = h)
+    {α : Type} (items : List α)
+    (summand : α → A.Carrier g) (seed : A.Carrier g) :
+    cast (congrArg A.Carrier e)
+        (items.foldl
+          (fun acc item => A.add g acc (summand item)) seed) =
+      items.foldl
+        (fun acc item =>
+          A.add h acc
+            (cast (congrArg A.Carrier e) (summand item)))
+        (cast (congrArg A.Carrier e) seed) := by
+  cases e
+  rfl
+
+/-- The left convolution component is the outer fold of its
     transported ordered triple-slice contributions. This aggregates the
     individual left outer-summand identities without yet changing the
     dependent grade transports inside each slice. -/
