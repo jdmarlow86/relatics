@@ -110,14 +110,21 @@ A pendulum model may include:
 
 Conventional mechanics provides a mathematical model for this system. Relatica's challenge is to encode the same structure, derive or represent the dynamics, and make the correspondence precise.
 
-## 8. Open questions
+## 8. Original design questions — reconciled status
 
-1. What is the formal data structure for a configuration?
-2. How are identity and correspondence defined across states?
-3. Can transformations operate on transformations?
-4. How are continuous and discrete changes unified?
-5. Is time a primitive, a parameter, an ordering, or something derived from transformations?
-6. What is the appropriate formal definition of invariance?
+The questions below are retained from the original working model. Sections 9–12 and the Type System specification have since refined several of them. Their status is classified explicitly so that an architectural decision is not mistaken for an implementation or proof.
+
+| Original question | Current status | Reconciled position |
+|---|---|---|
+| What is the formal data structure for a configuration? | **Resolved architecturally; formal details remain** | The selected direction is the unified typed structure \(\mathfrak S=(E,R,T,C,P,O,\mathcal I,\mathcal K)\), with formation and well-formedness conditions in Section 9. It is not a claim that every arbitrary tuple is valid. |
+| How are identity and correspondence defined across states? | **Partially resolved** | Section 9.4 distinguishes literal identity, signature-relative structural isomorphism, and purpose-relative observational equivalence. Section 10 adds a partial identity-continuity map and a separate lineage relation. A universal identity criterion remains open. |
+| Can transformations operate on transformations? | **Resolved at the representation level; operational semantics remain open** | A transformation schema can be represented as an entity in an explicitly higher-level model (Section 9.3). This establishes representability, not a general rule for executing transformations on transformations. |
+| How are continuous and discrete changes unified? | **Open** | The current transition and configuration framework can describe changes, but no general semantics connecting continuous evolution and discrete transitions has been established. |
+| Is time a primitive, a parameter, an ordering, or something derived from transformations? | **Open; deferred** | No universal choice has been made. Time and duration require a dedicated formal treatment in the Type System and dynamics work. |
+| What is the appropriate formal definition of invariance? | **Partially resolved** | Invariance is defined relative to a specified class of transformations and a declared property (Section 6). A general typed invariance calculus, including exact, approximate, and equivalence-relative preservation, remains to be developed. |
+
+**Status convention:** “Resolved architecturally” records an accepted design direction; “implemented and tested” requires executable evidence; “partially resolved” means a useful framework exists but important semantics remain; “open” means no decision is yet established. None of these labels alone claims a mathematical proof.
+
 
 ## 9. Unified configuration — proposed formal definition
 
