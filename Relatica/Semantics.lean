@@ -7668,6 +7668,19 @@ theorem quotientMul_assoc_of_convolution_assoc
   exact Quotient.sound (hconvolution x y z)
 
 
+/-- Multiplication on the semantic quotient is associative. This closes
+    the quotient-level algebraic bridge by instantiating the representative
+    lifting theorem with the proved finite-convolution associativity result. -/
+theorem quotientMul_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A (quotientMul A a b) c =
+        quotientMul A a (quotientMul A b c) := by
+  exact quotientMul_assoc_of_convolution_assoc A
+    (fun x y z => convolution_assoc (A := A) x y z)
+
+
 end RelaticaGradedDirectSum
 
 
