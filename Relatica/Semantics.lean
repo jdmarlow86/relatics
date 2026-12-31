@@ -7668,6 +7668,55 @@ theorem quotientMul_assoc_of_convolution_assoc
   exact Quotient.sound (hconvolution x y z)
 
 
+/-- Left distributivity descends to the semantic quotient once it
+    is established for representative-level convolution. This isolates the
+    quotient-induction step from the finite-support fold argument. -/
+theorem quotientMul_add_distrib_left_of_convolution_distrib
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (hconvolution :
+      ∀ x y z : RelaticaGradedDirectSum A,
+        Equivalent (convolution A (add A x y) z)
+          (add A (convolution A x z) (convolution A y z))) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A (quotientAdd A a b) c =
+        quotientAdd A (quotientMul A a c) (quotientMul A b c) := by
+  intro a b c
+  refine Quotient.inductionOn a ?_
+  intro x
+  refine Quotient.inductionOn b ?_
+  intro y
+  refine Quotient.inductionOn c ?_
+  intro z
+  change Quotient.mk (setoid A) (convolution A (add A x y) z) =
+    Quotient.mk (setoid A)
+      (add A (convolution A x z) (convolution A y z))
+  exact Quotient.sound (hconvolution x y z)
+
+/-- Right distributivity descends to the semantic quotient once it
+    is established for representative-level convolution. -/
+theorem quotientMul_add_distrib_right_of_convolution_distrib
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G)
+    (hconvolution :
+      ∀ x y z : RelaticaGradedDirectSum A,
+        Equivalent (convolution A x (add A y z))
+          (add A (convolution A x y) (convolution A x z))) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A a (quotientAdd A b c) =
+        quotientAdd A (quotientMul A a b) (quotientMul A a c) := by
+  intro a b c
+  refine Quotient.inductionOn a ?_
+  intro x
+  refine Quotient.inductionOn b ?_
+  intro y
+  refine Quotient.inductionOn c ?_
+  intro z
+  change Quotient.mk (setoid A) (convolution A x (add A y z)) =
+    Quotient.mk (setoid A)
+      (add A (convolution A x y) (convolution A x z))
+  exact Quotient.sound (hconvolution x y z)
+
 /-- Multiplication on the semantic quotient is associative. This closes
     the quotient-level algebraic bridge by instantiating the representative
     lifting theorem with the proved finite-convolution associativity result. -/
