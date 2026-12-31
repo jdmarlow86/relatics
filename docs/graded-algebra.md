@@ -8,14 +8,14 @@ This document records the completed formal results in the graded-algebra develop
 
 ## 1. Mathematical setting
 
-Let (G) be a grading structure. Its grades have an associative multiplication
-\\[
+Let \\(G\\) be a grading structure. Its grades have an associative multiplication
+\[
   (a \cdot b) \cdot c = a \cdot (b \cdot c).
-\\]
-A graded algebraic family assigns a carrier (A_g) to each grade (g\in G), together with grade-indexed zero, addition, and multiplication operations. Multiplication has the grade-respecting form
-\\[
-  A_a \times A_b \longrightarrow A_{a\cdot b}.
-\\]
+\]
+A graded algebraic family assigns a carrier \\(A_g\\) to each grade \\(g\\in G\\), together with grade-indexed zero, addition, and multiplication operations. Multiplication has the grade-respecting form
+\[
+  A_a \\times A_b \\longrightarrow A_{a\\cdot b}.
+\]
 
 The family interface records the algebraic laws needed by the constructions, including additive laws within each fiber, associativity of homogeneous multiplication with the required grade transport, and distributivity of multiplication over finite additive folds. The formal development deliberately keeps the fiberwise family distinct from the direct sum: addition in one fiber alone does not yet provide addition across arbitrary grades.
 
@@ -23,17 +23,17 @@ The direct-sum construction represents a finitely supported family of homogeneou
 
 ## 2. Direct-sum construction
 
-For finitely supported graded elements (x) and (y), the product support is the finite set of grades that can be written as (a\cdot b), where (a) is in the support of (x) and (b) is in the support of (y).
+For finitely supported graded elements \\(x\\) and \\(y\\), the product support is the finite set of grades that can be written as \\(a\\cdot b\\), where \\(a\\) is in the support of (x) and \\(b\\) is in the support of (y).
 
-For an output grade (g), the contributing pairs are
-\\[
+For an output grade \\(g\\), the contributing pairs are
+\[
   P_g(x,y)=\{(a,b)\mid a\in\operatorname{supp}(x),
   b\in\operatorname{supp}(y),\ a\cdot b=g\}.
-\\]
+\]
 The homogeneous component of convolution is the finite additive fold of the corresponding products:
-\\[
+\[
   (x*y)_g=\sum_{(a,b)\in P_g(x,y)} x_a\,y_b.
-\\]
+\]
 The implementation uses explicit finite sets and list folds. The zero seed is part of the definition, and every summand is transported into the exact output fiber using the grade equality carried by the support witness.
 
 This representation avoids assuming that the grading is finite. Only the support of each input and the resulting product support need to be finite.
@@ -66,15 +66,15 @@ These results justify changing finite support certificates without changing the 
 
 ## 4. Finite convolution: common triple indexing
 
-For three finitely supported inputs (x,y,z), both parenthesizations enumerate the same mathematical triples ((a,b,c)) satisfying
-\\[
+For three finitely supported inputs \\(x,y,z\\), both parenthesizations enumerate the same mathematical triples \\((a,b,c)\\) satisfying
+\[
   a\in\operatorname{supp}(x),\quad
   b\in\operatorname{supp}(y),\quad
   c\in\operatorname{supp}(z),\quad
-  (a\cdot b)\cdot c=g.
-\\]
+  \\(a\\cdot b\\)\cdot c=g.
+\]
 Associativity of grade multiplication identifies this condition with
-(a\cdot(b\cdot c)=g).
+\\(a\\cdot(b\\cdot c)=g\\).
 
 The implementation constructs two explicit finite lists:
 
@@ -95,9 +95,9 @@ Consequently, `convolutionTriplesFlattenedLists_foldl_add_eq` proves equality of
 Equality of the index sets alone is not enough: the two parenthesizations must also contribute the same value for each triple.
 
 `homogeneousProduct_assoc` proves the pointwise identity. It is the family multiplication-associativity law, with the necessary cast along the grading associativity equality:
-\\[
+\[
   (x_a y_b)z_c = x_a(y_b z_c).
-\\]
+\]
 
 The left and right slice lemmas,
 `convolutionTriplesLeftHomogeneousSummand_eq_slice` and
@@ -117,19 +117,19 @@ Finally, `convolutionTriplesFlattenedLists_homogeneous_fold_eq` combines the per
 ### Common output support
 
 `convolution_productSupport_assoc` proves
-\\[
+\[
   \operatorname{support}((x*y)*z)
   =\operatorname{support}(x*(y*z)).
-\\]
+\]
 The proof expands membership in each finite product support, extracts the witnessing grades, and uses associativity of grade multiplication to construct the witness on the other side.
 
 ### Equality at every homogeneous component
 
 `convolutionComponent_assoc` proves
-\\[
+\[
   ((x*y)*z)_g=(x*(y*z))_g
-\\]
-for every output grade (g). Its proof chain is explicit:
+\]
+for every output grade \\(g\\). Its proof chain is explicit:
 
 1. Rewrite the left component as its left flattened homogeneous fold.
 2. Replace its transported summands with the canonical left-associated homogeneous products.
@@ -139,9 +139,9 @@ for every output grade (g). Its proof chain is explicit:
 ### Direct-sum equality
 
 `convolution_assoc` packages componentwise equality into the direct-sum equivalence:
-\\[
+\[
   \boxed{\operatorname{Equivalent}((x*y)*z,\ x*(y*z)).}
-\\]
+\]
 The proof is pointwise in the grade and invokes `convolutionComponent_assoc`. This is a completed theorem, not a finite example or an informal argument.
 
 ## 7. Semantic quotient multiplication
@@ -152,10 +152,10 @@ The theorem `quotientMul_assoc_of_convolution_assoc` is the general quotient-lif
 
 The unconditional theorem for the implemented construction is:
 
-\\[
+\[
   \boxed{(a\,\overline{*}\,b)\,\overline{*}\,c
   =a\,\overline{*}\,(b\,\overline{*}\,c).}
-\\]
+\]
 
 Its Lean declaration is `quotientMul_assoc`. It instantiates the quotient-lifting theorem with the completed `convolution_assoc` proof. Thus associativity has been established at both representative and semantic-quotient levels.
 
