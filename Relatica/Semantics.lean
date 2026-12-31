@@ -6503,6 +6503,34 @@ theorem foldl_add_seed_eq_add_foldl_zero
       exact (A.zero_add g (summand item)).symm
 
 
+/-- Fuse a family of independently zero-seeded additive folds into
+    one fold over the concatenated list. The seed-decomposition lemma
+    converts each inner zero-seeded result into accumulation from the
+    current outer seed. -/
+theorem foldl_add_zeroSeed_flatMap
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α β : Type}
+    (outer : List α) (inner : α → List β)
+    (summand : β → A.Carrier g) (seed : A.Carrier g) :
+    outer.foldl
+        (fun acc a =>
+          A.add g acc
+            ((inner a).foldl
+              (fun current item => A.add g current (summand item))
+              (A.zero g)))
+        seed =
+      (outer.flatMap inner).foldl
+        (fun acc item => A.add g acc (summand item)) seed := by
+  induction outer generalizing seed with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.flatMap_cons, List.foldl_append, List.foldl_cons]
+      rw [← foldl_add_seed_eq_add_foldl_zero
+        (A := A) g (inner a) summand seed]
+      exact ih _
+
+
 /-- Flatten the left-parenthesized outer convolution-pair enumeration
     into the ordered common triple enumeration.  For each outer pair (m,c),
     the inner list is the ordered left slice generated from productPairs x y m. -/
