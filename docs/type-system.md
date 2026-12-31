@@ -321,17 +321,20 @@ A type checker should reject, or require an explicit conversion for:
 
 A strong type system is defined as much by what it prevents as by what it permits.
 
-## 10. Decisions still open
+## 10. Original design decisions — reconciled status
 
-| Question | Current position |
-|---|---|
-| Are the six categories disjoint? | No such assumption; overlap and representation across levels need formal treatment |
-| Are relations first-class objects? | They can be represented as objects in an explicitly higher-level model |
-| Can transformations act on relations? | Yes in principle, subject to typed signatures |
-| Are configurations primitive? | Not yet decided; currently a structured constructor |
-| Are transformations total? | No universal assumption; partiality must be representable |
-| Is time a primitive type? | Deferred to the time and dynamics specification |
-| Which logic is used? | Open; propositions and satisfaction need a precise foundation |
+The table preserves the original design questions while incorporating decisions and prototypes developed since this section was first written. “Resolved” here means the architectural question has a current answer; it does not imply that the entire formal theory is complete.
+
+| Original question | Current status | Current position and remaining obligation |
+|---|---|---|
+| Are the six categories disjoint? | **Resolved architecturally** | No. Core categories are typed roles/sort families and are not assumed to be six disjoint universal sets. Cross-level representation remains explicit. |
+| Are relations first-class objects? | **Resolved architecturally** | Relations may be represented as entities in an explicitly higher-level model. Their relational role is not thereby erased or identified with the representation. |
+| Can transformations act on relations? | **Partially resolved** | Typed representation and transformation schemas provide the intended route. A general, formally specified higher-order transformation semantics remains open. |
+| Are configurations primitive? | **Resolved architecturally** | The selected direction is a unified, typed configuration constructor with explicit incidence and context; see Section 14 and States & Configurations. Its complete formation theory remains under development. |
+| Are transformations total? | **Resolved architecturally and supported by the executable subset** | No. Partial application and explicit failure are representable. This does not establish that every future transformation implementation is correct or total. |
+| Is time a primitive type? | **Open; deferred** | No universal choice has been made. Time, ordering, duration, and dynamics require a dedicated formal treatment. |
+| Which logic is used? | **Open** | The current many-sorted convention supplies a working typing framework, but the logic of propositions, satisfaction, partiality, and higher-order constructions has not been finalized. |
+
 
 ## 11. Formalization tests
 
