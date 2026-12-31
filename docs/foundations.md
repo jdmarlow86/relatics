@@ -67,13 +67,15 @@ Relatica should permit a system to be modeled at different levels:
 
 The same principle may apply to relations and transformations. This suggests the need for explicit model boundaries, levels, or contexts so that self-reference and circular definitions are handled rigorously rather than accidentally.
 
-## 6. Open formal questions
+## 6. Original foundational questions — reconciled status
 
-1. Are the six types primitive, or can some be defined in terms of others?
-2. Are types disjoint, overlapping, or context-dependent?
-3. What constitutes identity across model levels?
-4. Can a relation have itself as a participant?
-5. How are recursive and self-referential structures represented?
-6. What formal foundation best supports the intended universality?
+| Original question | Current status | Reconciled position |
+|---|---|---|
+| Are the six types primitive, or can some be defined in terms of others? | **Open** | The six core categories remain the initial vocabulary. Whether some are definable from others has not been established. |
+| Are types disjoint, overlapping, or context-dependent? | **Resolved architecturally** | They are not assumed to be six disjoint universal sets. Typed roles and explicit representation across model levels are permitted; see the Type System specification. |
+| What constitutes identity across model levels? | **Partially resolved** | Model contexts and typed representation profiles are defined, and representation is explicitly distinguished from identity. Whether identity can transfer across representation maps remains open. |
+| Can a relation have itself as a participant? | **Open** | No general self-participation rule or prohibition has been established. Any such construction must respect declared participant profiles and model-level constraints. |
+| How are recursive and self-referential structures represented? | **Partially resolved** | Explicit model levels and contexts provide a framework for locating recursive references, but a general formation and semantics for recursion and self-reference remain open. |
+| What formal foundation best supports the intended universality? | **Open** | No universal logical, categorical, or other mathematical foundation has been selected. |
 
-These questions remain open. No answer should be assumed merely because a notation is convenient.
+These are research obligations, not assumed answers. “Resolved architecturally” records a current design position; it does not imply implementation or proof.
