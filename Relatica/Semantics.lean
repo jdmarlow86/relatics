@@ -6959,6 +6959,147 @@ theorem convolutionTriplesRightHomogeneousSummand_eq_slice
     Subsingleton.elim _ _
   rw [hlocal]
 
+/-- The left convolution component is exactly the fold of its
+    total homogeneous summand over the flattened left triple enumeration.
+    This combines slice transport, slice/global summand compatibility,
+    and zero-seeded fold fusion. -/
+theorem convolutionComponent_left_eq_flattened_homogeneous_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A (convolution A x y) z g =
+      (convolutionTriplesLeftFlattenedList x y z g).foldl
+        (fun acc t =>
+          A.add g acc
+            (convolutionTriplesLeftHomogeneousSummand x y z g t))
+        (A.zero g) := by
+  rw [convolutionComponent_left_eq_transported_slice_folds]
+  calc
+    ((productPairs (convolution A x y) z g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            ((convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (cast (congrArg A.Carrier
+                    ((Finset.mem_filter.mp p.property).2))
+                    (A.mul p.1.1 p.1.2
+                      (productSummandOnPair A x y p.1.1
+                        (t.1, t.2.1))
+                      (z.project p.1.2))))
+              (cast (congrArg A.Carrier
+                ((Finset.mem_filter.mp p.property).2))
+                (A.zero (G.multiply p.1.1 p.1.2)))))
+                (A.zero g) =
+      ((productPairs (convolution A x y) z g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            ((convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (convolutionTriplesLeftHomogeneousSummand x y z g t))
+              (A.zero g)))
+        (A.zero g) := by
+      apply List.foldl_congr
+      intro acc p hp
+      have houter : G.multiply p.1.1 p.1.2 = g :=
+        (Finset.mem_filter.mp p.property).2
+      exact congrArg (A.add g acc)
+        ((convolutionLeftSliceFold_eq_rightAssociated
+          x y z p.1.1 p.1.2 g houter).trans
+          (by
+            apply List.foldl_congr
+            intro innerAcc t ht
+            rcases t with ⟨a, b, c⟩
+            have hinner :
+                (a, b) ∈ productPairs x y p.1.1 :=
+              (mem_convolutionTriplesLeftSliceList_iff
+                x y p.1.1 p.1.2 a b c).mp ht
+            have hsum :=
+              convolutionTriplesLeftHomogeneousSummand_eq_slice
+                x y z g p.1.1 p.1.2 a b houter hinner
+            simp only [dif_pos
+              ((Finset.mem_filter.mp hinner).2)]
+            exact congrArg (A.add g innerAcc) hsum.symm))
+    _ = (convolutionTriplesLeftFlattenedList x y z g).foldl
+        (fun acc t =>
+          A.add g acc
+            (convolutionTriplesLeftHomogeneousSummand x y z g t))
+        (A.zero g) :=
+      convolutionTriplesLeftFlattenedList_foldl_eq_zeroSeed_nested
+        x y z g (convolutionTriplesLeftHomogeneousSummand x y z g)
+        (A.zero g)
+
+/-- The right convolution component is exactly the fold of its
+    total homogeneous summand over the flattened right triple enumeration.
+    This is the symmetric component-level result for right slices. -/
+theorem convolutionComponent_right_eq_flattened_homogeneous_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x (convolution A y z) g =
+      (convolutionTriplesRightFlattenedList x y z g).foldl
+        (fun acc t =>
+          A.add g acc
+            (convolutionTriplesRightHomogeneousSummand x y z g t))
+        (A.zero g) := by
+  rw [convolutionComponent_right_eq_transported_slice_folds]
+  calc
+    ((productPairs x (convolution A y z) g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            ((convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (cast (congrArg A.Carrier
+                    ((Finset.mem_filter.mp p.property).2))
+                    (A.mul p.1.1 p.1.2
+                      (x.project p.1.1)
+                      (productSummandOnPair A y z p.1.2
+                        (t.2.1, t.2.2))))
+              (cast (congrArg A.Carrier
+                ((Finset.mem_filter.mp p.property).2))
+                (A.zero (G.multiply p.1.1 p.1.2)))))
+                (A.zero g) =
+      ((productPairs x (convolution A y z) g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            ((convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
+              (fun innerAcc t =>
+                A.add g innerAcc
+                  (convolutionTriplesRightHomogeneousSummand x y z g t))
+              (A.zero g)))
+        (A.zero g) := by
+      apply List.foldl_congr
+      intro acc p hp
+      have houter : G.multiply p.1.1 p.1.2 = g :=
+        (Finset.mem_filter.mp p.property).2
+      exact congrArg (A.add g acc)
+        ((convolutionRightSliceFold_eq_leftAssociated
+          x y z p.1.1 p.1.2 g houter).trans
+          (by
+            apply List.foldl_congr
+            intro innerAcc t ht
+            rcases t with ⟨a, b, c⟩
+            have hinner :
+                (b, c) ∈ productPairs y z p.1.2 :=
+              (mem_convolutionTriplesRightSliceList_iff
+                y z p.1.1 p.1.2 b c).mp ht
+            have hsum :=
+              convolutionTriplesRightHomogeneousSummand_eq_slice
+                x y z g p.1.1 p.1.2 b c houter hinner
+            simp only [dif_pos
+              ((Finset.mem_filter.mp hinner).2)]
+            exact congrArg (A.add g innerAcc) hsum.symm))
+    _ = (convolutionTriplesRightFlattenedList x y z g).foldl
+        (fun acc t =>
+          A.add g acc
+            (convolutionTriplesRightHomogeneousSummand x y z g t))
+        (A.zero g) :=
+      convolutionTriplesRightFlattenedList_foldl_eq_zeroSeed_nested
+        x y z g (convolutionTriplesRightHomogeneousSummand x y z g)
+        (A.zero g)
+
 /-- The outer left convolution-pair enumeration is duplicate-free.
     This is one of the two independent ingredients needed for a
     duplicate-free flatMap enumeration. -/
