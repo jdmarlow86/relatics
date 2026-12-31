@@ -7558,6 +7558,88 @@ theorem convolution_productSupport_assoc
         _ = g := hright
 
 
+/-- The two convolution components agree at every output grade.
+    The component-to-flattened-fold theorems reduce both parenthesizations
+    to their ordered triple enumerations; membership identifies the total
+    summands with the canonical homogeneous products, and the common
+    flattened-fold theorem completes the comparison. -/
+theorem convolutionComponent_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A (convolution A x y) z g =
+      convolutionComponent A x (convolution A y z) g := by
+  calc
+    convolutionComponent A (convolution A x y) z g =
+        (convolutionTriplesLeftFlattenedList x y z g).foldl
+          (fun acc t =>
+            A.add g acc
+              (convolutionTriplesLeftHomogeneousSummand x y z g t))
+          (A.zero g) :=
+      convolutionComponent_left_eq_flattened_homogeneous_fold x y z g
+    _ =
+        (convolutionTriplesLeftFlattenedList x y z g).foldl
+          (fun acc t =>
+            A.add g acc
+              (cast (congrArg A.Carrier
+                (G.multiply_assoc t.1 t.2.1 t.2.2))
+                (A.mul (G.multiply t.1 t.2.1) t.2.2
+                  (A.mul t.1 t.2.1
+                    (x.project t.1) (y.project t.2.1))
+                  (z.project t.2.2))))
+          (A.zero g) := by
+      apply List.foldl_congr
+      intro t ht
+      unfold convolutionTriplesLeftHomogeneousSummand
+      rw [dif_pos ht]
+      have heq :
+          convolutionTriplesLeftFlattenedList_grade_eq
+            x y z g t.1 t.2.1 t.2.2 ht =
+          G.multiply_assoc t.1 t.2.1 t.2.2 :=
+        Subsingleton.elim _ _
+      rw [heq]
+    _ =
+        (convolutionTriplesRightFlattenedList x y z g).foldl
+          (fun acc t =>
+            A.add g acc
+              (A.mul t.1 (G.multiply t.2.1 t.2.2)
+                (x.project t.1)
+                (A.mul t.2.1 t.2.2
+                  (y.project t.2.1) (z.project t.2.2))))
+          (A.zero g) :=
+      convolutionTriplesFlattenedLists_homogeneous_fold_eq x y z g
+        (A.zero g)
+    _ =
+        (convolutionTriplesRightFlattenedList x y z g).foldl
+          (fun acc t =>
+            A.add g acc
+              (convolutionTriplesRightHomogeneousSummand x y z g t))
+          (A.zero g) := by
+      apply List.foldl_congr
+      intro t ht
+      unfold convolutionTriplesRightHomogeneousSummand
+      rw [dif_pos ht]
+      have heq :
+          convolutionTriplesRightFlattenedList_grade_eq
+            x y z g t.1 t.2.1 t.2.2 ht =
+          G.multiply_assoc t.1 t.2.1 t.2.2 :=
+        Subsingleton.elim _ _
+      rw [heq]
+    _ = convolutionComponent A x (convolution A y z) g :=
+      (convolutionComponent_right_eq_flattened_homogeneous_fold
+        x y z g).symm
+
+/-- Finite convolution is associative up to the direct-sum equivalence
+    that compares every homogeneous projection. -/
+theorem convolution_assoc
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) :
+    Equivalent (convolution A (convolution A x y) z)
+      (convolution A x (convolution A y z)) := by
+  intro g
+  exact convolutionComponent_assoc x y z g
+
 /-- Associativity on the semantic quotient follows from associativity of
     representative-level convolution. This isolates the quotient-lifting
     step from the finite reindexing and distributivity argument still needed
