@@ -6052,6 +6052,41 @@ theorem productTerm_convolution_right_eq_fold
     (productSummand y z n) (A.zero n)
 
 
+/-- The left-parenthesized product fold has the canonical zero accumulator:
+    multiplying the inner convolution's zero component contributes zero
+    in the outer output grade. -/
+theorem productTerm_convolution_left_eq_fold_zero_seed
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    productTerm A (convolution A x y) z m c =
+      ((productPairs x y m).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply m c) acc
+            (A.mul m c (productSummand x y m p) (z.project c)))
+        (A.zero (G.multiply m c)) := by
+  simpa only [mul_zero_left] using
+    (productTerm_convolution_left_eq_fold
+      (A := A) x y z m c)
+
+/-- The right-parenthesized product fold has the canonical zero accumulator:
+    multiplying the inner convolution's zero component contributes zero
+    in the outer output grade. -/
+theorem productTerm_convolution_right_eq_fold_zero_seed
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (a n : G.Grade) :
+    productTerm A x (convolution A y z) a n =
+      ((productPairs y z n).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply a n) acc
+            (A.mul a n (x.project a) (productSummand y z n p)))
+        (A.zero (G.multiply a n)) := by
+  simpa only [mul_zero_right] using
+    (productTerm_convolution_right_eq_fold
+      (A := A) x y z a n)
+
+
 /-- Flattening a finite family of additive folds into one fold over
     the concatenated contribution list preserves the accumulated result.
     This is the additive reindexing lemma needed when nested convolution
