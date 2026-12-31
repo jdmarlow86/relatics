@@ -8,13 +8,13 @@ This document records the completed formal results in the graded-algebra develop
 
 ## 1. Mathematical setting
 
-Let \\(G\\) be a grading structure. Its grades have an associative multiplication
+Let \(G\) be a grading structure. Its grades have an associative multiplication
 \[
   (a \cdot b) \cdot c = a \cdot (b \cdot c).
 \]
-A graded algebraic family assigns a carrier \\(A_g\\) to each grade \\(g\\in G\\), together with grade-indexed zero, addition, and multiplication operations. Multiplication has the grade-respecting form
+A graded algebraic family assigns a carrier \(A_g\) to each grade \(g\in G\), together with grade-indexed zero, addition, and multiplication operations. Multiplication has the grade-respecting form
 \[
-  A_a \\times A_b \\longrightarrow A_{a\\cdot b}.
+  A_a \times A_b \longrightarrow A_{a\cdot b}.
 \]
 
 The family interface records the algebraic laws needed by the constructions, including additive laws within each fiber, associativity of homogeneous multiplication with the required grade transport, and distributivity of multiplication over finite additive folds. The formal development deliberately keeps the fiberwise family distinct from the direct sum: addition in one fiber alone does not yet provide addition across arbitrary grades.
@@ -23,9 +23,9 @@ The direct-sum construction represents a finitely supported family of homogeneou
 
 ## 2. Direct-sum construction
 
-For finitely supported graded elements \\(x\\) and \\(y\\), the product support is the finite set of grades that can be written as \\(a\\cdot b\\), where \\(a\\) is in the support of (x) and \\(b\\) is in the support of (y).
+For finitely supported graded elements \(x\) and \(y\), the product support is the finite set of grades that can be written as \(a\cdot b\), where \(a\) is in the support of (x) and \(b\) is in the support of (y).
 
-For an output grade \\(g\\), the contributing pairs are
+For an output grade \(g\), the contributing pairs are
 \[
   P_g(x,y)=\{(a,b)\mid a\in\operatorname{supp}(x),
   b\in\operatorname{supp}(y),\ a\cdot b=g\}.
@@ -66,15 +66,15 @@ These results justify changing finite support certificates without changing the 
 
 ## 4. Finite convolution: common triple indexing
 
-For three finitely supported inputs \\(x,y,z\\), both parenthesizations enumerate the same mathematical triples \\((a,b,c)\\) satisfying
+For three finitely supported inputs \(x,y,z\), both parenthesizations enumerate the same mathematical triples \((a,b,c)\) satisfying
 \[
   a\in\operatorname{supp}(x),\quad
   b\in\operatorname{supp}(y),\quad
   c\in\operatorname{supp}(z),\quad
-  \\(a\\cdot b\\)\cdot c=g.
+  \(a\cdot b\)\cdot c=g.
 \]
 Associativity of grade multiplication identifies this condition with
-\\(a\\cdot(b\\cdot c)=g\\).
+\(a\cdot(b\cdot c)=g\).
 
 The implementation constructs two explicit finite lists:
 
@@ -129,7 +129,7 @@ The proof expands membership in each finite product support, extracts the witnes
 \[
   ((x*y)*z)_g=(x*(y*z))_g
 \]
-for every output grade \\(g\\). Its proof chain is explicit:
+for every output grade \(g\). Its proof chain is explicit:
 
 1. Rewrite the left component as its left flattened homogeneous fold.
 2. Replace its transported summands with the canonical left-associated homogeneous products.
