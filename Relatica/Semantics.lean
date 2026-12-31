@@ -6276,8 +6276,8 @@ theorem convolutionComponent_left_eq_transported_slice_folds
         (A.zero g) := by
   unfold convolutionComponent
   apply List.foldl_congr
-  intro p hp
-  exact congrArg (fun value => A.add g _ value)
+  intro acc p hp
+  exact congrArg (A.add g acc)
     (convolutionLeftOuterSummand_eq_transported_slice_fold x y z g p)
 
 /-- The right convolution component is the symmetric outer fold of its
@@ -6303,8 +6303,8 @@ theorem convolutionComponent_right_eq_transported_slice_folds
         (A.zero g) := by
   unfold convolutionComponent
   apply List.foldl_congr
-  intro p hp
-  exact congrArg (fun value => A.add g _ value)
+  intro acc p hp
+  exact congrArg (A.add g acc)
     (convolutionRightOuterSummand_eq_transported_slice_fold x y z g p)
 
 
