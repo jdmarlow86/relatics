@@ -6297,6 +6297,31 @@ theorem transportedLeftTripleContribution_eq_homogeneous
   cases houter
   rfl
 
+/-- A transported right nested contribution is the corresponding
+    homogeneous triple product in the same output fiber. The inner pair
+    determines its intermediate grade, and the outer pair determines the
+    final grade; composing those equalities removes the intermediate
+    support witness without changing the contribution. -/
+theorem transportedRightTripleContribution_eq_homogeneous
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A)
+    (a n b c g : G.Grade)
+    (hinner : G.multiply b c = n)
+    (houter : G.multiply a n = g) :
+    cast (congrArg A.Carrier houter)
+        (A.mul a n
+          (x.project a)
+          (productSummandOnPair A y z n (b, c))) =
+      cast (congrArg A.Carrier
+        ((congrArg (fun q => G.multiply a q) hinner).trans houter))
+        (A.mul a (G.multiply b c)
+          (x.project a)
+          (A.mul b c (y.project b) (z.project c))) := by
+  cases hinner
+  cases houter
+  rfl
+
 /-- The left convolution component is the outer fold of its
     transported ordered triple-slice contributions. This aggregates the
     individual left outer-summand identities without yet changing the
