@@ -6087,6 +6087,65 @@ theorem productTerm_convolution_right_eq_fold_zero_seed
       (A := A) x y z a n)
 
 
+ /-- Reindex the left inner convolution fold by its ordered triple slice.
+    This removes attached membership proofs from the summand index while
+    retaining the fixed outer grade as the third coordinate. -/
+theorem productTerm_convolution_left_eq_slice_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (m c : G.Grade) :
+    productTerm A (convolution A x y) z m c =
+      (convolutionTriplesLeftSliceList x y m c).foldl
+        (fun acc t =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummandOnPair A x y m (t.1, t.2.1))
+              (z.project c)))
+        (A.zero (G.multiply m c)) := by
+  rw [productTerm_convolution_left_eq_fold_zero_seed]
+  calc
+    ((productPairs x y m).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummand x y m p)
+              (z.project c)))
+        (A.zero (G.multiply m c)) =
+      ((productPairs x y m).attach.toList).foldl
+        (fun acc p =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummandOnPair A x y m p.1)
+              (z.project c)))
+        (A.zero (G.multiply m c)) := by
+          apply List.foldl_congr
+          intro p hp
+          rw [productSummand_eq_productSummandOnPair]
+    _ = (((productPairs x y m).attach.toList).map
+          (fun p => (p.1.1, p.1.2, c))).foldl
+        (fun acc t =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummandOnPair A x y m (t.1, t.2.1))
+              (z.project c)))
+        (A.zero (G.multiply m c)) := by
+          exact foldl_add_map_indices (A := A) (G.multiply m c)
+            (productPairs x y m).attach.toList
+            (fun p => (p.1.1, p.1.2, c))
+            (fun t =>
+              A.mul m c
+                (productSummandOnPair A x y m (t.1, t.2.1))
+                (z.project c))
+            (A.zero (G.multiply m c))
+    _ = (convolutionTriplesLeftSliceList x y m c).foldl
+        (fun acc t =>
+          A.add (G.multiply m c) acc
+            (A.mul m c
+              (productSummandOnPair A x y m (t.1, t.2.1))
+              (z.project c)))
+        (A.zero (G.multiply m c)) := by
+          rfl
+
 /-- Flattening a finite family of additive folds into one fold over
     the concatenated contribution list preserves the accumulated result.
     This is the additive reindexing lemma needed when nested convolution
