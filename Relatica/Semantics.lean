@@ -6689,6 +6689,40 @@ theorem convolutionTriplesLeftFlattenedList_grade_eq
     _ = G.multiply m c := by rw [hinnerGrade]
     _ = g := houterGrade
 
+/-- Membership in the right flattened list is equivalent to choosing an
+    actual outer pair (a,n) and an actual inner pair (b,c) for that n. -/
+theorem mem_convolutionTriplesRightFlattenedList_iff
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
+    (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g ↔
+      ∃ n : G.Grade,
+        (a, n) ∈ productPairs x (convolution A y z) g ∧
+        (b, c) ∈ productPairs y z n := by
+  simp [convolutionTriplesRightFlattenedList,
+    convolutionTriplesRightSliceList, List.mem_flatMap]
+
+/-- Every triple in the right flattened enumeration has the
+    left-associated output grade required by the common homogeneous
+    triple summand. The intermediate grade is eliminated using grading
+    associativity. -/
+theorem convolutionTriplesRightFlattenedList_grade_eq
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade)
+    (hmem : (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g) :
+    G.multiply (G.multiply a b) c = g := by
+  obtain ⟨n, houter, hinner⟩ :=
+    (mem_convolutionTriplesRightFlattenedList_iff x y z g a b c).mp hmem
+  have hinnerGrade := (Finset.mem_filter.mp hinner).2
+  have houterGrade := (Finset.mem_filter.mp houter).2
+  calc
+    G.multiply (G.multiply a b) c =
+        G.multiply a (G.multiply b c) :=
+      G.multiply_assoc a b c
+    _ = G.multiply a n := by rw [hinnerGrade]
+    _ = g := houterGrade
+
 /-- A total homogeneous summand for the left-flattened enumeration.
     Membership supplies the grade equality needed to transport the
     right-associated triple product into the requested output fiber.
@@ -6728,40 +6762,6 @@ def convolutionTriplesRightHomogeneousSummand
         (z.project t.2.2))
   else
     A.zero g
-
-/-- Membership in the right flattened list is equivalent to choosing an
-    actual outer pair (a,n) and an actual inner pair (b,c) for that n. -/
-theorem mem_convolutionTriplesRightFlattenedList_iff
-    {G : RelaticaGrading} [DecidableEq G.Grade]
-    {A : RelaticaGradedAlgebraicFamily}
-    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade) :
-    (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g ↔
-      ∃ n : G.Grade,
-        (a, n) ∈ productPairs x (convolution A y z) g ∧
-        (b, c) ∈ productPairs y z n := by
-  simp [convolutionTriplesRightFlattenedList,
-    convolutionTriplesRightSliceList, List.mem_flatMap]
-
-/-- Every triple in the right flattened enumeration has the
-    left-associated output grade required by the common homogeneous
-    triple summand. The intermediate grade is eliminated using grading
-    associativity. -/
-theorem convolutionTriplesRightFlattenedList_grade_eq
-    {G : RelaticaGrading} [DecidableEq G.Grade]
-    {A : RelaticaGradedAlgebraicFamily G}
-    (x y z : RelaticaGradedDirectSum A) (g a b c : G.Grade)
-    (hmem : (a, b, c) ∈ convolutionTriplesRightFlattenedList x y z g) :
-    G.multiply (G.multiply a b) c = g := by
-  obtain ⟨n, houter, hinner⟩ :=
-    (mem_convolutionTriplesRightFlattenedList_iff x y z g a b c).mp hmem
-  have hinnerGrade := (Finset.mem_filter.mp hinner).2
-  have houterGrade := (Finset.mem_filter.mp houter).2
-  calc
-    G.multiply (G.multiply a b) c =
-        G.multiply a (G.multiply b c) :=
-      G.multiply_assoc a b c
-    _ = G.multiply a n := by rw [hinnerGrade]
-    _ = g := houterGrade
 
 /-- The intermediate grade witnessing membership in the left flattened
     list is unique: it must equal the product of the first two grades. -/
