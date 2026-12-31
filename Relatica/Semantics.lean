@@ -6251,6 +6251,63 @@ theorem convolutionRightOuterSummand_eq_transported_slice_fold
   unfold productSummand
   rw [productTerm_convolution_right_eq_slice_fold]
 
+ /-- The left convolution component is the outer fold of its
+    transported ordered triple-slice contributions. This aggregates the
+    individual left outer-summand identities without yet changing the
+    dependent grade transports inside each slice. -/
+theorem convolutionComponent_left_eq_transported_slice_folds
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A (convolution A x y) z g =
+      ((productPairs (convolution A x y) z g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            (cast (congrArg A.Carrier
+              ((Finset.mem_filter.mp p.property).2))
+              ((convolutionTriplesLeftSliceList x y p.1.1 p.1.2).foldl
+                (fun innerAcc t =>
+                  A.add (G.multiply p.1.1 p.1.2) innerAcc
+                    (A.mul p.1.1 p.1.2
+                      (productSummandOnPair A x y p.1.1
+                        (t.1, t.2.1))
+                      (z.project p.1.2)))
+                (A.zero (G.multiply p.1.1 p.1.2)))))
+        (A.zero g) := by
+  unfold convolutionComponent
+  apply List.foldl_congr
+  intro p hp
+  exact congrArg (fun value => A.add g _ value)
+    (convolutionLeftOuterSummand_eq_transported_slice_fold x y z g p)
+
+/-- The right convolution component is the symmetric outer fold of its
+    transported ordered triple-slice contributions. -/
+theorem convolutionComponent_right_eq_transported_slice_folds
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x (convolution A y z) g =
+      ((productPairs x (convolution A y z) g).attach.toList).foldl
+        (fun acc p =>
+          A.add g acc
+            (cast (congrArg A.Carrier
+              ((Finset.mem_filter.mp p.property).2))
+              ((convolutionTriplesRightSliceList y z p.1.1 p.1.2).foldl
+                (fun innerAcc t =>
+                  A.add (G.multiply p.1.1 p.1.2) innerAcc
+                    (A.mul p.1.1 p.1.2
+                      (x.project p.1.1)
+                      (productSummandOnPair A y z p.1.2
+                        (t.2.1, t.2.2))))
+                (A.zero (G.multiply p.1.1 p.1.2)))))
+        (A.zero g) := by
+  unfold convolutionComponent
+  apply List.foldl_congr
+  intro p hp
+  exact congrArg (fun value => A.add g _ value)
+    (convolutionRightOuterSummand_eq_transported_slice_fold x y z g p)
+
+
 /-- Flattening a finite family of additive folds into one fold over
     the concatenated contribution list preserves the accumulated result.
     This is the additive reindexing lemma needed when nested convolution
