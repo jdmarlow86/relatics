@@ -33,7 +33,7 @@ Dimension propagation remains algebraic: multiplication adds exponent vectors, d
 
 Semantic kind propagation is deliberately more conservative. A small explicit rule table recognizes selected products and quotients; unrecognized combinations retain a compound kind such as `Product[A,B]` or `Quotient[A,B]`. The system does not guess semantic equivalence from dimensions alone.
 
-The current rules cover ratios as multiplicative identity, angle/time as angular velocity, linear length/time as linear velocity, and selected force/length energy construction. This rule table is illustrative and incomplete; a general kind algebra remains an open design question.
+The current rules cover ratios as multiplicative identity, angle/time as angular velocity, linear length/time as linear velocity, and selected force/length energy construction. This finite rule table is implemented and tested in the runtime prototype; its demonstrated cases are implementation evidence, not a general semantic theory. A general kind algebra remains an open design question, including the principled definition of constructors, subkind relations, conversions, and domain-specific extensions.
 
 ## 4. Trigonometric functions
 
