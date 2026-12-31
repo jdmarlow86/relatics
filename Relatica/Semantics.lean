@@ -6689,6 +6689,46 @@ theorem convolutionTriplesLeftFlattenedList_grade_eq
     _ = G.multiply m c := by rw [hinnerGrade]
     _ = g := houterGrade
 
+/-- A total homogeneous summand for the left-flattened enumeration.
+    Membership supplies the grade equality needed to transport the
+    right-associated triple product into the requested output fiber.
+    Nonmembers contribute zero, making the summand total on all triples. -/
+def convolutionTriplesLeftHomogeneousSummand
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (t : G.Grade × G.Grade × G.Grade) : A.Carrier g :=
+  if hmem : t ∈ convolutionTriplesLeftFlattenedList x y z g then
+    cast (congrArg A.Carrier
+      (convolutionTriplesLeftFlattenedList_grade_eq
+        x y z g t.1 t.2.1 t.2.2 hmem))
+      (A.mul t.1 (G.multiply t.2.1 t.2.2)
+        (x.project t.1)
+        (A.mul t.2.1 t.2.2
+          (y.project t.2.1) (z.project t.2.2)))
+  else
+    A.zero g
+
+/-- A total homogeneous summand for the right-flattened enumeration.
+    Membership supplies the grade equality needed to transport the
+    left-associated triple product into the requested output fiber.
+    Nonmembers contribute zero, making the summand total on all triples. -/
+def convolutionTriplesRightHomogeneousSummand
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (t : G.Grade × G.Grade × G.Grade) : A.Carrier g :=
+  if hmem : t ∈ convolutionTriplesRightFlattenedList x y z g then
+    cast (congrArg A.Carrier
+      (convolutionTriplesRightFlattenedList_grade_eq
+        x y z g t.1 t.2.1 t.2.2 hmem))
+      (A.mul (G.multiply t.1 t.2.1) t.2.2
+        (A.mul t.1 t.2.1
+          (x.project t.1) (y.project t.2.1))
+        (z.project t.2.2))
+  else
+    A.zero g
+
 /-- Membership in the right flattened list is equivalent to choosing an
     actual outer pair (a,n) and an actual inner pair (b,c) for that n. -/
 theorem mem_convolutionTriplesRightFlattenedList_iff
