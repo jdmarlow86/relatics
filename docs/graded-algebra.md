@@ -23,7 +23,7 @@ The direct-sum construction represents a finitely supported family of homogeneou
 
 ## 2. Direct-sum construction
 
-For finitely supported graded elements \(x\) and \(y\), the product support is the finite set of grades that can be written as \(a\cdot b\), where \(a\) is in the support of (x) and \(b\) is in the support of (y).
+For finitely supported graded elements \(x\) and \(y\), the product support is the finite set of grades that can be written as \(a\cdot b\), where \(a\) is in the support of \\(x\\) and \(b\) is in the support of \\(y\\).
 
 For an output grade \(g\), the contributing pairs are
 \[
