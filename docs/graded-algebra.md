@@ -1,8 +1,8 @@
 # Graded Algebra, Finite Convolution, and Quotient Multiplication
 
-**Status: completed Lean-checked results**  
+**Status: completed Lean-checked results — unital quotient milestone**  
 **Primary implementation:** `Relatica/Semantics.lean`  
-**Verification:** GitHub Actions — `Relatica Lean proofs` and `Relatica Python tests` both completed successfully on the latest algebraic implementation commit `d085250e303428f159a252d9b615723d90e616ff`.
+**Verification:** GitHub Actions — `Relatica Lean proofs` and `Relatica Python tests` both completed successfully through the latest unital-ring implementation commit `77aaa14d4221e383b58e802110b13de4fccbd87e`.
 
 This document records the completed formal results in the graded-algebra development. It distinguishes unconditional theorems from conditional quotient-lifting lemmas. A theorem is described as established only when its Lean declaration proves the stated result from the assumptions shown in its type.
 
@@ -202,45 +202,124 @@ Their Lean declarations are:
 
 Thus both distributive laws are now established on the semantic quotient, not just conditionally liftable.
 
-## 10. Non-unital ring structure
+## 10. Multiplicative identity: from homogeneous family to direct sum
 
-The additive quotient structure is packaged by `quotientAdditiveGroup`, which supplies a commutative additive group on the semantic quotient. The new interface
+The unital construction is deliberately an optional extension of the existing non-unital theory. It does not impose a multiplicative identity on every graded family.
 
-`RelaticaNonUnitalRing`
+### Unital grading and homogeneous family
 
-packages exactly the algebraic data of:
+`RelaticaUnitalGrading` extends the ordinary grading with a distinguished identity grade and both grade-level identity laws:
+\[
+  1_G\cdot g=g,\qquad g\cdot 1_G=g.
+\]
+The ordinary `RelaticaGrading` remains available without this extra requirement.
 
-1. a commutative additive group;
-2. an associative multiplication;
-3. left distributivity of multiplication over addition;
-4. right distributivity of multiplication over addition.
+`RelaticaUnitalGradedAlgebraicFamily` extends a graded algebraic family with a distinguished homogeneous element in the identity-grade fiber and coherent left and right homogeneous multiplication laws. The casts in these laws explicitly transport results along the grading's identity equalities.
 
-It deliberately does not require a multiplicative identity.
+### Homogeneous zero annihilation
 
-The construction
+Before constructing the direct-sum identity, the development proves additive cancellation from the fiberwise commutative additive-group laws:
 
-`quotientConvolutionNonUnitalRing`
+- `RelaticaGradedAlgebraicFamily.add_left_cancel`
 
-instantiates this interface for the semantic quotient, using `quotientMul_assoc`, `quotientMul_add_distrib_left`, and `quotientMul_add_distrib_right`. Consequently, the quotient of the finite-support graded family is now formally packaged as a **non-unital ring (rng)** under quotient addition and convolution multiplication.
+Using cancellation and the two distributivity laws, it derives:
 
-This result does not assert that multiplication is commutative, and it does not supply a multiplicative identity. The existence and construction of such an identity remain a separate open proof target.
+- `RelaticaGradedAlgebraicFamily.mul_zero`: multiplying a homogeneous element by homogeneous zero gives zero in the product grade.
+- `RelaticaGradedAlgebraicFamily.zero_mul`: multiplying homogeneous zero by a homogeneous element gives zero in the product grade.
 
-## 11. Verified theorem inventory
+These facts support the zero-valued contributions outside the finite support of the identity representative.
+
+### Finite-support identity representative
+
+`unitalOne` constructs the singleton direct-sum element supported only at the identity grade, with the distinguished homogeneous identity as its component. Its projections are characterized by:
+
+- `project_unitalOne_identity`: the identity-grade projection is the chosen homogeneous identity.
+- `project_unitalOne_other`: every other grade projects to that grade's zero.
+
+The homogeneous product-term lemmas `productTerm_unitalOne_left` and `productTerm_unitalOne_right` establish that multiplying each component by the distinguished homogeneous identity reproduces that component, with the required grade transports.
+
+The finite convolution component theorems then prove:
+
+- `convolutionComponent_unitalOne_left`
+- `convolutionComponent_unitalOne_right`
+
+Their proofs handle both cases: when the input grade belongs to the finite support, the unique contributing pair is the identity grade and that input grade; outside support, the input projection is zero.
+
+Finally, the component results lift by projection extensionality to direct-sum equivalence:
+
+\[
+  1_* * x\simeq x,\qquad x*1_*\simeq x.
+\]
+
+The Lean declarations are `convolution_unitalOne_left_equivalent` and `convolution_unitalOne_right_equivalent`. Equivalence, rather than equality of support-bearing records, is the appropriate statement because finite support certificates are representational data.
+
+## 11. Multiplicative identity on the semantic quotient
+
+`quotientUnitalOne` is the equivalence class of the finite-support singleton identity representative. Quotient induction and the direct-sum equivalence results prove:
+
+\[
+  1_{\!Q}\,\overline{*}\,q=q,
+  \qquad
+  q\,\overline{*}\,1_{\!Q}=q.
+\]
+
+The corresponding Lean theorems are:
+
+- `quotientMul_unitalOne_left`
+- `quotientMul_unitalOne_right`
+
+These statements hold for every element of the semantic quotient, not merely for a chosen representative.
+
+## 12. Unital ring packaging
+
+`RelaticaNonUnitalRing` remains the general interface for an additive commutative group, associative multiplication, and two-sided distributivity without requiring an identity.
+
+The new extension `RelaticaUnitalRing` adds a distinguished element and left/right multiplicative identity laws while inheriting the non-unital ring structure.
+
+The construction `quotientConvolutionUnitalRing` packages the semantic quotient of a unital graded family as a unital ring. It reuses the already established quotient additive group, multiplication associativity, and distributive laws, then supplies `quotientUnitalOne` and the two quotient identity theorems.
+
+Therefore, for a `RelaticaUnitalGrading` and a corresponding `RelaticaUnitalGradedAlgebraicFamily`, the semantic quotient now carries a formally constructed **unital ring** structure under quotient addition and convolution multiplication.
+
+This does not claim that multiplication is commutative. It also does not claim a field structure or division operation on the quotient.
+
+## 13. Verified theorem and construction inventory
 
 | Area | Completed Lean results |
 |---|---|
-| Finite folds | `foldl_add_adjacent_swap`, `foldl_add_perm` |
-| Zero extensions | `foldl_add_zero_terms`, `foldl_add_append_zero_terms`, `foldl_add_perm_append_zero_terms`, `foldl_add_extensible` |
+| Finite folds | `foldl_add_adjacent_swap`, `foldl_add_perm`, `foldl_add_zero_terms`, `foldl_add_extensible` |
 | Nested folds | `foldl_add_flatMap`, `foldl_add_zeroSeed_flatMap` |
-| Triple enumeration | Left/right membership equivalences, slice uniqueness, flattened-list `Nodup` |
-| Common finite index set | `convolutionTriplesFlattenedLists_toFinset_eq`, `convolutionTriplesFlattenedLists_perm` |
+| Triple enumeration | Left/right membership equivalences, slice uniqueness, flattened-list `Nodup`, common-support permutation |
 | Homogeneous products | `homogeneousProduct_assoc` |
-| Component bridge | Left/right component-to-flattened-homogeneous-fold theorems |
-| Finite convolution | `convolution_productSupport_assoc`, `convolutionComponent_assoc`, `convolution_assoc` |
-| Representative distributivity | `convolutionComponent_add_left/right`, `convolution_add_left`, `convolution_add_right` |
-| Quotient multiplication | `quotientMul_assoc_of_convolution_assoc`, `quotientMul_assoc` |
-| Quotient distributivity | `quotientMul_add_distrib_left/right` |
-| Algebraic packaging | `RelaticaCommutativeAdditiveGroup`, `RelaticaNonUnitalRing`, `quotientAdditiveGroup`, `quotientConvolutionNonUnitalRing` |
+| Finite convolution | `convolutionComponent_assoc`, `convolution_assoc`, `convolution_add_left`, `convolution_add_right` |
+| Quotient multiplication | `quotientMul_assoc`, `quotientMul_add_distrib_left`, `quotientMul_add_distrib_right` |
+| Non-unital structure | `RelaticaNonUnitalRing`, `quotientConvolutionNonUnitalRing` |
+| Optional unital grading/family | `RelaticaUnitalGrading`, `RelaticaUnitalGradedAlgebraicFamily` |
+| Homogeneous zero laws | `add_left_cancel`, `mul_zero`, `zero_mul` |
+| Finite-support identity | `unitalOne`, `project_unitalOne_identity`, `project_unitalOne_other` |
+| Identity action and component laws | `productTerm_unitalOne_left/right`, `convolutionComponent_unitalOne_left/right` |
+| Direct-sum identity | `convolution_unitalOne_left_equivalent`, `convolution_unitalOne_right_equivalent` |
+| Quotient identity | `quotientUnitalOne`, `quotientMul_unitalOne_left`, `quotientMul_unitalOne_right` |
+| Unital structure | `RelaticaUnitalRing`, `quotientConvolutionUnitalRing` |
+
+The authoritative statements and proof terms are in [`Relatica/Semantics.lean`](../Relatica/Semantics.lean). The Lean kernel checks the declarations as part of the repository's Lean CI workflow.
+
+## 14. Scope and limitations
+
+The completed results establish that:
+
+- finite convolution is associative and distributive on both sides;
+- the induced semantic quotient multiplication is associative and distributive on both sides;
+- the quotient has a non-unital ring structure for the general graded-family interface;
+- when the additional unital grading and homogeneous-family data are supplied, the quotient has a multiplicative identity and a formally constructed unital ring structure.
+
+They do **not** establish:
+
+- commutativity of multiplication in the general graded algebraic family or quotient;
+- a field structure;
+- a universal unital structure for families that do not supply the optional identity data;
+- empirical or physical adequacy of the broader Relatica framework.
+
+These boundaries are part of the result: unitality is an explicit additional structure, not an assumption silently imposed on every Relatica model.
 
 The authoritative statements and proof terms are in [`Relatica/Semantics.lean`](../Relatica/Semantics.lean). The Lean kernel checks the declarations as part of the repository's Lean CI workflow.
 
