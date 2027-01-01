@@ -2,7 +2,7 @@
 
 **Status: completed Lean-checked results**  
 **Primary implementation:** `Relatica/Semantics.lean`  
-**Verification:** GitHub Actions — `Relatica Lean proofs` and `Relatica Python tests` both completed successfully for the documentation baseline commit `ce9165b5822c3414daaa98bffd66d6b4e6a8afcc`.
+**Verification:** GitHub Actions — `Relatica Lean proofs` and `Relatica Python tests` both completed successfully on the latest algebraic implementation commit `d085250e303428f159a252d9b615723d90e616ff`.
 
 This document records the completed formal results in the graded-algebra development. It distinguishes unconditional theorems from conditional quotient-lifting lemmas. A theorem is described as established only when its Lean declaration proves the stated result from the assumptions shown in its type.
 
@@ -159,18 +159,73 @@ The unconditional theorem for the implemented construction is:
 
 Its Lean declaration is `quotientMul_assoc`. It instantiates the quotient-lifting theorem with the completed `convolution_assoc` proof. Thus associativity has been established at both representative and semantic-quotient levels.
 
-## 8. Quotient distributivity: exact proof status
+## 8. Distributivity of finite convolution
 
-Two additional theorems are present:
+The direct-sum distributivity proof is now complete at the representative level. The component lemmas `convolutionComponent_add_left` and `convolutionComponent_add_right` establish the laws at every grade. Extensionality of the direct-sum representation then gives:
 
-- `quotientMul_add_distrib_left_of_convolution_distrib`
-- `quotientMul_add_distrib_right_of_convolution_distrib`
+**Left distributivity**
+\[
+  (x+y)*z \;\simeq\; (x*z)+(y*z).
+\]
 
-They prove that left- or right-distributivity of representative-level convolution descends to the semantic quotient. Each is conditional on the corresponding representative-level distributivity hypothesis.
+**Right distributivity**
+\[
+  x*(y+z) \;\simeq\; (x*y)+(x*z).
+\]
 
-**These lemmas do not prove representative-level convolution distributivity.** They are quotient-lifting bridges only. Accordingly, this document does not claim that quotient multiplication is distributive, or that the quotient has been proved to be a ring. The representative-level distributivity proof remains a separate obligation.
+The corresponding Lean theorems are:
 
-## 9. Verified theorem inventory
+- `convolution_add_left`
+- `convolution_add_right`
+
+Here \(\simeq\) is the direct-sum equivalence defined by equality of every homogeneous projection. These are unconditional results for the stated graded-family interface; they are no longer merely hypotheses supplied to quotient-lifting lemmas.
+
+## 9. Distributivity on the semantic quotient
+
+The general lifting theorems `quotientMul_add_distrib_left_of_convolution_distrib` and `quotientMul_add_distrib_right_of_convolution_distrib` remain useful: they show how representative-level distributivity descends through quotient induction.
+
+The new unconditional quotient theorems instantiate those bridges with the completed convolution proofs:
+
+\[
+  (a+b)\,\overline{*}\,c
+  = (a\,\overline{*}\,c)+(b\,\overline{*}\,c),
+\]
+\[
+  a\,\overline{*}\,(b+c)
+  = (a\,\overline{*}\,b)+(a\,\overline{*}\,c).
+\]
+
+Their Lean declarations are:
+
+- `quotientMul_add_distrib_left`
+- `quotientMul_add_distrib_right`
+
+Thus both distributive laws are now established on the semantic quotient, not just conditionally liftable.
+
+## 10. Non-unital ring structure
+
+The additive quotient structure is packaged by `quotientAdditiveGroup`, which supplies a commutative additive group on the semantic quotient. The new interface
+
+`RelaticaNonUnitalRing`
+
+packages exactly the algebraic data of:
+
+1. a commutative additive group;
+2. an associative multiplication;
+3. left distributivity of multiplication over addition;
+4. right distributivity of multiplication over addition.
+
+It deliberately does not require a multiplicative identity.
+
+The construction
+
+`quotientConvolutionNonUnitalRing`
+
+instantiates this interface for the semantic quotient, using `quotientMul_assoc`, `quotientMul_add_distrib_left`, and `quotientMul_add_distrib_right`. Consequently, the quotient of the finite-support graded family is now formally packaged as a **non-unital ring (rng)** under quotient addition and convolution multiplication.
+
+This result does not assert that multiplication is commutative, and it does not supply a multiplicative identity. The existence and construction of such an identity remain a separate open proof target.
+
+## 11. Verified theorem inventory
 
 | Area | Completed Lean results |
 |---|---|
@@ -182,20 +237,27 @@ They prove that left- or right-distributivity of representative-level convolutio
 | Homogeneous products | `homogeneousProduct_assoc` |
 | Component bridge | Left/right component-to-flattened-homogeneous-fold theorems |
 | Finite convolution | `convolution_productSupport_assoc`, `convolutionComponent_assoc`, `convolution_assoc` |
+| Representative distributivity | `convolutionComponent_add_left/right`, `convolution_add_left`, `convolution_add_right` |
 | Quotient multiplication | `quotientMul_assoc_of_convolution_assoc`, `quotientMul_assoc` |
-| Conditional quotient bridges | Left/right quotient distributivity lifting lemmas; hypotheses remain explicit |
+| Quotient distributivity | `quotientMul_add_distrib_left/right` |
+| Algebraic packaging | `RelaticaCommutativeAdditiveGroup`, `RelaticaNonUnitalRing`, `quotientAdditiveGroup`, `quotientConvolutionNonUnitalRing` |
 
 The authoritative statements and proof terms are in [`Relatica/Semantics.lean`](../Relatica/Semantics.lean). The Lean kernel checks the declarations as part of the repository's Lean CI workflow.
 
-## 10. Scope and limitations
+## 12. Scope and limitations
 
-The results above establish associativity of finite convolution and of the induced semantic quotient multiplication under the graded-family and grading assumptions encoded in the Lean definitions.
+The completed results establish that, for a grading and graded algebraic family satisfying the assumptions encoded in the Lean definitions:
 
-They do **not** by themselves establish:
+- finite convolution is associative and distributive over direct-sum addition on both sides;
+- the induced semantic quotient multiplication is associative and distributive on both sides;
+- the quotient carries a formally constructed non-unital ring structure.
 
-- representative-level distributivity of convolution;
-- a complete ring or field structure on the semantic quotient;
+They do **not** establish:
+
+- a multiplicative identity or a unital ring structure;
+- commutativity of multiplication;
+- a field structure;
 - a universal algebraic structure for every possible Relatica domain;
 - empirical or physical adequacy of the broader Relatica framework.
 
-Those claims require their own definitions, assumptions, and proofs. The present page records only the completed theorems listed above.
+Those claims require their own definitions, assumptions, and proofs. This page records only the completed formal results.
