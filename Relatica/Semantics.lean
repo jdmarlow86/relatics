@@ -5359,6 +5359,50 @@ theorem foldl_add_eq_foldl_filter_nonzero
         rw [hzero a hk, A.add_zero]
         exact ih acc
 
+ /-- A pointwise sum fold can be split into two independently filtered
+     finite folds. Each contribution function may have its own finite support:
+     outside its predicate it is required to vanish. This is the aggregation
+     principle needed when the two convolution inputs have different supports. -/
+theorem foldl_add_pointwise_add_filter
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (terms : List α)
+    (left right : α → A.Carrier g)
+    (keepLeft keepRight : α → Prop)
+    [DecidablePred keepLeft] [DecidablePred keepRight]
+    (hleftZero : ∀ a, ¬ keepLeft a → left a = A.zero g)
+    (hrightZero : ∀ a, ¬ keepRight a → right a = A.zero g) :
+    terms.foldl
+        (fun acc a => A.add g acc (A.add g (left a) (right a)))
+        (A.zero g) =
+      A.add g
+        ((terms.filter keepLeft).foldl
+          (fun acc a => A.add g acc (left a)) (A.zero g))
+        ((terms.filter keepRight).foldl
+          (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+  calc
+    terms.foldl
+        (fun acc a => A.add g acc (A.add g (left a) (right a)))
+        (A.zero g) =
+      A.add g
+        (terms.foldl (fun acc a => A.add g acc (left a)) (A.zero g))
+        (terms.foldl (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+          simpa [A.zero_add] using
+            (foldl_add_pointwise_add (A := A) g left right terms
+              (A.zero g) (A.zero g))
+    _ =
+      A.add g
+        ((terms.filter keepLeft).foldl
+          (fun acc a => A.add g acc (left a)) (A.zero g))
+        ((terms.filter keepRight).foldl
+          (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+          rw [foldl_add_eq_foldl_filter_nonzero g terms left
+            keepLeft hleftZero (A.zero g)]
+          rw [foldl_add_eq_foldl_filter_nonzero g terms right
+            keepRight hrightZero (A.zero g)]
+
+
 /-- The common nonzero-filter theorem therefore applies to every actual
     convolution fold after zero-valued attached pairs have been removed.
     This formulation leaves the dependent pair-to-output transport visible
