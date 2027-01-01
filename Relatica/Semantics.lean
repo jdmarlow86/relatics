@@ -1277,6 +1277,20 @@ structure RelaticaCommutativeAdditiveGroup (α : Type) where
   add_neg : ∀ a, add a (neg a) = zero
   add_comm : ∀ a b, add a b = add b a
 
+/-- A non-unital ring (rng): a commutative additive group equipped with
+    associative multiplication that distributes over addition on both sides.
+    A multiplicative identity is intentionally not assumed. -/
+structure RelaticaNonUnitalRing (α : Type) where
+  additive : RelaticaCommutativeAdditiveGroup α
+  mul : α → α → α
+  mul_assoc : ∀ a b c, mul (mul a b) c = mul a (mul b c)
+  mul_add_distrib_left :
+    ∀ a b c, mul (additive.add a b) c =
+      additive.add (mul a c) (mul b c)
+  mul_add_distrib_right :
+    ∀ a b c, mul a (additive.add b c) =
+      additive.add (mul a b) (mul a c)
+
 /-- The carrier of a fixed normalization-class additive fiber. The subtype
     keeps dimension, semantic kind, mode, and canonical unit identity
     attached to every element. -/
@@ -8165,6 +8179,21 @@ theorem quotientMul_add_distrib_right
         quotientAdd A (quotientMul A b) (quotientMul A c) := by
   exact quotientMul_add_distrib_right_of_convolution_distrib A
     (fun x y z => convolution_add_right (A := A) x y z)
+
+/-- The semantic quotient of a finite-support graded family forms
+    a non-unital ring under quotient addition and convolution multiplication.
+    This packages the additive group, associativity, and both distributive
+    laws already established independently above. -/
+def quotientConvolutionNonUnitalRing
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    RelaticaNonUnitalRing (QuotientCarrier A) where
+  additive := quotientAdditiveGroup A
+  mul := quotientMul A
+  mul_assoc := quotientMul_assoc A
+  mul_add_distrib_left := quotientMul_add_distrib_left A
+  mul_add_distrib_right := quotientMul_add_distrib_right A
+
 
 end RelaticaGradedDirectSum
 
