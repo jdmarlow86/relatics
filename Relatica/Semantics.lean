@@ -3513,6 +3513,17 @@ structure RelaticaGrading where
   multiply_comm : ∀ a b,
     multiply a b = multiply b a
 
+/-- A unital grading is an ordinary Relatica grading whose distinguished
+    grade acts as a two-sided identity for grade multiplication.
+
+    This is kept as an extension rather than strengthening RelaticaGrading,
+    so existing graded families do not acquire an unnecessary identity
+    requirement. -/
+structure RelaticaUnitalGrading extends RelaticaGrading where
+  one_mul : ∀ g, multiply one g = g
+  mul_one : ∀ g, multiply g one = g
+
+
 /-- A graded algebraic family has an additive carrier at each grade and
     typed multiplication from grades g and h into grade g⋆h.
 
