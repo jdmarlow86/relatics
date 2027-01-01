@@ -8143,6 +8143,29 @@ theorem quotientMul_assoc
     (fun x y z => convolution_assoc (A := A) x y z)
 
 
+/-- Left distributivity of multiplication on the semantic quotient.
+    This instantiates the quotient-lifting theorem with the proved
+    representative-level finite-support convolution distributivity. -/
+theorem quotientMul_add_distrib_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A (quotientAdd A a b) c =
+        quotientAdd A (quotientMul A a c) (quotientMul A b c) := by
+  exact quotientMul_add_distrib_left_of_convolution_distrib A
+    (fun x y z => convolution_add_left (A := A) x y z)
+
+/-- Right distributivity of multiplication on the semantic quotient,
+    obtained by instantiating the representative-level lifting theorem. -/
+theorem quotientMul_add_distrib_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    (A : RelaticaGradedAlgebraicFamily G) :
+    ∀ a b c : QuotientCarrier A,
+      quotientMul A (quotientAdd A b c) =
+        quotientAdd A (quotientMul A b) (quotientMul A c) := by
+  exact quotientMul_add_distrib_right_of_convolution_distrib A
+    (fun x y z => convolution_add_right (A := A) x y z)
+
 end RelaticaGradedDirectSum
 
 
