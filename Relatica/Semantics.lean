@@ -6130,6 +6130,47 @@ def quotientMul
       Quotient.mk (setoid A) (convolution A x y) := rfl
 
 
+/-- The semantic quotient's distinguished identity is the equivalence
+    class of the finite-support singleton identity representative. -/
+def quotientUnitalOne
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G) :
+    QuotientCarrier A.toRelaticaGradedAlgebraicFamily :=
+  Quotient.mk (setoid A.toRelaticaGradedAlgebraicFamily)
+    (unitalOne A)
+
+/-- Left multiplication by the quotient identity fixes every semantic
+    quotient element. The proof reduces an arbitrary class to a
+    representative and applies the direct-sum equivalence theorem. -/
+theorem quotientMul_unitalOne_left
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : QuotientCarrier A.toRelaticaGradedAlgebraicFamily) :
+    quotientMul A.toRelaticaGradedAlgebraicFamily
+      (quotientUnitalOne A) x = x := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  rw [quotientMul_mk]
+  exact Quotient.sound (convolution_unitalOne_left_equivalent A a)
+
+/-- Right multiplication by the quotient identity fixes every semantic
+    quotient element. -/
+theorem quotientMul_unitalOne_right
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : QuotientCarrier A.toRelaticaGradedAlgebraicFamily) :
+    quotientMul A.toRelaticaGradedAlgebraicFamily
+      x (quotientUnitalOne A) = x := by
+  refine Quotient.inductionOn x ?_
+  intro a
+  rw [quotientMul_mk]
+  exact Quotient.sound (convolution_unitalOne_right_equivalent A a)
+
+
+
 /-- The finite grade triples contributing to output grade g.  The
     enumeration uses the left-associated grading expression; associativity
     lets the same finite set describe the right-associated convolution. -/
