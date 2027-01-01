@@ -3557,6 +3557,23 @@ structure RelaticaGradedAlgebraicFamily (G : RelaticaGrading) where
     mul g h a (add h b c) =
       add (G.multiply g h) (mul g h a b) (mul g h a c)
 
+/-- A unital homogeneous family extends a graded algebraic family with
+    a distinguished element in the identity-grade fiber and coherent
+    left/right unit laws. The casts transport products along the grading's
+    proved identity equations. Existing families remain non-unital unless
+    they explicitly provide this additional structure. -/
+structure RelaticaUnitalGradedAlgebraicFamily
+    (G : RelaticaUnitalGrading)
+    extends RelaticaGradedAlgebraicFamily G.toRelaticaGrading where
+  one : Carrier G.toRelaticaGrading.one
+  one_mul : ∀ g (a : Carrier g),
+    cast (congrArg Carrier (G.toRelaticaGrading.one_mul g))
+      (mul G.toRelaticaGrading.one g one a) = a
+  mul_one : ∀ g (a : Carrier g),
+    cast (congrArg Carrier (G.toRelaticaGrading.mul_one g))
+      (mul g G.toRelaticaGrading.one a one) = a
+
+
 /-- The grade of a product is determined by the declared grading law. -/
 def RelaticaGradedAlgebraicFamily.productGrade
     {G : RelaticaGrading} (_A : RelaticaGradedAlgebraicFamily G)
