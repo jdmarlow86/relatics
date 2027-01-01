@@ -5425,6 +5425,48 @@ theorem convolutionComponent_eq_filtered_fold
     (productSummand x y g) keep hzero (A.zero g)
 
 
+ /-- Filtering the raw enumeration of a finite union by membership
+     in the left operand gives exactly that operand's enumeration, up to
+     permutation. The attached subtype proofs are erased before comparing
+     the duplicate-free lists. -/
+theorem finset_union_attach_values_filter_left_perm
+    {α : Type} [DecidableEq α] (s t : Finset α) :
+    ((s ∪ t).attach.toList.map Subtype.val).filter
+        (fun a => a ∈ s) ~
+      s.attach.toList.map Subtype.val := by
+  apply List.Perm.of_nodup_iff.mpr
+  · apply List.Nodup.filter
+    apply List.Nodup.map
+    · intro a b h
+      exact Subtype.ext h
+    · exact (s ∪ t).attach.nodup_toList
+  · apply List.Nodup.map
+    · intro a b h
+      exact Subtype.ext h
+    · exact s.attach.nodup_toList
+  · apply Finset.ext_iff.mp
+    apply Finset.ext
+    intro a
+    simp only [List.mem_toFinset, List.mem_filter, List.mem_map,
+      Function.comp_apply]
+    constructor
+    · rintro ⟨⟨b, hb⟩, hba, has⟩
+      cases hba
+      exact ⟨⟨a, has⟩, rfl⟩
+    · rintro ⟨⟨b, hb⟩, hba⟩
+      cases hba
+      exact ⟨⟨a, Finset.mem_union.mpr (Or.inl hb)⟩, rfl,
+        Finset.mem_union.mpr (Or.inl hb)⟩
+
+/-- The symmetric filtered-union enumeration for the right operand. -/
+theorem finset_union_attach_values_filter_right_perm
+    {α : Type} [DecidableEq α] (s t : Finset α) :
+    ((s ∪ t).attach.toList.map Subtype.val).filter
+        (fun a => a ∈ t) ~
+      t.attach.toList.map Subtype.val := by
+  simpa [Finset.union_comm] using
+    (finset_union_attach_values_filter_left_perm (s := t) (t := s))
+
 /-- The actual convolution component can be reduced to precisely those
     attached grade pairs whose homogeneous product is nonzero. The omitted
     attached terms vanish after transport into the requested output fiber. -/
