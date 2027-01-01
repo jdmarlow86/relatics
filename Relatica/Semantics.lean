@@ -4887,6 +4887,54 @@ def convolution
     (convolution A x y).project g = convolutionComponent A x y g := rfl
 
 
+/-- Left convolution by the finite-support identity candidate reproduces
+    every homogeneous component. The product-pair fold has at most the
+    single contributing pair (identity grade, g); outside the input support
+    both sides are zero. -/
+theorem convolutionComponent_unitalOne_left
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily)
+    (g : G.toRelaticaGrading.Grade) :
+    convolutionComponent A.toRelaticaGradedAlgebraicFamily
+      (unitalOne A) x g = x.project g := by
+  by_cases hg : g ∈ x.support
+  · simp [convolutionComponent, productPairs, unitalOne,
+      RelaticaGradedDirectSum.single, hg,
+      G.toRelaticaGrading.one_mul, productSummand, productTerm,
+      A.one_mul]
+  · have hx : x.project g =
+        A.toRelaticaGradedAlgebraicFamily.zero g :=
+      x.outside_support g hg
+    simp [convolutionComponent, productPairs, unitalOne,
+      RelaticaGradedDirectSum.single, hg,
+      G.toRelaticaGrading.one_mul, productSummand, productTerm, hx]
+
+/-- Right convolution by the finite-support identity candidate reproduces
+    every homogeneous component. -/
+theorem convolutionComponent_unitalOne_right
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily)
+    (g : G.toRelaticaGrading.Grade) :
+    convolutionComponent A.toRelaticaGradedAlgebraicFamily
+      x (unitalOne A) g = x.project g := by
+  by_cases hg : g ∈ x.support
+  · simp [convolutionComponent, productPairs, unitalOne,
+      RelaticaGradedDirectSum.single, hg,
+      G.toRelaticaGrading.mul_one, productSummand, productTerm,
+      A.mul_one]
+  · have hx : x.project g =
+        A.toRelaticaGradedAlgebraicFamily.zero g :=
+      x.outside_support g hg
+    simp [convolutionComponent, productPairs, unitalOne,
+      RelaticaGradedDirectSum.single, hg,
+      G.toRelaticaGrading.mul_one, productSummand, productTerm, hx]
+
+
+
 /-- Homogeneous multiplication depends only on the represented components,
     not on the finite-support certificates carried by the direct-sum records. -/
 theorem productTerm_respects_equivalent
