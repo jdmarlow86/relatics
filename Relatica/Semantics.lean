@@ -5371,6 +5371,26 @@ def productSummandOnPair
   else
     A.zero g
 
+
+/-- The proof-independent raw-pair summand also distributes when the
+    left input is a componentwise sum. The conditional grade transport is
+    shared by all three terms, so the homogeneous distributivity law lifts
+    directly into the output fiber. -/
+theorem productSummandOnPair_add_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : G.Grade × G.Grade) :
+    productSummandOnPair A (add A x y) z g p =
+      A.add g
+        (productSummandOnPair A x z g p)
+        (productSummandOnPair A y z g p) := by
+  by_cases h : G.multiply p.1 p.2 = g
+  · simp only [productSummandOnPair, dif_pos h]
+    rw [productTerm_add_left]
+    simp
+  · simp [productSummandOnPair, h]
+
 /-- On an attached convolution pair, the raw-pair summand agrees with the
     dependent summand. The latter's membership proof supplies the grade
     equality used by the former. -/
