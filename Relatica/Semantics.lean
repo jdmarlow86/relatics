@@ -4321,6 +4321,35 @@ def project
     (single A g a).project g = a := by
   simp [project, single]
 
+
+/-- The finite-support identity candidate for a unital homogeneous family.
+    It is the singleton direct-sum element supported at the identity grade,
+    with the family's distinguished homogeneous identity as its component. -/
+def unitalOne
+    {G : RelaticaUnitalGrading} [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G) :
+    RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily :=
+  single A.toRelaticaGradedAlgebraicFamily
+    G.toRelaticaGrading.one A.one
+
+@[simp] theorem project_unitalOne_identity
+    {G : RelaticaUnitalGrading} [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G) :
+    (unitalOne A).project G.toRelaticaGrading.one = A.one := by
+  exact project_single_same A.toRelaticaGradedAlgebraicFamily
+    G.toRelaticaGrading.one A.one
+
+@[simp] theorem project_unitalOne_other
+    {G : RelaticaUnitalGrading} [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (g : G.toRelaticaGrading.Grade)
+    (h : g ≠ G.toRelaticaGrading.one) :
+    (unitalOne A).project g =
+      A.toRelaticaGradedAlgebraicFamily.zero g := by
+  exact project_single_other A.toRelaticaGradedAlgebraicFamily
+    G.toRelaticaGrading.one g A.one h
+
+
 @[simp] theorem project_single_other
     {G : RelaticaGrading} [DecidableEq G.Grade]
     (A : RelaticaGradedAlgebraicFamily G)
