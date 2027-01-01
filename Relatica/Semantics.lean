@@ -5191,6 +5191,56 @@ theorem foldl_add_perm
       exact ih₁.trans ih₂
 
 
+ /-- A finite additive fold distributes over pointwise addition when
+    both contribution functions are accumulated over the same ordered list.
+    The proof keeps independent accumulators for the two summands and uses
+    associativity and commutativity only to regroup each next contribution. -/
+theorem foldl_add_pointwise_add
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type}
+    (left right : α → A.Carrier g) (terms : List α)
+    (leftSeed rightSeed : A.Carrier g) :
+    terms.foldl
+      (fun acc a => A.add g acc (A.add g (left a) (right a)))
+      (A.add g leftSeed rightSeed) =
+    A.add g
+      (terms.foldl (fun acc a => A.add g acc (left a)) leftSeed)
+      (terms.foldl (fun acc a => A.add g acc (right a)) rightSeed) := by
+  induction terms generalizing leftSeed rightSeed with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.foldl_cons]
+      have hseed :
+          A.add g (A.add g leftSeed rightSeed)
+              (A.add g (left a) (right a)) =
+            A.add g (A.add g leftSeed (left a))
+              (A.add g rightSeed (right a)) := by
+        calc
+          A.add g (A.add g leftSeed rightSeed)
+              (A.add g (left a) (right a)) =
+            A.add g leftSeed
+              (A.add g rightSeed (A.add g (left a) (right a))) :=
+                A.add_assoc g leftSeed rightSeed
+                  (A.add g (left a) (right a))
+          _ = A.add g leftSeed
+              (A.add g (A.add g rightSeed (left a)) (right a)) := by
+                rw [← A.add_assoc g rightSeed (left a) (right a)]
+          _ = A.add g leftSeed
+              (A.add g (A.add g (left a) rightSeed) (right a)) := by
+                rw [A.add_comm g rightSeed (left a)]
+          _ = A.add g leftSeed
+              (A.add g (left a) (A.add g rightSeed (right a))) := by
+                rw [A.add_assoc g (left a) rightSeed (right a)]
+          _ = A.add g (A.add g leftSeed (left a))
+              (A.add g rightSeed (right a)) :=
+                (A.add_assoc g leftSeed (left a)
+                  (A.add g rightSeed (right a))).symm
+      rw [hseed]
+      exact ih (A.add g leftSeed (left a))
+        (A.add g rightSeed (right a))
+
+
 /-- Combined finite-fold invariance: if two lists enumerate the same
     contributions up to permutation, and the second list has only
     zero-valued extra terms appended, then their additive folds agree.
