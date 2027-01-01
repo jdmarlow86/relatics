@@ -4933,6 +4933,32 @@ theorem convolutionComponent_unitalOne_right
       RelaticaGradedDirectSum.single, hg,
       G.toRelaticaGrading.mul_one, productSummand, productTerm, hx]
 
+/-- The left convolution identity law on the finite-support direct
+    sum, stated using semantic equivalence because support certificates are
+    not part of the represented mathematical element. -/
+theorem convolution_unitalOne_left_equivalent
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily) :
+    Equivalent
+      (convolution A.toRelaticaGradedAlgebraicFamily (unitalOne A) x) x := by
+  intro g
+  rw [project_convolution]
+  exact convolutionComponent_unitalOne_left A x g
+
+/-- The right convolution identity law on the finite-support direct sum. -/
+theorem convolution_unitalOne_right_equivalent
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily) :
+    Equivalent
+      (convolution A.toRelaticaGradedAlgebraicFamily x (unitalOne A)) x := by
+  intro g
+  rw [project_convolution]
+  exact convolutionComponent_unitalOne_right A x g
+
 
 
 /-- Homogeneous multiplication depends only on the represented components,
