@@ -3574,6 +3574,62 @@ structure RelaticaUnitalGradedAlgebraicFamily
       (mul g G.toRelaticaGrading.one a one) = a
 
 
+namespace RelaticaGradedAlgebraicFamily
+
+/-- Addition in each homogeneous fiber admits cancellation, derived from
+    the declared commutative additive-group laws. -/
+theorem add_left_cancel
+    {G : RelaticaGrading} (A : RelaticaGradedAlgebraicFamily G)
+    {g : G.Grade} {a b c : A.Carrier g}
+    (h : A.add g a b = A.add g a c) : b = c := by
+  have h' := congrArg (fun x => A.add g (A.neg g a) x) h
+  calc
+    b = A.add g (A.zero g) b := (A.zero_add g b).symm
+    _ = A.add g (A.add g (A.neg g a) a) b := by
+      rw [A.add_neg]
+    _ = A.add g (A.neg g a) (A.add g a b) :=
+      (A.add_assoc g (A.neg g a) a b).symm
+    _ = A.add g (A.neg g a) (A.add g a c) := h'
+    _ = A.add g (A.add g (A.neg g a) a) c :=
+      A.add_assoc g (A.neg g a) a c
+    _ = A.add g (A.zero g) c := by rw [A.add_neg]
+    _ = c := A.zero_add g c
+
+/-- Right multiplication by a homogeneous zero is zero. -/
+theorem mul_zero
+    {G : RelaticaGrading} (A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) (a : A.Carrier g) :
+    A.mul g h a (A.zero h) = A.zero (G.multiply g h) := by
+  apply A.add_left_cancel (g := G.multiply g h) (a := A.mul g h a (A.zero h))
+  calc
+    A.add (G.multiply g h) (A.mul g h a (A.zero h))
+        (A.zero (G.multiply g h)) =
+      A.mul g h a (A.zero h) := A.add_zero _ _
+    _ = A.mul g h a
+        (A.add h (A.zero h) (A.zero h)) := by rw [A.zero_add]
+    _ = A.add (G.multiply g h)
+        (A.mul g h a (A.zero h)) (A.mul g h a (A.zero h)) :=
+      A.right_distrib g h a (A.zero h) (A.zero h)
+
+/-- Left multiplication by a homogeneous zero is zero. -/
+theorem zero_mul
+    {G : RelaticaGrading} (A : RelaticaGradedAlgebraicFamily G)
+    (g h : G.Grade) (b : A.Carrier h) :
+    A.mul g h (A.zero g) b = A.zero (G.multiply g h) := by
+  apply A.add_left_cancel (g := G.multiply g h)
+    (a := A.mul g h (A.zero g) b)
+  calc
+    A.add (G.multiply g h) (A.mul g h (A.zero g) b)
+        (A.zero (G.multiply g h)) =
+      A.mul g h (A.zero g) b := A.add_zero _ _
+    _ = A.mul g h (A.add g (A.zero g) (A.zero g)) b := by
+      rw [A.zero_add]
+    _ = A.add (G.multiply g h)
+        (A.mul g h (A.zero g) b) (A.mul g h (A.zero g) b) :=
+      A.left_distrib g h (A.zero g) (A.zero g) b
+
+end RelaticaGradedAlgebraicFamily
+
 /-- The grade of a product is determined by the declared grading law. -/
 def RelaticaGradedAlgebraicFamily.productGrade
     {G : RelaticaGrading} (_A : RelaticaGradedAlgebraicFamily G)
