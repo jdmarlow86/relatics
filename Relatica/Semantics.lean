@@ -5391,6 +5391,25 @@ theorem productSummandOnPair_add_left
     simp
   · simp [productSummandOnPair, h]
 
+
+/-- The raw-pair summand distributes when the right input is a
+    componentwise sum, with the same conditional grade transport shared
+    by all terms. -/
+theorem productSummandOnPair_add_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade)
+    (p : G.Grade × G.Grade) :
+    productSummandOnPair A x (add A y z) g p =
+      A.add g
+        (productSummandOnPair A x y g p)
+        (productSummandOnPair A x z g p) := by
+  by_cases h : G.multiply p.1 p.2 = g
+  · simp only [productSummandOnPair, dif_pos h]
+    rw [productTerm_add_right]
+    simp
+  · simp [productSummandOnPair, h]
+
 /-- On an attached convolution pair, the raw-pair summand agrees with the
     dependent summand. The latter's membership proof supplies the grade
     equality used by the former. -/
