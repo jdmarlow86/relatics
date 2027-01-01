@@ -4807,6 +4807,38 @@ def productSummand
   exact cast (congrArg A.Carrier hp.2)
     (productTerm A x y p.val.1 p.val.2)
 
+/-- Multiplication by the finite-support identity candidate on the
+    left reproduces each homogeneous component before the convolution fold.
+    The grade transport is exactly the left identity law of the unital
+    homogeneous family. -/
+theorem productTerm_unitalOne_left
+    {G : RelaticaUnitalGrading} [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily)
+    (g : G.toRelaticaGrading.Grade) :
+    cast (congrArg A.Carrier (G.toRelaticaGrading.one_mul g))
+      (productTerm A.toRelaticaGradedAlgebraicFamily
+        (unitalOne A) x G.toRelaticaGrading.one g) = x.project g := by
+  change cast (congrArg A.Carrier (G.toRelaticaGrading.one_mul g))
+    (A.toRelaticaGradedAlgebraicFamily.mul
+      G.toRelaticaGrading.one g A.one (x.project g)) = x.project g
+  exact A.one_mul g (x.project g)
+
+/-- Multiplication by the finite-support identity candidate on the right
+    reproduces each homogeneous component before the convolution fold. -/
+theorem productTerm_unitalOne_right
+    {G : RelaticaUnitalGrading} [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G)
+    (x : RelaticaGradedDirectSum A.toRelaticaGradedAlgebraicFamily)
+    (g : G.toRelaticaGrading.Grade) :
+    cast (congrArg A.Carrier (G.toRelaticaGrading.mul_one g))
+      (productTerm A.toRelaticaGradedAlgebraicFamily
+        x (unitalOne A) g G.toRelaticaGrading.one) = x.project g := by
+  change cast (congrArg A.Carrier (G.toRelaticaGrading.mul_one g))
+    (A.toRelaticaGradedAlgebraicFamily.mul
+      g G.toRelaticaGrading.one (x.project g) A.one) = x.project g
+  exact A.mul_one g (x.project g)
+
 /-- Convolution at one output grade: fold the finite list of supported
     grade pairs, adding every transported homogeneous product. The fixed
     Finset order makes this definition executable without requiring an
