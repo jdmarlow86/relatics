@@ -5557,6 +5557,26 @@ theorem convolutionComponent_eq_nonzero_raw_pair_fold
   exact productSummand_eq_productSummandOnPair A x y g p
 
 
+ /-- The convolution component also has a raw-pair fold over its full
+     finite pair set. Unlike the nonzero-filtered version, this form retains
+     zero contributions, making it suitable for finite-union aggregation:
+     a pair outside either input's support contributes zero. -/
+theorem convolutionComponent_eq_raw_pair_fold
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x y g =
+      ((productPairs x y g).attach.toList.map Subtype.val).foldl
+        (fun acc p => A.add g acc (productSummandOnPair A x y g p))
+        (A.zero g) := by
+  unfold convolutionComponent
+  rw [foldl_add_map_indices]
+  apply congrArg
+  apply List.foldl_congr
+  intro p hp
+  exact productSummand_eq_productSummandOnPair A x y g p
+
+
 /-- Equivalent inputs have the same proof-independent enumeration of
     nonzero convolution grade pairs. Mapping attached elements to their
     underlying pairs removes the membership-proof component, leaving a
