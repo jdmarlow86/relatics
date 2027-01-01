@@ -4615,6 +4615,33 @@ def productPairs
   (x.support ×ˢ y.support).filter
     (fun p => G.multiply p.1 p.2 = g)
 
+
+/-- The grade-pair enumeration for a sum in the left input is the union
+    of the two individual enumerations. Pairs in the overlap are retained
+    once by the finite-set union; their summand is handled by homogeneous
+    distributivity in the subsequent fold argument. -/
+theorem productPairs_add_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    productPairs (add A x y) z g =
+      productPairs x z g ∪ productPairs y z g := by
+  ext p
+  simp [productPairs, Finset.mem_filter, Finset.mem_product,
+    Finset.mem_union]
+
+/-- The corresponding grade-pair enumeration for a sum in the right
+    input is the union of the two individual enumerations. -/
+theorem productPairs_add_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    productPairs x (add A y z) g =
+      productPairs x y g ∪ productPairs x z g := by
+  ext p
+  simp [productPairs, Finset.mem_filter, Finset.mem_product,
+    Finset.mem_union]
+
 /-- A homogeneous product transported into the requested output fiber.
     The pair's membership proof supplies the grade equality. -/
 def productSummand
