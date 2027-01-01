@@ -5518,6 +5518,95 @@ theorem foldl_add_finite_union
               (finset_union_attach_values_filter_right_perm s t)
               (A.zero g)
 
+/-- Left convolution distributivity at each output grade. The finite
+    pair support is the union of the two component pair supports, and the
+    raw homogeneous summand splits pointwise. The finite-union fold theorem
+    then separates the two contributions, including on overlapping pairs. -/
+theorem convolutionComponent_add_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A (add A x y) z g =
+      A.add g (convolutionComponent A x z g)
+        (convolutionComponent A y z g) := by
+  rw [convolutionComponent_eq_raw_pair_fold,
+    productPairs_add_left]
+  rw [convolutionComponent_eq_raw_pair_fold,
+    convolutionComponent_eq_raw_pair_fold]
+  apply foldl_add_finite_union
+  · intro p hp
+    by_cases hgrade : G.multiply p.1 p.2 = g
+    · have hout :
+          p.1 ∉ x.support ∨ p.2 ∉ z.support := by
+        by_contra hn
+        push_neg at hn
+        apply hp
+        simp [productPairs, hgrade, hn.1, hn.2]
+      rcases hout with ha | hb
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_left_outside A x z ha]
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_right_outside A x z hb]
+    · simp [productSummandOnPair, hgrade]
+  · intro p hp
+    by_cases hgrade : G.multiply p.1 p.2 = g
+    · have hout :
+          p.1 ∉ y.support ∨ p.2 ∉ z.support := by
+        by_contra hn
+        push_neg at hn
+        apply hp
+        simp [productPairs, hgrade, hn.1, hn.2]
+      rcases hout with ha | hb
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_left_outside A y z ha]
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_right_outside A y z hb]
+    · simp [productSummandOnPair, hgrade]
+
+/-- Right convolution distributivity at each output grade. The proof is
+    symmetric to left distributivity, using the right-input pair-set union
+    and the pointwise right homogeneous distributivity law. -/
+theorem convolutionComponent_add_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (g : G.Grade) :
+    convolutionComponent A x (add A y z) g =
+      A.add g (convolutionComponent A x y g)
+        (convolutionComponent A x z g) := by
+  rw [convolutionComponent_eq_raw_pair_fold,
+    productPairs_add_right]
+  rw [convolutionComponent_eq_raw_pair_fold,
+    convolutionComponent_eq_raw_pair_fold]
+  apply foldl_add_finite_union
+  · intro p hp
+    by_cases hgrade : G.multiply p.1 p.2 = g
+    · have hout :
+          p.1 ∉ x.support ∨ p.2 ∉ y.support := by
+        by_contra hn
+        push_neg at hn
+        apply hp
+        simp [productPairs, hgrade, hn.1, hn.2]
+      rcases hout with ha | hb
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_left_outside A x y ha]
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_right_outside A x y hb]
+    · simp [productSummandOnPair, hgrade]
+  · intro p hp
+    by_cases hgrade : G.multiply p.1 p.2 = g
+    · have hout :
+          p.1 ∉ x.support ∨ p.2 ∉ z.support := by
+        by_contra hn
+        push_neg at hn
+        apply hp
+        simp [productPairs, hgrade, hn.1, hn.2]
+      rcases hout with ha | hb
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_left_outside A x z ha]
+      · simp [productSummandOnPair, hgrade,
+          productTerm_zero_of_right_outside A x z hb]
+    · simp [productSummandOnPair, hgrade]
+
 /-- The actual convolution component can be reduced to precisely those
     attached grade pairs whose homogeneous product is nonzero. The omitted
     attached terms vanish after transport into the requested output fiber. -/
