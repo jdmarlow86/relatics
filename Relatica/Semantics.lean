@@ -8028,6 +8028,31 @@ theorem convolution_assoc
   intro g
   exact convolutionComponent_assoc x y z g
 
+/-- Representative-level left distributivity of finite-support
+    convolution. Componentwise distributivity at every grade is exactly
+    extensional equivalence of the resulting direct-sum records. -/
+theorem convolution_add_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) :
+    Equivalent (convolution A (add A x y) z)
+      (add A (convolution A x z) (convolution A y z)) := by
+  intro g
+  simp only [project_convolution, project_add]
+  exact convolutionComponent_add_left x y z g
+
+/-- Representative-level right distributivity of finite-support
+    convolution, obtained by extensionality from its grade components. -/
+theorem convolution_add_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) :
+    Equivalent (convolution A x (add A y z))
+      (add A (convolution A x y) (convolution A x z)) := by
+  intro g
+  simp only [project_convolution, project_add]
+  exact convolutionComponent_add_right x y z g
+
 /-- Associativity on the semantic quotient follows from associativity of
     representative-level convolution. This isolates the quotient-lifting
     step from the finite reindexing and distributivity argument still needed
