@@ -251,3 +251,21 @@
 - [ ] Prove local simulation rule-by-rule against the recursive evaluator and mechanize the metatheory.
 
 **Status:** Explicit terminal delivery is exposed in traces and documented in the unified operational semantics. Finite executable evidence is being added; the universal metatheory remains a conditional paper proof until formally derived/mechanized.
+
+### Graded convolution and semantic quotient algebra — unital ring milestone
+
+**Formal implementation:** `Relatica/Semantics.lean`; detailed proof record: `docs/graded-algebra.md`.
+
+- [x] Establish finite-fold permutation invariance, zero-term elimination, finite extensibility, and nested-fold flattening.
+- [x] Prove finite convolution associativity by comparing common finite triple enumerations and homogeneous summands.
+- [x] Prove representative-level left and right convolution distributivity.
+- [x] Lift associativity and both distributive laws to the semantic quotient.
+- [x] Package the general quotient construction as a non-unital ring.
+- [x] Add optional unital grading and unital homogeneous-family interfaces without imposing identity requirements on existing non-unital families.
+- [x] Derive homogeneous zero-annihilation laws from additive cancellation and distributivity.
+- [x] Construct the finite-support identity representative at the distinguished identity grade.
+- [x] Prove its left and right action on every homogeneous component and lift these to direct-sum equivalence.
+- [x] Lift the two identity laws to the semantic quotient.
+- [x] Package the quotient as a unital ring when the optional unital structures are supplied.
+
+**Status:** The full unital quotient-ring construction is Lean-checked. GitHub Actions completed successfully for both `Relatica Lean proofs` and `Relatica Python tests` on the final implementation commit `77aaa14d4221e383b58e802110b13de4fccbd87e`. The general graded-family theory remains non-unital unless its optional unital extensions are provided. Multiplicative commutativity and field structure are not claimed.
