@@ -1291,6 +1291,16 @@ structure RelaticaNonUnitalRing (α : Type) where
     ∀ a b c, mul a (additive.add b c) =
       additive.add (mul a b) (mul a c)
 
+
+/-- A unital ring extends Relatica's non-unital ring structure with a
+    distinguished multiplicative identity and its two-sided identity laws.
+    Keeping this as an extension preserves the general non-unital theory. -/
+structure RelaticaUnitalRing (α : Type)
+    extends RelaticaNonUnitalRing α where
+  one : α
+  one_mul : ∀ a, mul one a = a
+  mul_one : ∀ a, mul a one = a
+
 /-- The carrier of a fixed normalization-class additive fiber. The subtype
     keeps dimension, semantic kind, mode, and canonical unit identity
     attached to every element. -/
@@ -8454,6 +8464,20 @@ def quotientConvolutionNonUnitalRing
   mul_add_distrib_left := quotientMul_add_distrib_left A
   mul_add_distrib_right := quotientMul_add_distrib_right A
 
+/-- Package the semantic quotient convolution algebra as a unital ring.
+    The inherited non-unital ring laws are reused unchanged; the identity
+    and its two-sided laws are supplied by the quotient lifting theorems. -/
+def quotientConvolutionUnitalRing
+    {G : RelaticaUnitalGrading}
+    [DecidableEq G.toRelaticaGrading.Grade]
+    (A : RelaticaUnitalGradedAlgebraicFamily G) :
+    RelaticaUnitalRing
+      (QuotientCarrier A.toRelaticaGradedAlgebraicFamily) where
+  toRelaticaNonUnitalRing :=
+    quotientConvolutionNonUnitalRing A.toRelaticaGradedAlgebraicFamily
+  one := quotientUnitalOne A
+  one_mul := quotientMul_unitalOne_left A
+  mul_one := quotientMul_unitalOne_right A
 
 end RelaticaGradedDirectSum
 
