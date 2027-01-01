@@ -4585,6 +4585,32 @@ def productTerm
     A.Carrier (G.multiply a b) :=
   A.mul a b (x.project a) (y.project b)
 
+
+/-- At each homogeneous grade pair, multiplication of a left componentwise
+    sum splits into the sum of the two homogeneous products. This is the
+    pointwise algebraic law needed on the overlap of the pair-set union. -/
+theorem productTerm_add_left
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (a b : G.Grade) :
+    productTerm A (add A x y) z a b =
+      A.add (G.multiply a b)
+        (productTerm A x z a b) (productTerm A y z a b) := by
+  simp only [productTerm, project_add]
+  exact A.left_distrib a b (x.project a) (y.project a) (z.project b)
+
+/-- At each homogeneous grade pair, multiplication of a right componentwise
+    sum splits into the sum of the two homogeneous products. -/
+theorem productTerm_add_right
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (x y z : RelaticaGradedDirectSum A) (a b : G.Grade) :
+    productTerm A x (add A y z) a b =
+      A.add (G.multiply a b)
+        (productTerm A x y a b) (productTerm A x z a b) := by
+  simp only [productTerm, project_add]
+  exact A.right_distrib a b (x.project a) (y.project b) (z.project b)
+
 /-- Every nonzero convolution contribution is indexed by a pair from the
     finite Cartesian product of the two input supports. -/
 theorem productTerm_zero_of_left_outside
