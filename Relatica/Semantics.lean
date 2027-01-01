@@ -5467,6 +5467,57 @@ theorem finset_union_attach_values_filter_right_perm
   simpa [Finset.union_comm] using
     (finset_union_attach_values_filter_left_perm (s := t) (t := s))
 
+ /-- Finite-union fold decomposition. A fold over the union's
+     duplicate-free enumeration, with pointwise-added summands, splits into
+     the two individual folds. Overlapping elements occur once in the union
+     enumeration, while their two contributions are both retained by the
+     pointwise sum. -/
+theorem foldl_add_finite_union
+    {G : RelaticaGrading} [DecidableEq G.Grade]
+    {A : RelaticaGradedAlgebraicFamily G}
+    (g : G.Grade) {α : Type} [DecidableEq α]
+    (s t : Finset α)
+    (left right : α → A.Carrier g)
+    (hleftZero : ∀ a, a ∉ s → left a = A.zero g)
+    (hrightZero : ∀ a, a ∉ t → right a = A.zero g) :
+    ((s ∪ t).attach.toList.map Subtype.val).foldl
+        (fun acc a => A.add g acc (A.add g (left a) (right a)))
+        (A.zero g) =
+      A.add g
+        ((s.attach.toList.map Subtype.val).foldl
+          (fun acc a => A.add g acc (left a)) (A.zero g))
+        ((t.attach.toList.map Subtype.val).foldl
+          (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+  calc
+    ((s ∪ t).attach.toList.map Subtype.val).foldl
+        (fun acc a => A.add g acc (A.add g (left a) (right a)))
+        (A.zero g) =
+      A.add g
+        ((((s ∪ t).attach.toList.map Subtype.val).filter
+          (fun a => a ∈ s)).foldl
+            (fun acc a => A.add g acc (left a)) (A.zero g))
+        ((((s ∪ t).attach.toList.map Subtype.val).filter
+          (fun a => a ∈ t)).foldl
+            (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+          apply foldl_add_pointwise_add_filter
+          · intro a ha
+            exact hleftZero a ha
+          · intro a ha
+            exact hrightZero a ha
+    _ =
+      A.add g
+        ((s.attach.toList.map Subtype.val).foldl
+          (fun acc a => A.add g acc (left a)) (A.zero g))
+        ((t.attach.toList.map Subtype.val).foldl
+          (fun acc a => A.add g acc (right a)) (A.zero g)) := by
+          congr 1
+          · exact foldl_add_perm g left
+              (finset_union_attach_values_filter_left_perm s t)
+              (A.zero g)
+          · exact foldl_add_perm g right
+              (finset_union_attach_values_filter_right_perm s t)
+              (A.zero g)
+
 /-- The actual convolution component can be reduced to precisely those
     attached grade pairs whose homogeneous product is nonzero. The omitted
     attached terms vanish after transport into the requested output fiber. -/
