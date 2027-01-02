@@ -3664,6 +3664,41 @@ structure RelaticaSemanticComponentComposition (α : Type) where
   identity_compose : ∀ a, compose identity a = a
   compose_identity : ∀ a, compose a identity = a
 
+ /-- Dimension vectors have a fixed basis arity. Representing them as
+    functions on `Fin arity` makes the zero vector available at every
+    arity, unlike the empty list, which only represents the zero vector
+    when the arity itself is zero. -/
+abbrev RelaticaDimensionVector (arity : Nat) := Fin arity → Int
+
+/-- Componentwise addition gives each fixed-arity dimension-vector space
+    a canonical commutative-monoid composition. -/
+def RelaticaDimensionVector.composition (arity : Nat) :
+    RelaticaSemanticComponentComposition (RelaticaDimensionVector arity) where
+  compose := fun left right index => left index + right index
+  identity := fun _ => 0
+  compose_assoc := by
+    intro left middle right
+    funext index
+    exact Int.add_assoc (left index) (middle index) (right index)
+  compose_comm := by
+    intro left right
+    funext index
+    exact Int.add_comm (left index) (right index)
+  identity_compose := by
+    intro vector
+    funext index
+    exact Int.zero_add (vector index)
+  compose_identity := by
+    intro vector
+    funext index
+    exact Int.add_zero (vector index)
+
+/-- The identity dimension vector is the all-zero vector at the signature's
+    declared arity. -/
+def RelaticaDimensionVector.zero (arity : Nat) :
+    RelaticaDimensionVector arity :=
+  fun _ => 0
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
