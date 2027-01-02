@@ -3693,6 +3693,49 @@ def RelaticaDimensionVector.composition (arity : Nat) :
     funext index
     exact Int.add_zero (vector index)
 
+ /-- Convert a fixed-arity dimension vector to the list representation
+    used by the existing quantity semantics. -/
+def RelaticaDimensionVector.toList {arity : Nat}
+    (dimension : RelaticaDimensionVector arity) : List Int :=
+  List.ofFn dimension
+
+/-- The existing list-based dimensional multiplication is exactly
+    componentwise addition when both input vectors have the same arity. -/
+theorem combineDimensionVectors_add_eq_zipWith
+    (left right : List Int) (h : left.length = right.length) :
+    combineDimensionVectors false left right =
+      some (List.zipWith (fun x y => x + y) left right) := by
+  induction left generalizing right with
+  | nil =>
+      cases right with
+      | nil => rfl
+      | cons head tail => simp at h
+  | cons head tail ih =>
+      cases right with
+      | nil => simp at h
+      | cons otherHead otherTail =>
+          have htail : tail.length = otherTail.length := by
+            simpa using h
+          simp [combineDimensionVectors, ih otherTail htail]
+
+/-- Converting two fixed-arity vectors to lists and applying the existing
+    dimensional multiplication gives the list of their vector composition. -/
+theorem RelaticaDimensionVector.toList_compose
+    (arity : Nat) (left right : RelaticaDimensionVector arity) :
+    combineDimensionVectors false left.toList right.toList =
+      some ((RelaticaDimensionVector.composition arity).compose left right).toList := by
+  apply combineDimensionVectors_add_eq_zipWith
+  · simp [RelaticaDimensionVector.toList]
+  · simp [RelaticaDimensionVector.toList,
+      RelaticaDimensionVector.composition, List.zipWith, List.ofFn]
+
+/-- The list-based dimensional identity at a fixed arity is the list
+    representation of the fixed-arity zero vector. -/
+theorem RelaticaDimensionVector.zero_toList (arity : Nat) :
+    (RelaticaDimensionVector.zero arity).toList = List.replicate arity 0 := by
+  simp [RelaticaDimensionVector.toList, RelaticaDimensionVector.zero,
+    List.ofFn, List.replicate]
+
 /-- The identity dimension vector is the all-zero vector at the signature's
     declared arity. -/
 def RelaticaDimensionVector.zero (arity : Nat) :
