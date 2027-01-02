@@ -4126,6 +4126,60 @@ structure RelaticaSemanticGrading where
     combineDimensionVectors false a.dimension b.dimension = some result →
     (compose a b).dimension = result
 
+/-- A grading view keeps a parameterized semantic-grade carrier while
+    exposing its legacy grade representation. Unlike RelaticaSemanticGrading,
+    this interface does not pretend that every arbitrary legacy Nat kind is
+    declared by a particular signature. -/
+structure RelaticaSemanticGradingView (Grade : Type) where
+  toSemanticGrade : Grade → RelaticaSemanticGrade
+  compose : Grade → Grade → Grade
+  compose_assoc : ∀ a b c,
+    compose (compose a b) c = compose a (compose b c)
+  compose_comm : ∀ a b,
+    compose a b = compose b a
+  dimension_sound : ∀ a b result,
+    combineDimensionVectors false
+      (toSemanticGrade a).dimension
+      (toSemanticGrade b).dimension = some result →
+    (toSemanticGrade (compose a b)).dimension = result
+  preserves_multiplication_admissibility : ∀ a b,
+    (toSemanticGrade a).MultiplicationAdmissible →
+    (toSemanticGrade b).MultiplicationAdmissible →
+    (toSemanticGrade (compose a b)).MultiplicationAdmissible
+
+/-- The parameterized composition induces a grading view whose legacy
+    projection preserves the established dimension operation and affine
+    admissibility contract. The carrier remains signature-restricted. -/
+def RelaticaParameterizedSemanticComposition.toSemanticGradingView
+    (C : RelaticaParameterizedSemanticComposition sig) :
+    RelaticaSemanticGradingView
+      (RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) where
+  toSemanticGrade := RelaticaParameterizedSemanticGrade.toSemanticGrade
+  compose := RelaticaParameterizedSemanticComposition.compose C
+  compose_assoc := RelaticaParameterizedSemanticComposition.compose_assoc C
+  compose_comm := RelaticaParameterizedSemanticComposition.compose_comm C
+  dimension_sound := by
+    intro a b result h
+    have hcompat :=
+      RelaticaParameterizedSemanticComposition.dimension_compatibility C a b
+    have hresult :
+        some (C.dimensions.toList
+          (RelaticaParameterizedSemanticComposition.compose C a b).dimension) =
+          some result := hcompat.symm.trans h
+    exact (Option.some.inj hresult).symm
+  preserves_multiplication_admissibility := by
+    intro a b ha hb
+    exact RelaticaParameterizedSemanticComposition.compose_multiplication_admissible
+      C a b ha hb
+
+/-- The grading view's projection is exactly the established semantic-grade
+    conversion, so clients can reuse legacy grade-indexed normalization
+    families without discarding the parameterized carrier's proof invariants. -/
+theorem RelaticaParameterizedSemanticComposition.toSemanticGradingView_projection
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (g : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    C.toSemanticGradingView.toSemanticGrade g = g.toSemanticGrade := rfl
+
 /-- Forget the semantic labels while retaining the declared grade
     composition law, yielding the generic graded-algebra interface. -/
 def RelaticaSemanticGrading.toRelaticaGrading
