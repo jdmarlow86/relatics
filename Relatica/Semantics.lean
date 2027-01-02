@@ -3647,6 +3647,23 @@ def RelaticaGradedAlgebraicFamily.productGrade
   G.multiply g h
 
 
+ /-- A parameterized composition law for one semantic-grade component.
+
+    The carrier is supplied by the model: it may be a semantic-kind
+    identifier, a unit mode, or a dimension representation. Its operation
+    and identity are declared together with the commutative-monoid laws.
+    This prevents Relatica from assigning arbitrary meaning to identifiers
+    or modes merely to manufacture a grade identity. -/
+structure RelaticaSemanticComponentComposition (α : Type) where
+  compose : α → α → α
+  identity : α
+  compose_assoc : ∀ a b c,
+    compose (compose a b) c = compose a (compose b c)
+  compose_comm : ∀ a b,
+    compose a b = compose b a
+  identity_compose : ∀ a, compose identity a = a
+  compose_identity : ∀ a, compose a identity = a
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
