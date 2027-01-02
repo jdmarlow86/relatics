@@ -3742,6 +3742,49 @@ def RelaticaDimensionVector.zero (arity : Nat) :
     RelaticaDimensionVector arity :=
   fun _ => 0
 
+ /-- A dimension component packages the fixed-arity commutative-monoid
+    together with its faithful encoding into Relatica's established list
+    representation. The compatibility laws make this the canonical bridge
+    between the new algebraic carrier and existing dimensional semantics. -/
+structure RelaticaDimensionSemanticComponent (arity : Nat) where
+  composition :
+    RelaticaSemanticComponentComposition (RelaticaDimensionVector arity)
+  toList : RelaticaDimensionVector arity → List Int
+  compose_compatible : ∀ left right,
+    combineDimensionVectors false (toList left) (toList right) =
+      some (toList (composition.compose left right))
+  identity_compatible :
+    toList composition.identity = List.replicate arity 0
+
+/-- The canonical dimension component uses pointwise integer addition and
+    the existing list conversion. Its compatibility obligations follow from
+    the established list/vector correspondence. -/
+def RelaticaDimensionSemanticComponent.canonical (arity : Nat) :
+    RelaticaDimensionSemanticComponent arity where
+  composition := RelaticaDimensionVector.composition arity
+  toList := RelaticaDimensionVector.toList
+  compose_compatible := by
+    intro left right
+    exact RelaticaDimensionVector.toList_compose arity left right
+  identity_compatible := by
+    exact RelaticaDimensionVector.zero_toList arity
+
+/-- The canonical dimension component's identity is the all-zero vector. -/
+theorem RelaticaDimensionSemanticComponent.identity_eq_zero (arity : Nat) :
+    (RelaticaDimensionSemanticComponent.canonical arity).composition.identity =
+      RelaticaDimensionVector.zero arity := rfl
+
+/-- The canonical dimension component preserves the existing list-based
+    multiplication rule under composition. -/
+theorem RelaticaDimensionSemanticComponent.canonical_compose_compatible
+    (arity : Nat) (left right : RelaticaDimensionVector arity) :
+    combineDimensionVectors false
+      ((RelaticaDimensionSemanticComponent.canonical arity).toList left)
+      ((RelaticaDimensionSemanticComponent.canonical arity).toList right) =
+      some ((RelaticaDimensionSemanticComponent.canonical arity).toList
+        ((RelaticaDimensionSemanticComponent.canonical arity).composition.compose left right)) :=
+  (RelaticaDimensionSemanticComponent.canonical arity).compose_compatible left right
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
