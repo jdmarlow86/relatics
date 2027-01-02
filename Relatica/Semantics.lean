@@ -4143,9 +4143,9 @@ structure RelaticaSemanticGradingView (Grade : Type) where
       (toSemanticGrade b).dimension = some result →
     (toSemanticGrade (compose a b)).dimension = result
   preserves_multiplication_admissibility : ∀ a b,
-    (toSemanticGrade a).MultiplicationAdmissible →
-    (toSemanticGrade b).MultiplicationAdmissible →
-    (toSemanticGrade (compose a b)).MultiplicationAdmissible
+    (toSemanticGrade a).mode ≠ UnitMode.affinePoint →
+    (toSemanticGrade b).mode ≠ UnitMode.affinePoint →
+    (toSemanticGrade (compose a b)).mode ≠ UnitMode.affinePoint
 
 /-- The parameterized composition induces a grading view whose legacy
     projection preserves the established dimension operation and affine
@@ -4166,7 +4166,7 @@ def RelaticaParameterizedSemanticComposition.toSemanticGradingView
         some (C.dimensions.toList
           (RelaticaParameterizedSemanticComposition.compose C a b).dimension) =
           some result := hcompat.symm.trans h
-    exact (Option.some.inj hresult).symm
+    exact Option.some.inj hresult
   preserves_multiplication_admissibility := by
     intro a b ha hb
     exact RelaticaParameterizedSemanticComposition.compose_multiplication_admissible
