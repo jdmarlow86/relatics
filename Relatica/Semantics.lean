@@ -3825,6 +3825,66 @@ theorem RelaticaSemanticKindComponent.identity_dimension
       List.replicate sig.dimensionArity 0 :=
   K.identity_compatible
 
+ /-- Unit modes eligible for ordinary multiplicative composition.
+    Absolute affine points are excluded; linear quantities and affine
+    differences remain eligible. -/
+def UnitMode.MultiplicationAdmissible (mode : UnitMode) : Prop :=
+  mode ≠ UnitMode.affinePoint
+
+/-- The unit-mode component supplies a signature/model-declared
+    commutative-monoid operation. Its identity is required to be linear,
+    and admissible multiplicative modes must compose to an admissible mode.
+    The operation itself is deliberately not hard-coded: mode semantics
+    must be chosen by the declaring model. -/
+structure RelaticaUnitModeComponent where
+  composition : RelaticaSemanticComponentComposition UnitMode
+  identity_is_linear : composition.identity = UnitMode.linear
+  preserves_multiplication_admissibility :
+    ∀ left right,
+      left.MultiplicationAdmissible →
+      right.MultiplicationAdmissible →
+      (composition.compose left right).MultiplicationAdmissible
+
+/-- The unit-mode component's identity is the linear mode. -/
+theorem RelaticaUnitModeComponent.identity_linear
+    (M : RelaticaUnitModeComponent) :
+    M.composition.identity = UnitMode.linear :=
+  M.identity_is_linear
+
+/-- Composing two multiplication-admissible modes preserves the affine
+    point exclusion required by ordinary quantity multiplication. -/
+theorem RelaticaUnitModeComponent.compose_admissible
+    (M : RelaticaUnitModeComponent) (left right : UnitMode)
+    (hleft : left.MultiplicationAdmissible)
+    (hright : right.MultiplicationAdmissible) :
+    (M.composition.compose left right).MultiplicationAdmissible :=
+  M.preserves_multiplication_admissibility left right hleft hright
+
+/-- The unit-mode composition is associative. -/
+theorem RelaticaUnitModeComponent.compose_assoc
+    (M : RelaticaUnitModeComponent) (a b c : UnitMode) :
+    M.composition.compose (M.composition.compose a b) c =
+      M.composition.compose a (M.composition.compose b c) :=
+  M.composition.compose_assoc a b c
+
+/-- The unit-mode composition is commutative. -/
+theorem RelaticaUnitModeComponent.compose_comm
+    (M : RelaticaUnitModeComponent) (a b : UnitMode) :
+    M.composition.compose a b = M.composition.compose b a :=
+  M.composition.compose_comm a b
+
+/-- The linear unit mode is a two-sided identity for the declared
+    unit-mode composition. -/
+theorem RelaticaUnitModeComponent.linear_identity
+    (M : RelaticaUnitModeComponent) (mode : UnitMode) :
+    M.composition.compose UnitMode.linear mode = mode ∧
+      M.composition.compose mode UnitMode.linear = mode := by
+  constructor
+  · rw [← M.identity_is_linear]
+    exact M.composition.identity_compose mode
+  · rw [← M.identity_is_linear]
+    exact M.composition.compose_identity mode
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
