@@ -3997,6 +3997,57 @@ theorem dimension_compatibility
 
 end RelaticaParameterizedSemanticComposition
 
+/-- The assembled parameterized semantic composition induces Relatica's
+    existing unital grading interface. Its distinguished grade is exactly
+    the componentwise identity, and the unital laws are inherited from
+    the three component identity proofs. -/
+def RelaticaParameterizedSemanticComposition.toRelaticaUnitalGrading
+    (C : RelaticaParameterizedSemanticComposition sig) :
+    RelaticaUnitalGrading where
+  toRelaticaGrading :=
+    { Grade := RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds
+      one := RelaticaParameterizedSemanticComposition.identity C
+      multiply := RelaticaParameterizedSemanticComposition.compose C
+      multiply_assoc :=
+        RelaticaParameterizedSemanticComposition.compose_assoc C
+      multiply_comm :=
+        RelaticaParameterizedSemanticComposition.compose_comm C }
+  one_mul := RelaticaParameterizedSemanticComposition.identity_compose C
+  mul_one := RelaticaParameterizedSemanticComposition.compose_identity C
+
+/-- The distinguished grade of the induced unital grading is the assembled
+    dimension, semantic-kind, and unit-mode identity. -/
+theorem RelaticaParameterizedSemanticComposition.toRelaticaUnitalGrading_one
+    (C : RelaticaParameterizedSemanticComposition sig) :
+    C.toRelaticaUnitalGrading.toRelaticaGrading.one =
+      RelaticaParameterizedSemanticComposition.identity C := rfl
+
+/-- The induced unital grading's left identity law is the assembled
+    componentwise left identity theorem. -/
+theorem RelaticaParameterizedSemanticComposition.unital_one_mul
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (g : C.toRelaticaUnitalGrading.toRelaticaGrading.Grade) :
+    C.toRelaticaUnitalGrading.toRelaticaGrading.multiply
+      C.toRelaticaUnitalGrading.toRelaticaGrading.one g = g :=
+  C.toRelaticaUnitalGrading.one_mul g
+
+/-- The induced unital grading's right identity law is the assembled
+    componentwise right identity theorem. -/
+theorem RelaticaParameterizedSemanticComposition.unital_mul_one
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (g : C.toRelaticaUnitalGrading.toRelaticaGrading.Grade) :
+    C.toRelaticaUnitalGrading.toRelaticaGrading.multiply
+      g C.toRelaticaUnitalGrading.toRelaticaGrading.one = g :=
+  C.toRelaticaUnitalGrading.mul_one g
+
+/-- The identity grade's unit mode is linear, inherited from the declared
+    unit-mode component identity requirement. -/
+theorem RelaticaParameterizedSemanticComposition.identity_mode_linear
+    (C : RelaticaParameterizedSemanticComposition sig) :
+    (RelaticaParameterizedSemanticComposition.identity C).mode =
+      UnitMode.linear := by
+  exact C.modes.identity_is_linear
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
