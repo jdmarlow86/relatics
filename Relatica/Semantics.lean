@@ -4057,6 +4057,59 @@ structure RelaticaSemanticGrade where
   mode : UnitMode
   deriving DecidableEq, Repr
 
+ /-- Forget the proof-bearing fixed-arity representation while retaining
+    the concrete grade data used by the existing normalization-class
+    semantic-grade family. The semantic-kind subtype is projected to its
+    declared numeric identifier; its declaration remains guaranteed by the
+    source grade's type. -/
+def RelaticaParameterizedSemanticGrade.toSemanticGrade
+    {sig : Signature}
+    {D : RelaticaDimensionSemanticComponent sig.dimensionArity}
+    {K : RelaticaSemanticKindComponent sig}
+    (grade : RelaticaParameterizedSemanticGrade sig D K) :
+    RelaticaSemanticGrade where
+  dimension := D.toList grade.dimension
+  semanticKind := grade.semanticKind.val
+  mode := grade.mode
+
+/-- The legacy semantic-grade projection preserves the dimension declared
+    by the semantic-kind component. -/
+theorem RelaticaParameterizedSemanticGrade.toSemanticGrade_dimension_alignment
+    {sig : Signature}
+    {D : RelaticaDimensionSemanticComponent sig.dimensionArity}
+    {K : RelaticaSemanticKindComponent sig}
+    (grade : RelaticaParameterizedSemanticGrade sig D K) :
+    grade.toSemanticGrade.dimension =
+      K.dimension grade.semanticKind := by
+  exact grade.dimension_matches_kind
+
+/-- Projection of the assembled identity yields the expected legacy grade
+    data: zero dimensions, the declared identity kind, and linear mode. -/
+theorem RelaticaParameterizedSemanticComposition.identity_toSemanticGrade
+    (C : RelaticaParameterizedSemanticComposition sig) :
+    (RelaticaParameterizedSemanticComposition.identity C).toSemanticGrade =
+      { dimension := List.replicate sig.dimensionArity 0
+        semanticKind := C.kinds.composition.identity.val
+        mode := UnitMode.linear } := by
+  apply RelaticaSemanticGrade.ext
+  · exact C.dimensions.identity_compatible
+  · rfl
+  · exact C.modes.identity_is_linear
+
+/-- Projection commutes with assembled semantic-grade composition. This
+    gives existing normalization-class families a stable grade description
+    without discarding the parameterized composition proofs. -/
+theorem RelaticaParameterizedSemanticComposition.compose_toSemanticGrade
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (left right : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    (RelaticaParameterizedSemanticComposition.compose C left right).toSemanticGrade =
+      { dimension := C.dimensions.toList
+          (C.dimensions.composition.compose left.dimension right.dimension)
+        semanticKind :=
+          (C.kinds.composition.compose left.semanticKind right.semanticKind).val
+        mode := C.modes.composition.compose left.mode right.mode } := by
+  rfl
+
 /-- Signature-declared composition of semantic grades. The composition
     laws are explicit because dimensionally valid multiplication does not,
     by itself, determine the result semantic kind or affine mode. -/
