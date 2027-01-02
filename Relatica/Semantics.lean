@@ -3785,6 +3785,46 @@ theorem RelaticaDimensionSemanticComponent.canonical_compose_compatible
         ((RelaticaDimensionSemanticComponent.canonical arity).composition.compose left right)) :=
   (RelaticaDimensionSemanticComponent.canonical arity).compose_compatible left right
 
+ /-- The carrier of semantic kinds declared by a signature.
+    Membership records an actual declaration; an arbitrary natural number
+    is not silently treated as a valid semantic kind. -/
+abbrev RelaticaDeclaredSemanticKind (sig : Signature) :=
+  { kind : Nat // ∃ spec : QuantityKindSpec, sig.quantityKinds kind = some spec }
+
+/-- A signature-parameterized semantic-kind component. Its composition
+    is supplied by the signature's semantic model, not inferred from the
+    numeric representation of kind identifiers. The dimension obligations
+    ensure that kind composition agrees with the established dimensional
+    multiplication semantics and that the identity kind is dimensionless. -/
+structure RelaticaSemanticKindComponent (sig : Signature) where
+  composition :
+    RelaticaSemanticComponentComposition (RelaticaDeclaredSemanticKind sig)
+  dimension : RelaticaDeclaredSemanticKind sig → List Int
+  dimension_well_formed : ∀ kind,
+    (dimension kind).length = sig.dimensionArity
+  compose_compatible : ∀ left right,
+    combineDimensionVectors false (dimension left) (dimension right) =
+      some (dimension (composition.compose left right))
+  identity_compatible :
+    dimension composition.identity = List.replicate sig.dimensionArity 0
+
+/-- The semantic-kind component's composition preserves the declared
+    dimension calculation. -/
+theorem RelaticaSemanticKindComponent.dimension_compose
+    (sig : Signature) (K : RelaticaSemanticKindComponent sig)
+    (left right : RelaticaDeclaredSemanticKind sig) :
+    combineDimensionVectors false (K.dimension left) (K.dimension right) =
+      some (K.dimension (K.composition.compose left right)) :=
+  K.compose_compatible left right
+
+/-- The identity semantic kind is dimensionless at the signature's
+    declared dimension arity. -/
+theorem RelaticaSemanticKindComponent.identity_dimension
+    (sig : Signature) (K : RelaticaSemanticKindComponent sig) :
+    K.dimension K.composition.identity =
+      List.replicate sig.dimensionArity 0 :=
+  K.identity_compatible
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
