@@ -3885,6 +3885,118 @@ theorem RelaticaUnitModeComponent.linear_identity
   · rw [← M.identity_is_linear]
     exact M.composition.compose_identity mode
 
+ /-- A semantic grade assembled from the three declared components.
+    Its dimension vector, declared semantic kind, and unit mode remain
+    separate typed fields. The alignment proof ensures the dimension
+    component and semantic-kind component describe the same dimension. -/
+structure RelaticaParameterizedSemanticGrade (sig : Signature)
+    (D : RelaticaDimensionSemanticComponent sig.dimensionArity)
+    (K : RelaticaSemanticKindComponent sig) where
+  dimension : RelaticaDimensionVector sig.dimensionArity
+  semanticKind : RelaticaDeclaredSemanticKind sig
+  mode : UnitMode
+  dimension_matches_kind : D.toList dimension = K.dimension semanticKind
+
+/-- The assembled semantic composition is parameterized by its dimension,
+    semantic-kind, and unit-mode components. Composition is componentwise;
+    the resulting grade remains aligned because both dimension components
+    preserve the same established dimensional multiplication rule. -/
+structure RelaticaParameterizedSemanticComposition (sig : Signature) where
+  dimensions : RelaticaDimensionSemanticComponent sig.dimensionArity
+  kinds : RelaticaSemanticKindComponent sig
+  modes : RelaticaUnitModeComponent
+
+namespace RelaticaParameterizedSemanticComposition
+
+/-- Componentwise composition of complete semantic grades. -/
+def compose (C : RelaticaParameterizedSemanticComposition sig)
+    (left right : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds where
+  dimension := C.dimensions.composition.compose left.dimension right.dimension
+  semanticKind := C.kinds.composition.compose left.semanticKind right.semanticKind
+  mode := C.modes.composition.compose left.mode right.mode
+  dimension_matches_kind := by
+    have hDimensions := C.dimensions.compose_compatible left.dimension right.dimension
+    have hKinds := C.kinds.compose_compatible left.semanticKind right.semanticKind
+    rw [left.dimension_matches_kind, right.dimension_matches_kind] at hDimensions
+    rw [hDimensions] at hKinds
+    exact Option.some.inj hKinds
+
+/-- The assembled semantic-grade identity consists of the three component
+    identities and inherits their dimension alignment. -/
+def identity (C : RelaticaParameterizedSemanticComposition sig) :
+    RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds where
+  dimension := C.dimensions.composition.identity
+  semanticKind := C.kinds.composition.identity
+  mode := C.modes.composition.identity
+  dimension_matches_kind := by
+    rw [C.dimensions.identity_compatible, C.kinds.identity_compatible]
+
+/-- Associativity is inherited componentwise by the assembled grade. -/
+theorem compose_assoc (C : RelaticaParameterizedSemanticComposition sig)
+    (a b c : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    compose C (compose C a b) c = compose C a (compose C b c) := by
+  cases a
+  cases b
+  cases c
+  apply RelaticaParameterizedSemanticGrade.ext
+  · exact C.dimensions.composition.compose_assoc _ _ _
+  · exact C.kinds.composition.compose_assoc _ _ _
+  · exact C.modes.composition.compose_assoc _ _ _
+
+/-- Commutativity is inherited componentwise by the assembled grade. -/
+theorem compose_comm (C : RelaticaParameterizedSemanticComposition sig)
+    (a b : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    compose C a b = compose C b a := by
+  cases a
+  cases b
+  apply RelaticaParameterizedSemanticGrade.ext
+  · exact C.dimensions.composition.compose_comm _ _
+  · exact C.kinds.composition.compose_comm _ _
+  · exact C.modes.composition.compose_comm _ _
+
+/-- The assembled identity is a left identity. -/
+theorem identity_compose (C : RelaticaParameterizedSemanticComposition sig)
+    (a : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    compose C (identity C) a = a := by
+  cases a
+  apply RelaticaParameterizedSemanticGrade.ext
+  · exact C.dimensions.composition.identity_compose _
+  · exact C.kinds.composition.identity_compose _
+  · exact C.modes.composition.identity_compose _
+
+/-- The assembled identity is a right identity. -/
+theorem compose_identity (C : RelaticaParameterizedSemanticComposition sig)
+    (a : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    compose C a (identity C) = a := by
+  cases a
+  apply RelaticaParameterizedSemanticGrade.ext
+  · exact C.dimensions.composition.compose_identity _
+  · exact C.kinds.composition.compose_identity _
+  · exact C.modes.composition.compose_identity _
+
+/-- Admissible component modes remain admissible after grade composition. -/
+theorem compose_multiplication_admissible
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (a b : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds)
+    (ha : a.mode.MultiplicationAdmissible)
+    (hb : b.mode.MultiplicationAdmissible) :
+    (compose C a b).mode.MultiplicationAdmissible :=
+  C.modes.compose_admissible a.mode b.mode ha hb
+
+/-- The assembled grade composition agrees with the existing list-based
+    dimensional multiplication rule. -/
+theorem dimension_compatibility
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (a b : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    combineDimensionVectors false
+      (C.dimensions.toList a.dimension)
+      (C.dimensions.toList b.dimension) =
+      some (C.dimensions.toList (compose C a b).dimension) :=
+  C.dimensions.compose_compatible a.dimension b.dimension
+
+end RelaticaParameterizedSemanticComposition
+
 /-- A concrete semantic grade for quantity fibers. It retains the
     extensible semantic-kind identifier, dimension vector, and unit mode.
     The kind identifier is not a closed enumeration. -/
