@@ -4278,6 +4278,84 @@ def NormalizationClassSemanticGradeFamily.additiveGroup
     (F.canonicalUnitId g) (gradeOf g).dimension (F.nonAffine g)
 
 
+/-- Canonical-unit data for the signature-restricted parameterized
+    grades. This is the only additional information needed to index the
+    existing normalization-class fibers; grade semantics themselves are
+    supplied by the parameterized composition. -/
+structure RelaticaParameterizedNormalizationClassUnits
+    (C : RelaticaParameterizedSemanticComposition sig) where
+  canonicalUnit :
+    RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds → UnitSpec
+  canonicalUnitId :
+    RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds → Nat
+  kind_alignment : ∀ g,
+    (canonicalUnit g).semanticKind = g.toSemanticGrade.semanticKind
+  mode_alignment : ∀ g,
+    (canonicalUnit g).mode = g.toSemanticGrade.mode
+  nonAffine : ∀ g,
+    (canonicalUnit g).mode ≠ UnitMode.affinePoint
+
+/-- Turn declared canonical-unit data into the established normalization-
+    class semantic-grade family. The grade carrier remains the parameterized
+    grade type, so signature-declared semantic kinds are not widened. -/
+def RelaticaParameterizedNormalizationClassUnits.toSemanticGradeFamily
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (U : RelaticaParameterizedNormalizationClassUnits C) :
+    NormalizationClassSemanticGradeFamily
+      (RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds)
+      RelaticaParameterizedSemanticGrade.toSemanticGrade where
+  canonicalUnit := U.canonicalUnit
+  canonicalUnitId := U.canonicalUnitId
+  kind_alignment := U.kind_alignment
+  mode_alignment := U.mode_alignment
+  nonAffine := U.nonAffine
+
+/-- Every parameterized grade now indexes the existing normalization-class
+    fiber with the declared canonical unit, unit identifier, and projected
+    dimension. -/
+abbrev RelaticaParameterizedNormalizationClassUnits.Carrier
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (U : RelaticaParameterizedNormalizationClassUnits C)
+    (g : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :=
+  (U.toSemanticGradeFamily C).Carrier g
+
+/-- The specialized family retains the existing member-alignment theorem:
+    dimensions, semantic kind, unit mode, and canonical unit identity all
+    agree with the parameterized grade. -/
+theorem RelaticaParameterizedNormalizationClassUnits.member_alignment
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (U : RelaticaParameterizedNormalizationClassUnits C)
+    (g : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds)
+    (a : U.Carrier C g) :
+    (canonicalQuantityOnClass (U.canonicalUnit g) (U.canonicalUnitId g)
+      g.toSemanticGrade.dimension a.1).dimension = g.toSemanticGrade.dimension ∧
+    (canonicalQuantityOnClass (U.canonicalUnit g) (U.canonicalUnitId g)
+      g.toSemanticGrade.dimension a.1).semanticKind =
+        g.toSemanticGrade.semanticKind ∧
+    (canonicalQuantityOnClass (U.canonicalUnit g) (U.canonicalUnitId g)
+      g.toSemanticGrade.dimension a.1).mode = g.toSemanticGrade.mode ∧
+    (canonicalQuantityOnClass (U.canonicalUnit g) (U.canonicalUnitId g)
+      g.toSemanticGrade.dimension a.1).canonicalUnitId = U.canonicalUnitId g :=
+  (U.toSemanticGradeFamily C).member_alignment g a
+
+/-- Each parameterized grade fiber inherits the established commutative
+    additive group, using the declared non-affine canonical unit. -/
+def RelaticaParameterizedNormalizationClassUnits.additiveGroup
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (U : RelaticaParameterizedNormalizationClassUnits C)
+    (g : RelaticaParameterizedSemanticGrade sig C.dimensions C.kinds) :
+    RelaticaCommutativeAdditiveGroup (U.Carrier C g) :=
+  (U.toSemanticGradeFamily C).additiveGroup g
+
+/-- The canonical unit selected for the parameterized identity grade is
+    non-affine; this follows from its projected linear identity mode. -/
+theorem RelaticaParameterizedNormalizationClassUnits.identity_nonAffine
+    (C : RelaticaParameterizedSemanticComposition sig)
+    (U : RelaticaParameterizedNormalizationClassUnits C) :
+    (U.canonicalUnit (RelaticaParameterizedSemanticComposition.identity C)).mode
+      ≠ UnitMode.affinePoint :=
+  U.nonAffine (RelaticaParameterizedSemanticComposition.identity C)
+
 /-- A multiplication rule is aligned with a semantic grading when its
     input and output canonical units, unit identifiers, and dimensions
     agree with the corresponding grade-indexed carriers. This is the
